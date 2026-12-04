@@ -6297,8 +6297,8 @@ function gangSpawn(){GANG.list=[];GANG.beaten=0;for(let k=0;k<6;k++){const q=rec
 function gangTick(dt){const pl=G.car||player;const near=dist2(pl.x,pl.z,TURF.x,TURF.z)<120*120;
   if(!GANG.list.length&&near&&G.day>GANG.day&&dist2(pl.x,pl.z,TURF.x,TURF.z)>60*60)gangSpawn();
   for(let i=GANG.list.length-1;i>=0;i--){const p=GANG.list[i];if(p.state==='down')p.beaten=true;if(p.beaten&&(p.state==='up'||p.state==='flee'||p.state==='walk')){popText(pick(['I GIVE UP!','RUN AWAY!','OK OK!']),p.x,2.6,p.z,'#fff',0.8);removePed(p);GANG.list.splice(i,1);GANG.beaten++;
-      if(GANG.beaten>=6){GANG.day=G.day;cash(800);showMsg('TURF CLEARED! +$800',3);SFX.win();Jobs.add('gang',1);feed('The Red Caps ran off. They will be back another day.','#ffe9a8');}}}
-  if(GANG.list.length&&!near){for(const p of GANG.list)removePed(p);GANG.list=[];}}
+      if(GANG.beaten===6&&!RB.on){GANG.day=G.day;cash(800);showMsg('TURF CLEARED! +$800',3);SFX.win();Jobs.add('gang',1);feed('The Red Caps ran off... but their boss is coming!','#ffe9a8');setTimeout(()=>{if(!MECH.in&&dist2(player.x,player.z,TURF.x,TURF.z)<120*120)rbSpawn();},3500);}}}
+  if(GANG.list.length&&!near&&!RB.on){for(const p of GANG.list)removePed(p);GANG.list=[];}}
 const BUD={list:[]};
 function budSync(){sv();const n=SAVE.buddies||0;const cols=[0x7a3ac0,0x2fa84f,0xe07a20];while(BUD.list.length<n){const k=BUD.list.length;const P=makePerson({hood:true,shirt:cols[k%3],pants:0x2a3550,shoe:0xeeeeee});scene.add(P.root);BUD.list.push({P,x:player.x+rnd(-3,3),z:player.z+rnd(-3,3),y:0,h:0,ph:0,t:0,tgt:null});}
   while(BUD.list.length>n){const b=BUD.list.pop();scene.remove(b.P.root);}}
@@ -6435,7 +6435,7 @@ function extraMarks2(g,tp){const e=EV.cur;if(e&&e.x!==undefined){const[a,b]=tp(e
 Object.assign(CHEATS,{CHOPPER:()=>{const f={x:Math.sin(player.h),z:Math.cos(player.h)};const h=makeVehicle('heli',player.x+f.x*10,player.z+f.z*10,player.h);h.keep=true;return 'A helicopter!';},
   CHICKEN:()=>{if(EV.cur)evEnd();EV.t=0;EV.forceK='chicken';return 'Something is clucking...';},EVENT:()=>{if(EV.cur)evEnd();EV.t=0;return 'Something is happening in the city!';},
   SNOW:()=>{if(G.car)exitVehicle(true);player.x=SKI.x0-4;player.z=SKI.z+4;player.y=0;return 'Teleported to Frosty Peak';},HOODBUSTER:()=>{if(G.car)exitVehicle(true);hatchOpen();return 'Going underground...';}});
-function extrasTick2(dt){invTick(dt);trainTick(dt);beachTick(dt);modTick(dt);arenaTick(dt);snowTick(dt);gangTick(dt);budTick(dt);evTick(dt);mechTick(dt);
+function extrasTick2(dt){invTick(dt);rbTick(dt);trainTick(dt);beachTick(dt);modTick(dt);arenaTick(dt);snowTick(dt);gangTick(dt);budTick(dt);evTick(dt);mechTick(dt);
   if(G.car&&G.car.type==='heli'&&G.car.rotor){}for(const v of V)if(v.rotor){const on=G.car===v||v.y>0.5;v.rspd=lerp(v.rspd||0,on?30:0,0.02);v.rotor.rotation.y+=v.rspd*dt;if(v.trotor)v.trotor.rotation.x+=v.rspd*dt*1.5;}}
 
 // ===== sounds 2 (2026-12-04): footsteps per ground, voices, places, machines, ambience. All from "Oculus Audio Pack 01" (CC BY 4.0) =====
@@ -6608,8 +6608,51 @@ function bagShopRows(c,re){for(const B of BAGS){if(!B.price)continue;const own=S
 function invTick(dt){fireworkTick(dt);}
 (function(){const _b=buildPlayerModel;buildPlayerModel=function(){const r=_b.apply(this,arguments);try{bagVisual();invHud();}catch(e){}return r;};})();
 
+// ===== Red Caps leader boss: Big Cap Rocco (2026-12-04). Story in CANON.md. Cartoon only: knockdowns, stars, no blood =====
+const RB={on:false,state:'idle',hp:90,max:90,x:0,z:0,y:0,h:0,t:0,ph:0,P:null,xt:null,calls:0,hitCD:0,vx:0,vz:0};
+function rbBuild(){const P=makePerson({shirt:0xd82020,pants:0x222222,cap:0xd82020,skin:0xc8906a,shoe:0xffffff});
+  P.root.scale.setScalar(1.55);box(0.9,0.1,0.55,0xd82020,0,0.02,0.34,P.head);box(0.95,0.32,0.95,0xd82020,0,0.42,0,P.head);
+  const ch=new THREE.Mesh(new THREE.TorusGeometry(0.26,0.05,6,14),mat(0xffd21f));ch.rotation.x=Math.PI/2.4;ch.position.set(0,1.32,0.2);P.body.add(ch);
+  P.root.visible=false;scene.add(P.root);RB.P=P;
+  RB.xt={get on(){return RB.on&&RB.state!=='intro'&&RB.state!=='out';},get x(){return RB.x;},get y(){return RB.y+1.6;},get z(){return RB.z;},r:1.2,hh:2.4,hit(n){rbHit(n);}};XT.push(RB.xt);}
+function rbSpawn(){if(RB.on)return;if(!RB.P)rbBuild();const q=rectPoint(TURF.x,TURF.z,G.t*7);RB.x=q[0];RB.z=q[1];RB.y=0;RB.hp=RB.max;RB.calls=0;RB.state='intro';RB.t=2.5;RB.on=true;RB.P.root.visible=true;RB.P.root.rotation.z=0;
+  sv();const first=!(SAVE.seen&&SAVE.seen.rocco);dinoBarSet('BIG CAP ROCCO',1);showMsg('BIG CAP ROCCO IS HERE!',3);play('ogrelaugh',0.55,1.25);
+  feed('Rocco: "You beat my boys? Nobody wears a hoodie on MY turf!"','#ff8080');if(first){SAVE.seen.rocco=1;save();setTimeout(()=>{if(RB.on)feed('Rocco hunts hoodie wearers for Mayor Goldman\'s bounty money. Bonk him!','#ffe9a8');},2500);}}
+function rbLeave(){RB.on=false;RB.state='idle';if(RB.P)RB.P.root.visible=false;dinoBarSet(null);}
+function rbHit(n){if(!RB.on||RB.state==='out'||RB.state==='intro')return;if(RB.hitCD>G.t&&n<6)return;RB.hitCD=G.t+0.12;
+  const k=RB.state==='dizzy'?2:1;RB.hp-=n*k;popText(RB.state==='dizzy'?'DIZZY HIT!':pick(['OOF!','HEY!','MY CAP!','OW!']),RB.x,RB.y+4.6,RB.z,RB.state==='dizzy'?'#ffd21f':'#fff',0.9);
+  play(pk('hurtm4','hurtm5'),0.5,rnd(0.7,0.8));dinoBarSet('BIG CAP ROCCO',Math.max(0,RB.hp/RB.max));
+  if(RB.hp<=RB.max*(0.66-RB.calls*0.33)&&RB.calls<2){RB.calls++;feed('Rocco: "BOYS! GET OVER HERE!"','#ff8080');for(let k2=0;k2<2;k2++){const p=spawnPed('gang',RB.x+rnd(-6,6),RB.z+rnd(-6,6));p.homeS=rnd(0,200);p.mad=true;GANG.list.push(p);}}
+  if(RB.hp<=0)rbDown();}
+function rbDown(){RB.state='out';RB.t=0;dinoBarSet(null);showMsg('ROCCO IS DOWN!',3);play('ogrehurt1',0.6,0.7);
+  for(const p of GANG.list.slice())if(p.state!=='down'&&p.state!=='fly'){popText('RUN!',p.x,2.6,p.z,'#fff',0.8);removePed(p);}GANG.list.length=0;
+  setTimeout(()=>{if(!RB.on)return;sv();const first=!SAVE.done.redboss;cash(first?3000:600);Jobs.add('redboss',1);unlockHoodie('redcap','Red Cap Hoodie');SFX.win();
+    cutscene('BIG CAP ROCCO GIVES UP','"OK, OK! You win, hoodie kid!"<br><br>Rocco used to sell hoodies on the Southside. When Mayor Goldman passed the No Hoodies Act, Rocco lost his shop. Goldman offered him a deal: wear red caps, run the streets, and get paid a <b>bounty for every hoodie wearer</b> he catches. That is how the Red Caps began.<br><br>"The Mayor said he is looking for one special grey hoodie. Said it holds something that could finish him. Keep that hood up, kid."<br><br>Reward: <b>$'+(first?3000:600)+'</b> and the <b>Red Cap Hoodie</b>.',()=>{rbLeave();},'Nice');},3500);}
+function rbTick(dt){if(!RB.on)return;const P=RB.P;const pl=player;const dx=pl.x-RB.x,dz=pl.z-RB.z,d=Math.hypot(dx,dz);
+  if(MECH.in||dist2(pl.x,pl.z,TURF.x,TURF.z)>170*170){rbLeave();return;}
+  if(G.car&&d<3&&Math.abs(G.car.spd)>8&&RB.state!=='out'&&RB.state!=='intro'&&sCD('rbcar',1)){rbHit(12);G.car.spd*=0.5;SFX.crash();popText('SMACK!',RB.x,RB.y+4,RB.z,'#ffd21f',1);}
+  RB.t-=dt;const face=Math.atan2(dx,dz);let spd=0;
+  if(RB.state==='out'){RB.t+=dt;P.root.rotation.z=Math.min(1.5,RB.t*3);RB.y=0;if(P.dizzy)P.dizzy.visible=true;P.root.position.set(RB.x,0.2,RB.z);return;}
+  if(P.dizzy)P.dizzy.visible=RB.state==='dizzy';
+  if(RB.state==='intro'){RB.h+=angDiff(RB.h,face)*clamp(dt*4,0,1);P.armR.rotation.x=-2.6+Math.sin(G.t*8)*0.3;if(RB.t<=0){RB.state='chase';RB.t=3;}}
+  else if(RB.state==='chase'){RB.h+=angDiff(RB.h,face)*clamp(dt*4,0,1);spd=d>2.2?5.6:0;
+    if(d<2.6&&RB.t<2.4&&!G.car){RB.state='punch';RB.t=0.55;}
+    else if(RB.t<=0){if(d>8&&d<30){RB.state='windup';RB.t=0.9;popText('CHARGE!',RB.x,RB.y+4.8,RB.z,'#ff4040',1);play('effort',0.5,0.7);}else if(d<9){RB.state='slam';RB.t=1;popText('CAP SLAM!',RB.x,RB.y+4.8,RB.z,'#ff4040',1);}else RB.t=2;}}
+  else if(RB.state==='punch'){P.armR.rotation.x=-1.6*Math.sin((0.55-RB.t)/0.55*Math.PI);if(RB.t<=0){if(d<3.2&&!G.car&&player.state==='foot'){player.hp-=9;knockPlayer(0.9,RB.x,RB.z);popText('POW!',pl.x,2.6,pl.z,'#ff8080',1);}RB.state='chase';RB.t=2.6;}}
+  else if(RB.state==='windup'){RB.h+=angDiff(RB.h,face)*clamp(dt*6,0,1);P.body.rotation.x=0.35;if(RB.t<=0){RB.state='charge';RB.t=1.3;RB.vx=Math.sin(RB.h)*19;RB.vz=Math.cos(RB.h)*19;P.body.rotation.x=0.5;}}
+  else if(RB.state==='charge'){RB.x+=RB.vx*dt;RB.z+=RB.vz*dt;if(Math.random()<dt*12)puff(RB.x,0.3,RB.z,0xbbbbbb,0.6,0.6,0.5,0.6);
+    if(G.car){if(d<3.4){const v=G.car;v.spd*=-0.3;v.hp-=12;SFX.crash();RB.state='dizzy';RB.t=3;P.body.rotation.x=0;}}
+    else if(d<2&&player.state==='foot'){player.hp-=14;knockPlayer(1.4,RB.x,RB.z);popText('RAMMED!',pl.x,2.6,pl.z,'#ff8080',1);RB.state='chase';RB.t=2.5;P.body.rotation.x=0;}
+    const q={x:RB.x,z:RB.z};const hit=collide(q,0.9,0);RB.x=q.x;RB.z=q.z;
+    if(hit&&hit.hit||RB.t<=0){RB.state='dizzy';RB.t=hit&&hit.hit?4:2.6;P.body.rotation.x=0;if(hit&&hit.hit){shake(0.4);SFX.bonk();popText('BONK! DIZZY!',RB.x,RB.y+4.6,RB.z,'#ffd21f',1.1);}else popText('HUFF... PUFF...',RB.x,RB.y+4.6,RB.z,'#fff',0.9);}}
+  else if(RB.state==='slam'){const k=1-RB.t;RB.y=Math.sin(Math.min(1,k/0.8)*Math.PI)*3;if(RB.t<=0){RB.y=0;shake(0.6);boom(0.4);for(let i=0;i<14;i++){const a=i/14*Math.PI*2;puff(RB.x+Math.cos(a)*5,0.4,RB.z+Math.sin(a)*5,0xd82020,0.7,0.7,0.4,0.7);}
+      if(d<7&&pl.y<1&&!G.car&&player.state==='foot'){player.hp-=12;knockPlayer(1.2,RB.x,RB.z);}RB.state='chase';RB.t=3;}}
+  else if(RB.state==='dizzy'){P.root.rotation.y+=dt*3;if(RB.t<=0){RB.state='chase';RB.t=2;}}
+  if(spd>0){RB.x+=Math.sin(RB.h)*spd*dt;RB.z+=Math.cos(RB.h)*spd*dt;const q={x:RB.x,z:RB.z};collide(q,0.9,0);RB.x=q.x;RB.z=q.z;RB.ph+=dt*8;}
+  animPerson(P,RB.ph,spd>0?0.7:0,dt,spd>0);P.root.position.set(RB.x,RB.y,RB.z);if(RB.state!=='dizzy')P.root.rotation.y=RB.h;}
+
 // ===== game: player, crimes, shops, jobs, camera, HUD, loop =====
-const HOODIES=[{id:'black',name:'Black Hoodie',col:0x262626,price:0},{id:'red',name:'Red Hoodie',col:0xc02828,price:50},{id:'blue',name:'Blue Hoodie',col:0x2a5ab8,price:50},{id:'green',name:'Green Hoodie',col:0x2f8a3a,price:50},{id:'purple',name:'Purple Hoodie',col:0x6a2a9a,price:80},{id:'orange',name:'Orange Hoodie',col:0xe0701a,price:80},{id:'white',name:'White Hoodie',col:0xeeeeee,price:120},{id:'yellow',name:'Yellow Hoodie',col:0xe8c020,price:120},{id:'pink',name:'Pink Hoodie',col:0xe070b0,price:150},{id:'gold',name:'Gold Hoodie',col:0xc8a020,price:2500},{id:'alien',name:'Alien Hoodie',col:0x50ff70,price:0,secret:true},{id:'bigfoot',name:'Bigfoot Hoodie',col:0x5a3a22,price:0,secret:true},{id:'arcade',name:'Arcade Hoodie',col:0xff40c0,price:0,secret:true},{id:'snow',name:'Snow Hoodie',col:0xe8f4ff,price:0,secret:true},{id:'mech',name:'Hoodbuster Hoodie',col:0x606a78,price:0,secret:true}];
+const HOODIES=[{id:'black',name:'Black Hoodie',col:0x262626,price:0},{id:'red',name:'Red Hoodie',col:0xc02828,price:50},{id:'blue',name:'Blue Hoodie',col:0x2a5ab8,price:50},{id:'green',name:'Green Hoodie',col:0x2f8a3a,price:50},{id:'purple',name:'Purple Hoodie',col:0x6a2a9a,price:80},{id:'orange',name:'Orange Hoodie',col:0xe0701a,price:80},{id:'white',name:'White Hoodie',col:0xeeeeee,price:120},{id:'yellow',name:'Yellow Hoodie',col:0xe8c020,price:120},{id:'pink',name:'Pink Hoodie',col:0xe070b0,price:150},{id:'gold',name:'Gold Hoodie',col:0xc8a020,price:2500},{id:'alien',name:'Alien Hoodie',col:0x50ff70,price:0,secret:true},{id:'bigfoot',name:'Bigfoot Hoodie',col:0x5a3a22,price:0,secret:true},{id:'arcade',name:'Arcade Hoodie',col:0xff40c0,price:0,secret:true},{id:'snow',name:'Snow Hoodie',col:0xe8f4ff,price:0,secret:true},{id:'mech',name:'Hoodbuster Hoodie',col:0x606a78,price:0,secret:true},{id:'redcap',name:'Red Cap Hoodie',col:0xc81818,price:0,secret:true}];
 const CARS_FOR_SALE=[{type:'buggy',price:1000},{type:'muscle',price:1500},{type:'sports',price:2000},{type:'monster',price:4000}];
 const JOBS=[
   {id:'bank',name:'The Bank Job',desc:'Rob the City Bank and bring the money bag to your Hideout.',goal:1,reward:1000},
@@ -6647,7 +6690,7 @@ const JOBS=[
   {id:'arcade',name:'Arcade Champ',desc:'Win 3 big arcade prizes (strike, 3 for 3 hoops, or the claw).',goal:3,reward:300},
   {id:'mod',name:'Custom Ride',desc:'Buy 3 mods at Hood Mods (MO).',goal:3,reward:300},
   {id:'arena',name:'Arena Star',desc:'Score 1000 points in the Monster Arena challenge (MT).',goal:1,reward:600},
-  {id:'frosty',name:'Snow Day',desc:'Beat Frosty the Giant on Frosty Peak (SN).',goal:1,reward:800},
+  {id:'frosty',name:'Snow Day',desc:'Beat Frosty the Giant on Frosty Peak (SN).',goal:1,reward:800},{id:'redboss',name:'Cap Off',desc:'Clear the Red Caps turf (GA), then beat their leader Big Cap Rocco.',goal:1,reward:1000},
   {id:'gang',name:'Turf War',desc:'Clear the Red Caps off their turf (GA). Hire buddies at your Hideout to help.',goal:1,reward:600},
   {id:'casino',name:'High Roller',desc:'Pull off the casino heist and stash the money at your Hideout.',goal:1,reward:1500},
   {id:'trainrob',name:'Great Train Robbery',desc:'Rob the gold money car on the train and stash the cash.',goal:1,reward:1000},
@@ -6740,7 +6783,7 @@ function lostChase(){for(const p of PEDS.slice())if(p.kind==='cop')removePed(p);
 function busted(){G.bust=0;endRagdoll(player.P);player.state='foot';player.P.dizzy.visible=false;Stats.busted++;const lose=Math.floor(G.cash*0.25);SFX.busted();if(G.car)exitVehicle(true);G.cash-=lose;const bag=G.bag;G.bag=0;G.wanted=0;G.maxWant=0;lostChase();
   cutscene('BUSTED!','The cops caught you. You paid a $'+lose+' fine'+(bag?' and they took the money bag':'')+'. Back on the street you go.',()=>{player.x=W.policeSpawn.x;player.z=W.policeSpawn.z;player.y=0;player.h=0;player.hp=100;});}
 function dinoReset(){if(DINO.state!=='sleep'&&DINO.state!=='gone'){DINO.state='sleep';DINO.P.root.visible=false;DINO.egg.visible=true;dinoBar(false);}}
-function knockedOut(){if(MECH.in)mechLeave(false);if(RIDE.on)rideExit();dinoReset();const bag=G.bag;G.bag=0;G.wanted=0;G.maxWant=0;lostChase();if(G.car)exitVehicle(true);const lose=Math.min(G.cash,100);G.cash-=lose;
+function knockedOut(){if(MECH.in)mechLeave(false);if(RB.on)rbLeave();if(RIDE.on)rideExit();dinoReset();const bag=G.bag;G.bag=0;G.wanted=0;G.maxWant=0;lostChase();if(G.car)exitVehicle(true);const lose=Math.min(G.cash,100);G.cash-=lose;
   cutscene('KNOCKED OUT','You saw too many stars and woke up at the Clinic. The bill was $'+lose+(bag?'. The money bag got lost.':'.'),()=>{player.x=W.clinic.x;player.z=W.clinic.z+1;player.y=0;player.hp=100;endRagdoll(player.P);player.state='foot';player.P.body.rotation.x=0;player.P.body.position.set(0,0,0);player.P.dizzy.visible=false;});}
 function cutscene(title,text,after,btn){G.paused=true;const c=document.createElement('div');c.id='cut';c.innerHTML='<h1>'+title+'</h1><div style="max-width:560px;font-size:18px;line-height:1.5">'+text+'</div>';const b=document.createElement('button');b.className='btn g';b.textContent=btn||'Continue';b.onclick=()=>{c.remove();if(after)after();G.paused=false;save();};c.appendChild(b);document.body.appendChild(c);}
 
