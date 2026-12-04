@@ -88,6 +88,7 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
   <div id="topbtns">
     <button class="btn s d" id="bMap">Map (M)</button>
     <button class="btn s d" id="bJobs">Jobs (J)</button>
+    <button class="btn s d" id="bBag">Bag (I)</button>
     <button class="btn s d" id="bPause">Pause (P)</button>
   </div>
   <div id="feed"></div>
@@ -5645,8 +5646,8 @@ const CHEATS={
 const SEC={buf:'',moon:false,big:false,fast:false,rainbowCar:false,ufoForce:false,rain:0,rainT:0,nextRain:rnd(200,400),rainbow:0,jetO:null,jetSnd:null,rainSnd:null};
 // CHEATS_ON=false: Irfan asked (2026-12-04) to switch the codes off so the game is not overpowered. The code stays here; set true to bring them back.
 const CHEATS_ON=false;
-function tryCheat(code){if(!CHEATS_ON)return false;code=(code||'').toUpperCase().replace(/[^A-Z]/g,'');const f=CHEATS[code];if(!f){feed('Nothing happens...','#aaa');return false;}if($('pnl'))closePanels();closeEmoteMenu();for(const k in keyMap)keyMap[k]=false;const r=f();showMsg('CHEAT: '+code,2);feed('Cheat on: '+r,'#ffe9a8');SFX.levelup&&SFX.levelup();seen('cheat');return true;}
-addEventListener('keydown',e=>{if(!CHEATS_ON||!G.started||!e.key||e.key.length!==1||(e.target&&e.target.tagName==='INPUT'))return;SEC.buf=(SEC.buf+e.key.toUpperCase()).slice(-10);for(const c in CHEATS){if(SEC.buf.endsWith(c)){SEC.buf='';tryCheat(c);break;}}});
+function tryCheat(code){code=(code||'').toUpperCase().replace(/[^A-Z]/g,'');if(ITEM_CODES[code]){giveCode(code);return true;}if(!CHEATS_ON){feed('Nothing happens...','#aaa');return false;}const f=CHEATS[code];if(!f){feed('Nothing happens...','#aaa');return false;}if($('pnl'))closePanels();closeEmoteMenu();for(const k in keyMap)keyMap[k]=false;const r=f();showMsg('CHEAT: '+code,2);feed('Cheat on: '+r,'#ffe9a8');SFX.levelup&&SFX.levelup();seen('cheat');return true;}
+addEventListener('keydown',e=>{if(!G.started||!e.key||e.key.length!==1||(e.target&&e.target.tagName==='INPUT'))return;SEC.buf=(SEC.buf+e.key.toUpperCase()).slice(-10);for(const c of Object.keys(ITEM_CODES).concat(CHEATS_ON?Object.keys(CHEATS):[])){if(SEC.buf.endsWith(c)){SEC.buf='';tryCheat(c);break;}}});
 function bigHeads(){const s=SEC.big?2.2:1;if(player.P)player.P.head.scale.setScalar(s);for(const p of PEDS)p.P.head.scale.setScalar(s);}
 
 // ---------- golden tokens + jetpack ----------
@@ -6434,7 +6435,7 @@ function extraMarks2(g,tp){const e=EV.cur;if(e&&e.x!==undefined){const[a,b]=tp(e
 Object.assign(CHEATS,{CHOPPER:()=>{const f={x:Math.sin(player.h),z:Math.cos(player.h)};const h=makeVehicle('heli',player.x+f.x*10,player.z+f.z*10,player.h);h.keep=true;return 'A helicopter!';},
   CHICKEN:()=>{if(EV.cur)evEnd();EV.t=0;EV.forceK='chicken';return 'Something is clucking...';},EVENT:()=>{if(EV.cur)evEnd();EV.t=0;return 'Something is happening in the city!';},
   SNOW:()=>{if(G.car)exitVehicle(true);player.x=SKI.x0-4;player.z=SKI.z+4;player.y=0;return 'Teleported to Frosty Peak';},HOODBUSTER:()=>{if(G.car)exitVehicle(true);hatchOpen();return 'Going underground...';}});
-function extrasTick2(dt){trainTick(dt);beachTick(dt);modTick(dt);arenaTick(dt);snowTick(dt);gangTick(dt);budTick(dt);evTick(dt);mechTick(dt);
+function extrasTick2(dt){invTick(dt);trainTick(dt);beachTick(dt);modTick(dt);arenaTick(dt);snowTick(dt);gangTick(dt);budTick(dt);evTick(dt);mechTick(dt);
   if(G.car&&G.car.type==='heli'&&G.car.rotor){}for(const v of V)if(v.rotor){const on=G.car===v||v.y>0.5;v.rspd=lerp(v.rspd||0,on?30:0,0.02);v.rotor.rotation.y+=v.rspd*dt;if(v.trotor)v.trotor.rotation.x+=v.rspd*dt*1.5;}}
 
 // ===== sounds 2 (2026-12-04): footsteps per ground, voices, places, machines, ambience. All from "Oculus Audio Pack 01" (CC BY 4.0) =====
@@ -6537,6 +6538,76 @@ function snd2Tick(dt){if(!AU.ctx||!sndLoad.done)return;const pl=G.car||player;co
     else if(inCity&&Math.random()<0.3)play('dog2',0.12,rnd(0.9,1.1));}
 }
 
+// ===== backpack + inventory slots + item codes (Irfan 2026-12-04) =====
+const ITEMS={
+  burger:{name:'Burger',desc:'+35 health',col:'#e0a040',stack:5,price:25},
+  soda:{name:'Soda',desc:'+15 health',col:'#d83030',stack:5,price:10},
+  medkit:{name:'Medkit',desc:'Full health',col:'#f4f4f4',stack:3,price:150},
+  energy:{name:'Energy Drink',desc:'Run faster for 30 seconds',col:'#40e070',stack:5,price:40},
+  repair:{name:'Repair Kit',desc:'Fixes the car you are in (or next to)',col:'#8a96a8',stack:3,price:120},
+  nitro:{name:'Nitro Can',desc:'Refills nitro (car needs the Nitro mod)',col:'#3a8aff',stack:3,price:80},
+  smoke:{name:'Smoke Bomb',desc:'Lose 1 wanted star',col:'#777777',stack:3,price:300},
+  firework:{name:'Firework',desc:'Shoots a firework into the sky',col:'#ff60c0',stack:10,price:20}};
+const BAGS=[{id:0,name:'Pockets',slots:6},{id:1,name:'School Backpack',slots:12,price:500},{id:2,name:'Big Hiking Backpack',slots:20,price:2000}];
+// codes: each one works once per save and only gives items (no cheats)
+const ITEM_CODES={
+  SNACKS:{give:[['burger',2],['soda',2]],txt:'2 Burgers + 2 Sodas'},
+  FIXIT:{give:[['repair',1]],txt:'a Repair Kit'},
+  ZOOM:{give:[['energy',2]],txt:'2 Energy Drinks'},
+  PARTY:{give:[['firework',5]],txt:'5 Fireworks'},
+  POOF:{give:[['smoke',1]],txt:'a Smoke Bomb'},
+  MEDIC:{give:[['medkit',1]],txt:'a Medkit'},
+  BACKPACK:{bag:1,txt:'a School Backpack'}};
+const INV={energyT:0,fw:[]};
+function invInit(){if(!Array.isArray(SAVE.inv))SAVE.inv=[];if(SAVE.bag===undefined)SAVE.bag=0;if(!Array.isArray(SAVE.codes))SAVE.codes=[];}
+function invSlots(){invInit();return BAGS[SAVE.bag].slots;}
+function invCount(id){invInit();let n=0;for(const s of SAVE.inv)if(s&&s.id===id)n+=s.n;return n;}
+// add n of an item; returns how many fit
+function invAdd(id,n){invInit();const it=ITEMS[id];let left=n;for(const s of SAVE.inv)if(left>0&&s&&s.id===id&&s.n<it.stack){const k=Math.min(left,it.stack-s.n);s.n+=k;left-=k;}
+  while(left>0&&SAVE.inv.length<invSlots()){const k=Math.min(left,it.stack);SAVE.inv.push({id,n:k});left-=k;}save();invHud();return n-left;}
+function invTake(i){const s=SAVE.inv[i];if(!s)return;s.n--;if(s.n<=0)SAVE.inv.splice(i,1);save();invHud();}
+function invUse(i){const s=SAVE.inv[i];if(!s)return;const id=s.id;const ok=itemEffect(id);if(ok){invTake(i);}return ok;}
+function itemEffect(id){const P=player;
+  if(id==='burger'||id==='soda'||id==='medkit'){if(P.hp>=100){feed('You are already at full health.','#aaa');return false;}P.hp=id==='medkit'?100:Math.min(100,P.hp+(id==='burger'?35:15));play(id==='soda'?'bottle':'burp',0.5,rnd(0.95,1.1));feed(ITEMS[id].name+': '+ITEMS[id].desc,'#7dff7d');return true;}
+  if(id==='energy'){INV.energyT=G.t+30;play('powerup1',0.5);feed('ENERGY! You run faster for 30 seconds.','#7dff7d');return true;}
+  if(id==='repair'){let v=G.car;if(!v){let bd=64;for(const c of V){const d=dist2(c.x,c.z,player.x,player.z);if(d<bd&&!c.junk){bd=d;v=c;}}}
+    if(!v){feed('Stand next to a car (or sit in one) to repair it.','#aaa');return false;}if(v.hp>=100&&!v.broken){feed('That car is not damaged.','#aaa');return false;}
+    if(v.broken){v.broken=false;v.bodyMat.color.setHex(v.col);}v.hp=100;play('anvil',0.4,1.3);play('shift',0.4,1,0.3);popText('FIXED!',v.x,v.y+3,v.z,'#7dff7d',1);return true;}
+  if(id==='nitro'){const v=G.car;if(!v||!modsOf(v).nitro){feed('Get in a car with the Nitro mod first (Mod Shop).','#aaa');return false;}NOS.fuel=3;play('hydraulic',0.4,1.5);feed('Nitro refilled!','#7dff7d');return true;}
+  if(id==='smoke'){if(G.wanted<=0){feed('Nobody is chasing you right now.','#aaa');return false;}G.wanted--;G.escapeT=0;if(G.wanted<=0){G.maxWant=0;lostChase();}
+    for(let k=0;k<14;k++)puff(player.x+rnd(-2,2),player.y+rnd(0.2,2),player.z+rnd(-2,2),0x999999,rnd(1,1.8),2.5,0.6,0.8);play('whoosh2',0.6,0.6);feed('POOF! -1 star','#7dff7d');return true;}
+  if(id==='firework'){const x=(G.car||player).x,z=(G.car||player).z;const o=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:0xffe080}));o.scale.setScalar(0.3);o.position.set(x,(G.car||player).y+1.5,z);scene.add(o);
+    INV.fw.push({o,vy:26,t:0,col:pick([0xff4040,0x40ff60,0x4080ff,0xffe040,0xff60e0,0x60ffff])});play('swoosh',0.5,1.4);return true;}
+  return false;}
+function fireworkTick(dt){for(let i=INV.fw.length-1;i>=0;i--){const f=INV.fw[i];f.t+=dt;f.o.position.y+=f.vy*dt;f.vy-=10*dt;if(Math.random()<0.6)puff(f.o.position.x,f.o.position.y,f.o.position.z,0xffc060,0.25,0.4,0,0.8);
+    if(f.t>1.6){const p=f.o.position;for(let k=0;k<26;k++){const a=k/26*Math.PI*2;puff(p.x+Math.cos(a)*rnd(3,6),p.y+rnd(-3,3),p.z+Math.sin(a)*rnd(3,6),k%2?f.col:0xffffff,rnd(0.5,0.9),1.4,-1,0.95);}
+      boom(0.35);play('boing',0.2,2);scene.remove(f.o);INV.fw.splice(i,1);}}}
+function giveCode(code){const C=ITEM_CODES[code];invInit();if(SAVE.codes.includes(code)){feed('You already used the code '+code+'.','#aaa');play('ui_err',0.5);return;}
+  if(C.bag){if(SAVE.bag>=C.bag){feed('You already have a backpack this big.','#aaa');return;}SAVE.bag=C.bag;bagVisual();invHud();}
+  if(C.give){let need=0;for(const[id,n]of C.give)need+=Math.ceil(n/ITEMS[id].stack);if(SAVE.inv.length+need>invSlots()&&!C.give.every(([id])=>invCount(id)>0)){feed('Your backpack is full! Use or drop something first.','#ff9');play('ui_err',0.5);return;}for(const[id,n]of C.give)invAdd(id,n);}
+  SAVE.codes.push(code);save();showMsg('CODE: '+C.txt+'!',2.5);play(pk('powerup1','powerup2'),0.6);feed('Code worked! You got '+C.txt+'. Press I to open your backpack.','#9f9');}
+// backpack on the player's back
+function bagVisual(){invInit();if(!player.P)return;if(INV.bagO&&INV.bagO.parent)INV.bagO.parent.remove(INV.bagO);INV.bagO=null;if(!SAVE.bag)return;
+  const g=new THREE.Group();const big=SAVE.bag===2;const col=big?0x3a7a3a:0xd83a3a;box(0.62,big?0.9:0.7,0.32,col,0,0,0,g);box(0.5,0.25,0.12,big?0x2a5a2a:0xa82a2a,0,-0.12,-0.2,g);box(0.66,0.08,0.34,0x222222,0,big?0.46:0.36,0,g);
+  if(big){const r=new THREE.Mesh(CYL,mat(0x5a8ad0));r.scale.set(0.16,0.7,0.16);r.rotation.z=Math.PI/2;r.position.set(0,0.55,0);g.add(r);}
+  g.position.set(0,1.15,-0.36);player.P.body.add(g);INV.bagO=g;}
+function invHud(){const b=$('bBag');if(b)b.textContent='Bag '+(SAVE.inv?SAVE.inv.length:0)+'/'+invSlots()+' (I)';}
+function invPanel(){invInit();panel('BACKPACK',c=>{const B=BAGS[SAVE.bag];c.insertAdjacentHTML('beforeend','<div style="opacity:.85;margin-bottom:8px">'+B.name+': '+SAVE.inv.length+' / '+B.slots+' slots used.'+(SAVE.bag<2?' Buy a bigger backpack at the Hoodie Shop.':'')+'</div>');
+  const g=document.createElement('div');g.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px';c.appendChild(g);
+  for(let i=0;i<B.slots;i++){const s=SAVE.inv[i];const d=document.createElement('div');d.style.cssText='border:2px solid '+(s?ITEMS[s.id].col:'#555')+';border-radius:10px;padding:6px;min-height:86px;background:rgba(255,255,255,0.06);display:flex;flex-direction:column;gap:4px;font-size:13px';
+    if(s){const it=ITEMS[s.id];d.innerHTML='<b style="color:'+it.col+'">'+it.name+(s.n>1?' x'+s.n:'')+'</b><small style="opacity:.75">'+it.desc+'</small>';
+      const u=document.createElement('button');u.className='btn s g';u.textContent='Use';u.onclick=()=>{SFX.click();const ok=invUse(i);if(ok&&(s.id==='firework'||s.id==='smoke'||s.id==='repair'||s.id==='energy'))closePanels();else invPanel();};
+      const x=document.createElement('button');x.className='btn s d';x.textContent='Drop';x.onclick=()=>{SFX.click();invTake(i);play('dland',0.4,1.2);invPanel();};for(const bb of[u,x])bb.style.cssText='padding:5px 8px;font-size:12px;flex:1;min-width:0';const r=document.createElement('div');r.style.cssText='display:flex;gap:4px;margin-top:auto';r.appendChild(u);r.appendChild(x);d.appendChild(r);}
+    else d.innerHTML='<small style="opacity:.4;margin:auto">empty</small>';g.appendChild(d);}
+  c.insertAdjacentHTML('beforeend','<div style="opacity:.7;margin-top:8px;font-size:13px">Buy items at the Gas Station. Got a code? Pause menu, Secret code.</div>');});}
+function shopItemRows(c,ids,re){for(const id of ids){const it=ITEMS[id];row(c,it.name,it.desc+' - $'+it.price+' (you have '+invCount(id)+')','Buy','g',()=>{if(G.cash<it.price){feed('Not enough cash.');play('ui_err',0.5);return;}if(invAdd(id,1)<1){feed('Your backpack is full!','#ff9');play('ui_err',0.5);return;}cash(-it.price);feed('Put a '+it.name+' in your backpack.','#7dff7d');re();});}}
+function gasPanel(){panel('GAS STATION SHOP',c=>{c.insertAdjacentHTML('beforeend','<div style="opacity:.8;margin-bottom:6px">Cash: $'+G.cash+' &nbsp; Backpack: '+(SAVE.inv||[]).length+'/'+invSlots()+' slots</div>');
+  row(c,'Hot dog (eat now)','+40 health right away - $10','Eat','',()=>{if(G.cash<10){feed('Not enough cash.');return;}cash(-10);player.hp=Math.min(100,player.hp+40);play('burp',0.4,1.1,0.5);feed('Yum. +40 health','#7dff7d');gasPanel();});
+  shopItemRows(c,['burger','soda','energy','medkit','repair','nitro','firework'],gasPanel);});}
+function bagShopRows(c,re){for(const B of BAGS){if(!B.price)continue;const own=SAVE.bag>=B.id;row(c,B.name,B.slots+' inventory slots - $'+B.price,own?'Owned':'Buy','g',()=>{if(G.cash<B.price){feed('Not enough cash.');return;}cash(-B.price);SAVE.bag=B.id;save();bagVisual();invHud();feed('New backpack! You now have '+B.slots+' slots.','#7dff7d');play('powerup2',0.5);re();},own);}}
+function invTick(dt){fireworkTick(dt);}
+(function(){const _b=buildPlayerModel;buildPlayerModel=function(){const r=_b.apply(this,arguments);try{bagVisual();invHud();}catch(e){}return r;};})();
+
 // ===== game: player, crimes, shops, jobs, camera, HUD, loop =====
 const HOODIES=[{id:'black',name:'Black Hoodie',col:0x262626,price:0},{id:'red',name:'Red Hoodie',col:0xc02828,price:50},{id:'blue',name:'Blue Hoodie',col:0x2a5ab8,price:50},{id:'green',name:'Green Hoodie',col:0x2f8a3a,price:50},{id:'purple',name:'Purple Hoodie',col:0x6a2a9a,price:80},{id:'orange',name:'Orange Hoodie',col:0xe0701a,price:80},{id:'white',name:'White Hoodie',col:0xeeeeee,price:120},{id:'yellow',name:'Yellow Hoodie',col:0xe8c020,price:120},{id:'pink',name:'Pink Hoodie',col:0xe070b0,price:150},{id:'gold',name:'Gold Hoodie',col:0xc8a020,price:2500},{id:'alien',name:'Alien Hoodie',col:0x50ff70,price:0,secret:true},{id:'bigfoot',name:'Bigfoot Hoodie',col:0x5a3a22,price:0,secret:true},{id:'arcade',name:'Arcade Hoodie',col:0xff40c0,price:0,secret:true},{id:'snow',name:'Snow Hoodie',col:0xe8f4ff,price:0,secret:true},{id:'mech',name:'Hoodbuster Hoodie',col:0x606a78,price:0,secret:true}];
 const CARS_FOR_SALE=[{type:'buggy',price:1000},{type:'muscle',price:1500},{type:'sports',price:2000},{type:'monster',price:4000}];
@@ -6633,7 +6704,7 @@ function playerTick(dt){const P=player.P;
   else{let ix=0,iz=0;if(K.KeyW||K.ArrowUp)iz+=1;if(K.KeyS||K.ArrowDown)iz-=1;if(K.KeyA||K.ArrowLeft)ix-=1;if(K.KeyD||K.ArrowRight)ix+=1;if(Touch.act){ix+=Touch.x;iz+=-Touch.y;}
     const mag=Math.min(1,Math.hypot(ix,iz));const sprint=K.ShiftLeft||K.ShiftRight||Touch.sprint;
     const fy={x:Math.sin(Cam.yaw),z:Math.cos(Cam.yaw)},rt={x:-fy.z,z:fy.x};
-    const mx=fy.x*iz+rt.x*ix,mz=fy.z*iz+rt.z*ix;const spd=(sprint?10.5:5.5)*mag*(G.swingT>0?0.5:1)*(player.y<-0.4?0.5:1);
+    const mx=fy.x*iz+rt.x*ix,mz=fy.z*iz+rt.z*ix;const spd=(sprint?10.5:5.5)*(INV.energyT>G.t?1.3:1)*mag*(G.swingT>0?0.5:1)*(player.y<-0.4?0.5:1);
     if(mag>0.1){const th=Math.atan2(mx,mz);player.h+=angDiff(player.h,th)*clamp(dt*12,0,1);player.ph+=dt*spd*1.9;}
     const ml=Math.hypot(mx,mz)||1;player.x+=mx/ml*spd*dt;player.z+=mz/ml*spd*dt;
     if((pressed('Space')||Touch.jumpP)&&player.y<=heightAt(player.x,player.z)+0.05){player.vy=8;SFX.jump();}Touch.jumpP=false;
@@ -6703,7 +6774,7 @@ function interactTick(dt){for(const d of W.interact)if(d.cool>0)d.cool-=dt;for(c
 function openPlace(d){const k=d.kind;if(extraPlace(d))return;if(k==='egg'){if(DINO.egg.visible)startDino();return;}
   if(k==='bank'){if(d.cool>0)return;holdAct={kind:'bank',d,t:0,need:7,label:'Cracking the vault... stay close'};$('bar').classList.remove('hide');SFX.alarm();setWantedAtLeast(2,'Bank alarm!');return;}
   if(k==='mart'){if(d.cool>0)return;holdAct={kind:'mart',d,t:0,need:3.5,label:'Emptying the cash register...'};$('bar').classList.remove('hide');return;}
-  if(k==='gas'){if(G.cash<10){feed('Not enough cash.');return;}cash(-10);player.hp=Math.min(100,player.hp+40);feed('Yum. +40 health','#7dff7d');return;}
+  if(k==='gas'){gasPanel();return;}
   if(k==='paint')return;
   if(k==='hideout'&&G.bag>0){const b=G.bag;G.bag=0;cash(b,d.x,d.z);Jobs.add(G.bagKind||'bank',1);G.bagKind=null;showMsg('MONEY STASHED! +$'+b,3);SFX.win();save();}
   shopPanel(k);}
@@ -6712,7 +6783,7 @@ function closePanels(){const p=$('pnl');if(p){p.remove();if(G.started)G.paused=f
 function row(c,title,sub,btnText,cls,fn,disabled){const r=document.createElement('div');r.className='row';r.innerHTML='<div class="t">'+title+'<small>'+(sub||'')+'</small></div>';if(btnText){const b=document.createElement('button');b.className='btn s '+(cls||'');b.textContent=btnText;b.disabled=!!disabled;b.onclick=()=>{SFX.click();fn();};r.appendChild(b);}c.appendChild(r);return r;}
 function shopPanel(k){const re=()=>shopPanel(k);
   if(k==='bats')panel('BAT AND GUN SHOP',c=>{c.insertAdjacentHTML('beforeend','<div style="opacity:.8;margin-bottom:6px">Cash: $'+G.cash+'</div>');for(const b of BATS){const own=SAVE.bats.includes(b.id);if(b.secret&&!own)continue;row(c,b.name,b.desc+(own?'':' - $'+b.price),SAVE.bat===b.id?'Equipped':own?'Equip':'Buy',own?'b':'',()=>{if(!own){if(G.cash<b.price){feed('Not enough cash.');return;}cash(-b.price);SAVE.bats.push(b.id);}SAVE.bat=b.id;buildPlayerModel();re();},SAVE.bat===b.id);}gunShopRows(c,re);});
-  if(k==='hoodie')panel('HOODIE SHOP',c=>{c.insertAdjacentHTML('beforeend','<div style="opacity:.8;margin-bottom:6px">Cash: $'+G.cash+'. Tip: changing your hoodie while the cops cannot see you drops 1 star.</div>');for(const h of HOODIES){const own=SAVE.hoodies.includes(h.id);if(h.secret&&!own)continue;const r=row(c,h.name,own?'Owned':'$'+h.price,SAVE.hoodie===h.id?'Wearing':own?'Wear':'Buy',own?'b':'',()=>{if(!own){if(G.cash<h.price){feed('Not enough cash.');return;}cash(-h.price);SAVE.hoodies.push(h.id);}SAVE.hoodie=h.id;buildPlayerModel();if(G.wanted>0&&!G.copsSee){G.wanted--;feed('New look! The cops are confused. -1 star','#7dff7d');}re();},SAVE.hoodie===h.id);const sw=document.createElement('span');sw.style.cssText='width:22px;height:22px;border-radius:5px;border:2px solid #fff;background:#'+h.col.toString(16).padStart(6,'0');r.prepend(sw);}});
+  if(k==='hoodie')panel('HOODIE SHOP',c=>{c.insertAdjacentHTML('beforeend','<div style="opacity:.8;margin-bottom:6px">Cash: $'+G.cash+'. Tip: changing your hoodie while the cops cannot see you drops 1 star.</div>');for(const h of HOODIES){const own=SAVE.hoodies.includes(h.id);if(h.secret&&!own)continue;const r=row(c,h.name,own?'Owned':'$'+h.price,SAVE.hoodie===h.id?'Wearing':own?'Wear':'Buy',own?'b':'',()=>{if(!own){if(G.cash<h.price){feed('Not enough cash.');return;}cash(-h.price);SAVE.hoodies.push(h.id);}SAVE.hoodie=h.id;buildPlayerModel();if(G.wanted>0&&!G.copsSee){G.wanted--;feed('New look! The cops are confused. -1 star','#7dff7d');}re();},SAVE.hoodie===h.id);const sw=document.createElement('span');sw.style.cssText='width:22px;height:22px;border-radius:5px;border:2px solid #fff;background:#'+h.col.toString(16).padStart(6,'0');r.prepend(sw);}c.insertAdjacentHTML('beforeend','<h3 style="margin:10px 0 4px">Backpacks (more inventory slots)</h3>');bagShopRows(c,re);});
   if(k==='clinic')panel('CLINIC',c=>{row(c,'Full heal','Health '+Math.round(player.hp)+' / 100 - $50','Heal','g',()=>{if(G.cash<50){feed('Not enough cash.');return;}cash(-50);player.hp=100;re();},player.hp>=100);});
   if(k==='police')panel('POLICE STATION',c=>{const fine=G.wanted*250;row(c,'Turn yourself in','Pay a fine to clear your wanted stars'+(G.wanted?' - $'+fine:''),'Pay fine','b',()=>{if(G.cash<fine){feed('Not enough cash.');return;}cash(-fine);G.wanted=0;G.maxWant=0;lostChase();re();},G.wanted===0);row(c,'Police Mode','Be the cop! Catch 3 robbers in 4 minutes. $150 each + $500 bonus'+(COPM.on?' (on shift)':''),'Start shift','g',()=>{closePanels();copStart();},G.wanted>0||COPM.on);c.insertAdjacentHTML('beforeend','<div style="margin-top:10px;opacity:.8">Officer: "We have our eye on you, hoodie."</div>');});
   if(k==='hideout')panel('HIDEOUT',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Your secret garage. Bring money bags here. The game saves here too.</div>');row(c,'Take a nap','Heal to full and skip to morning','Sleep','g',()=>{player.hp=100;G.time=8*60;G.day++;closePanels();feed('Good morning! Day '+G.day,'#ffe9a8');});
@@ -6722,7 +6793,7 @@ function shopPanel(k){const re=()=>shopPanel(k);
   if(k==='carlot')panel('CAR LOT',c=>{c.insertAdjacentHTML('beforeend','<div style="opacity:.8;margin-bottom:6px">Cash: $'+G.cash+'. Bought cars wait for you on the lot and at your Hideout.</div>');for(const s of CARS_FOR_SALE){const own=SAVE.cars.includes(s.type);row(c,VSPEC[s.type].name,'Top speed '+VSPEC[s.type].max+(own?' - owned':' - $'+s.price),own?'Owned':'Buy','g',()=>{if(G.cash<s.price){feed('Not enough cash.');return;}cash(-s.price);SAVE.cars.push(s.type);for(const v of V)if(v.forSale&&v.type===s.type){v.owned=true;}save();re();},own);}});
 }
 function jobsPanel(){panel('JOBS',c=>{for(const j of JOBS){const p=SAVE.jobs[j.id]||0,done=SAVE.done[j.id];const sec=(j.id==='dino'&&!SAVE.dinoFound)||(j.secret&&!done&&!p);row(c,(done?'[DONE] ':'')+(sec?'??? SECRET':j.name),(sec?(j.hint||'Something huge sleeps in the woods far southwest of the city...'):j.desc)+' - Reward $'+j.reward,done?'Done':p+' / '+j.goal,done?'g':'d',()=>{},true);}const s=document.createElement('div');s.style.cssText='margin-top:10px;opacity:.75;font-size:13px';s.textContent='Bonks '+Stats.bonks+' - Crops '+Stats.crops+' - Red lights '+Stats.red+' - Cars stolen '+Stats.stolen+' - Jumps '+Stats.jumps+' - Busted '+Stats.busted;c.appendChild(s);});}
-function pausePanel(){panel('PAUSED',c=>{row(c,'Resume','','Resume','g',closePanels);row(c,'Radio','Now: '+RADIO.names[RADIO.i],'Next station','b',()=>{radioNext();pausePanel();});row(c,'Sound','','Mute / Unmute','d',()=>{if(AU.master)AU.master.gain.value=AU.master.gain.value>0?0:0.5;});c.insertAdjacentHTML('beforeend','<div style="font-size:12px;opacity:.6;margin-top:8px">Credits: T-Rex 3D model from the BabylonJS Exporters samples (Apache License 2.0). Sound effects: "Oculus Audio Pack 01" by Oculus VR, LLC, CC BY 4.0.</div>');if(CHEATS_ON)c.insertAdjacentHTML('beforeend','<div class="row"><div class="t">Secret code<small>Type a cheat code</small></div><input id="cheatIn" maxlength="12" style="width:130px;font:inherit;padding:6px;border-radius:8px;border:0;text-transform:uppercase"><button class="btn s b" id="cheatGo">Enter</button></div>');if(CHEATS_ON)$('cheatGo').onclick=()=>{const v=$('cheatIn').value;closePanels();tryCheat(v);};if(CHEATS_ON)$('cheatIn').addEventListener('keydown',e=>e.stopPropagation());
+function pausePanel(){panel('PAUSED',c=>{row(c,'Resume','','Resume','g',closePanels);row(c,'Radio','Now: '+RADIO.names[RADIO.i],'Next station','b',()=>{radioNext();pausePanel();});row(c,'Sound','','Mute / Unmute','d',()=>{if(AU.master)AU.master.gain.value=AU.master.gain.value>0?0:0.5;});c.insertAdjacentHTML('beforeend','<div style="font-size:12px;opacity:.6;margin-top:8px">Credits: T-Rex 3D model from the BabylonJS Exporters samples (Apache License 2.0). Sound effects: "Oculus Audio Pack 01" by Oculus VR, LLC, CC BY 4.0.</div>');c.insertAdjacentHTML('beforeend','<div class="row"><div class="t">Secret code<small>Codes give you items for your backpack</small></div><input id="cheatIn" maxlength="12" style="width:130px;font:inherit;padding:6px;border-radius:8px;border:0;text-transform:uppercase"><button class="btn s b" id="cheatGo">Enter</button></div>');$('cheatGo').onclick=()=>{const v=$('cheatIn').value;closePanels();tryCheat(v);};$('cheatIn').addEventListener('keydown',e=>e.stopPropagation());
     row(c,'Main menu','Progress is saved','Menu','d',()=>{closePanels();save();G.paused=true;$('menu').classList.remove('hide');});});}
 
 // ---------------- map ----------------
@@ -6830,7 +6901,7 @@ let lastT=performance.now(),cleanupT=4;
 function cleanup(){const pl=G.car||player;for(let i=V.length-1;i>=0;i--){const v=V[i];if(v===G.car||v.owned||v.forSale||v.keep||v.type==='plane'||v.ai==='police')continue;const d=dist2(v.x,v.z,pl.x,pl.z);if((!v.ai&&d>250*250)||(v.ai==='traffic'&&v.broken&&d>150*150)){scene.remove(v.o);V.splice(i,1);const t=TRAFFIC.indexOf(v);if(t>=0)TRAFFIC.splice(t,1);}}}
 function loop(now){requestAnimationFrame(loop);let dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
   if(!G.paused&&G.started){G.t+=dt;G.bustNear=false;
-    if(pressed('KeyM'))return mapPanel();if(pressed('KeyJ'))return jobsPanel();if(pressed('KeyP')||pressed('Escape'))return pausePanel();if(pressed('KeyR'))radioNext();
+    if(pressed('KeyM'))return mapPanel();if(pressed('KeyI'))return invPanel();if(pressed('KeyJ'))return jobsPanel();if(pressed('KeyP')||pressed('Escape'))return pausePanel();if(pressed('KeyR'))radioNext();
     playerTick(dt);wepTick(dt);playerDriveTick(dt);extrasTick(dt);trafficTick(dt);crashingPlaneTick(dt);
     for(const v of V){if(v===G.car||v.ai==='traffic'||v.ai==='police'||v.ai==='crashing'||v.ai==='racer'||v.ai==='event')continue;if(v.type==='plane'){if(v.broken)vehicleVisual(v,dt);continue;}driveVehicle(v,0,0,true,dt);}
     vehicleCollisions();policeTick(dt);pedsTick(dt);cowsTick(dt);deerTick(dt);dinoTick(dt);babyTick(dt);wantedTick(dt);interactTick(dt);cashTick(dt);cropsTick(dt);
@@ -6847,7 +6918,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(0.05,(now-lastT)/
   } else if(!G.started){G.t+=dt;const a=G.t*0.05;camera.position.set(Math.cos(a)*180,90,Math.sin(a)*180);camera.lookAt(0,10,0);trafficTick(dt);for(const v of V)vehicleVisual(v,dt);pedsTick(dt);trafficLightsTick();dayTick(0);}
   renderer.render(scene,camera);}
 
-function startGame(fresh){audioInit();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();if(fresh){try{localStorage.removeItem('hoodGuys1');}catch(e){}Object.assign(SAVE,{cash:200,bats:['wood'],bat:'wood',hoodies:['black'],hoodie:'black',cars:[],jobs:{},done:{},dinoFound:false,dinoBeat:0,guns:['bat','pistol','grenade'],wep:'bat',tokens:[],seen:{},jetpack:false,house:false,dog:false,board:false,tankFound:false,buddies:0,mods:{},casinoDay:0});skateOn(false);for(const t of TOKENS)t.o.visible=true;if(SEC.jetO&&SEC.jetO.parent)SEC.jetO.parent.remove(SEC.jetO);G.cash=200;buildPlayerModel();for(const v of V)if(v.forSale)v.owned=false;}
+function startGame(fresh){audioInit();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();if(fresh){try{localStorage.removeItem('hoodGuys1');}catch(e){}Object.assign(SAVE,{cash:200,bats:['wood'],bat:'wood',hoodies:['black'],hoodie:'black',cars:[],jobs:{},done:{},dinoFound:false,dinoBeat:0,guns:['bat','pistol','grenade'],wep:'bat',tokens:[],seen:{},jetpack:false,house:false,dog:false,board:false,tankFound:false,buddies:0,mods:{},casinoDay:0,inv:[],bag:0,codes:[]});skateOn(false);for(const t of TOKENS)t.o.visible=true;if(SEC.jetO&&SEC.jetO.parent)SEC.jetO.parent.remove(SEC.jetO);G.cash=200;buildPlayerModel();INV.energyT=0;for(const v of V)if(v.forSale)v.owned=false;}
   {const o=wepOwned();const i=o.findIndex(x=>x.id===SAVE.wep);WS.i=i<0?0:i;wepAttach();}if(!SAVE.tip20){SAVE.tip20=1;SAVE.tip10=1;setTimeout(()=>{feed('NEW: helicopter, train, beach, arcade, mod shop, monster arena, snow mountain, gangs and buddies, casino heist, city events... and something hidden behind City Hall. Press M!','#ffe9a8');},4500);}if(!SAVE.tip10){SAVE.tip10=1;setTimeout(()=>{feed('NEW: race track, fun park, lake with boats, skate park, pizza job, pet shop, a house, police mode, zombie night... and a hidden tank! Press M for the map.','#ffe9a8');},4500);}if(!SAVE.gunTip){SAVE.gunTip=1;setTimeout(()=>{feed('NEW: guns and bombs at the Bat Shop (B on the map). X switch weapon, G grenade, T emotes.','#ffe9a8');},1500);}
   $('menu').classList.add('hide');$('hud').classList.remove('hide');if(!G.started){G.started=true;const h=W.hideout;player.x=h.x;player.z=h.z+1;player.h=0;Cam.yaw=0;camPos.set(player.x,8,player.z+10);setupTouch();
     for(const t of SAVE.cars){const nv=makeVehicle(t,h.x+12+SAVE.cars.indexOf(t)*6,h.z+4.5,Math.PI/2);nv.owned=true;}
@@ -6858,7 +6929,7 @@ function startGame(fresh){audioInit();if(AU.ctx&&AU.ctx.state==='suspended')AU.c
 function init(){load();loadRealDino();buildWorld();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
-  $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
+  $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
   if(SAVE.cash===200&&!Object.keys(SAVE.jobs).length)$('bPlay').textContent='Play';else $('bPlay').textContent='Continue';
   setInterval(()=>{if(G.started)save();},15000);
   requestAnimationFrame(loop);}
