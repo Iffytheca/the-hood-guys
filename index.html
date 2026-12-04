@@ -5312,6 +5312,58 @@ function babyTick(dt){if(!BABY)return;const B=BABY,P=B.P;const tgt=G.car||player
   P.root.position.set(B.x,Math.abs(Math.sin(B.walk))*0.15,B.z);P.root.rotation.y=B.h;
   if(Math.random()<dt*0.05&&d<30){popText(pick(['rawr!','squeak!','RAWR (tiny)']),B.x,1.6,B.z,'#c8ff9a',0.6);tone(900,0.15,'triangle',0.08,1300);}}
 
+// ===== deer: live in the forests around the city, cross the country roads, cartoon crashes (no blood) =====
+const DEER=[];const DS={spawnT:1,crossT:12,warned:false,signs:false};
+function deerSpotOk(x,z){const r=Math.hypot(x,z);if(r<300||r>870)return false;if(x>290&&x<570&&Math.abs(z)<180)return false;if(z<-290&&z>-570&&Math.abs(x)<310)return false;if(dist2(x,z,LAIR.x,LAIR.z)<45*45)return false;return true;}
+function makeDeer(x,z,buck){const o=new THREE.Group();const fur=mat(0x8a5a32),light=mat(0xe8d8c0),dark=mat(0x2a1a10);
+  box(0.55,0.55,1.3,fur,0,1.02,0,o);box(0.46,0.14,1.0,light,0,0.76,0,o);
+  const neck=box(0.24,0.62,0.26,fur,0,1.42,0.58,o);neck.rotation.x=0.45;
+  const head=new THREE.Group();head.position.set(0,1.72,0.78);o.add(head);
+  box(0.26,0.26,0.42,fur,0,0,0.1,head);box(0.14,0.11,0.08,dark,0,-0.03,0.33,head);box(0.05,0.05,0.02,dark,-0.1,0.05,0.2,head);box(0.05,0.05,0.02,dark,0.1,0.05,0.2,head);
+  for(const s of[-1,1]){const e=box(0.06,0.18,0.1,fur,s*0.15,0.18,-0.04,head);e.rotation.z=s*0.6;}
+  if(buck){const am=mat(0xd8c8a0);for(const s of[-1,1]){const a=box(0.04,0.4,0.04,am,s*0.1,0.32,-0.02,head);a.rotation.z=s*0.35;const b=box(0.035,0.24,0.035,am,s*0.2,0.46,0.06,head);b.rotation.x=0.6;const c=box(0.035,0.22,0.035,am,s*0.22,0.52,-0.1,head);c.rotation.x=-0.5;}}
+  const tail=box(0.12,0.2,0.07,mat(0xf4f0e8),0,1.2,-0.68,o);tail.rotation.x=-0.5;
+  const legs=[];for(const[lx,lz]of[[-0.18,0.5],[0.18,0.5],[-0.18,-0.5],[0.18,-0.5]]){const g=new THREE.Group();g.position.set(lx,0.8,lz);box(0.1,0.74,0.11,fur,0,-0.37,0,g);box(0.11,0.08,0.13,dark,0,-0.76,0.01,g);o.add(g);legs.push(g);}
+  const dz=makeDizzy();dz.position.set(0,2.3,0.5);o.add(dz);
+  o.traverse(c=>{if(c.isMesh)c.castShadow=true;});o.position.set(x,0,z);scene.add(o);
+  const d={o,head,legs,tail,dizzy:dz,x,z,y:0,vx:0,vy:0,vz:0,h:rnd(0,6.28),th:0,state:'graze',t:rnd(1,4),spd:0,ph:rnd(0,6),stun:0,buck,spin:0};DEER.push(d);return d;}
+function removeDeer(d){scene.remove(d.o);const i=DEER.indexOf(d);if(i>=0)DEER.splice(i,1);}
+function deerSigns(){if(DS.signs)return;DS.signs=true;for(const[x,z,ry]of[[22,330,0],[-22,-600,Math.PI],[330,-22,Math.PI/2],[-330,22,-Math.PI/2],[-22,330,0],[330,22,Math.PI/2]]){const s=makeSign('DEER CROSSING','#e8c020','#111',6,1.5);s.position.set(x,3,z);s.rotation.y=ry;scene.add(s);const p=new THREE.Mesh(CYL,mat(0x888888));p.scale.set(0.08,3,0.08);p.position.set(x,1.5,z);scene.add(p);}}
+// knock a deer over: flies, lands dizzy, gets up and runs off
+function knockDeer(d,vx,vy,vz,txt,col){if(d.state==='fly')return;d.state='fly';d.vx=vx;d.vy=vy;d.vz=vz;d.spin=rnd(5,9)*(Math.random()<0.5?-1:1);d.t=0;if(txt)popText(txt,d.x,2.6,d.z,col||'#ffd21f',0.9);if(typeof play==='function')play('sheep',0.35,rnd(1.4,1.7));}
+function deerSwing(hx,hz,f,pw){let hit=false;for(const d of DEER){if(d.state==='fly')continue;if(dist2(d.x,d.z,hx,hz)<2*2){knockDeer(d,f.x*6*pw,5+pw*1.5,f.z*6*pw,pick(['BONK!','BOINK!','OH DEER!']));Jobs.add('deer',1);hit=true;}}return hit;}
+function deerTick(dt){if(!G.started)return;deerSigns();const pl=G.car||player;
+  // spawn herds in the woods near the player
+  DS.spawnT-=dt;if(DS.spawnT<=0){DS.spawnT=2;if(DEER.length<14){for(let tries=0;tries<6;tries++){const a=rnd(0,Math.PI*2),r=rnd(70,170);const x=pl.x+Math.cos(a)*r,z=pl.z+Math.sin(a)*r;if(!deerSpotOk(x,z)||Math.abs(x)<16||Math.abs(z)<16)continue;const n=rint(2,4);for(let k=0;k<n;k++)makeDeer(x+rnd(-6,6),z+rnd(-6,6),k===0&&Math.random()<0.6);break;}}}
+  // deer crossing the road in front of your car
+  const v=G.car;if(v&&v.type!=='plane'&&Math.abs(v.spd)>12&&Math.max(Math.abs(v.x),Math.abs(v.z))>HALF+30){DS.crossT-=dt;if(DS.crossT<=0){DS.crossT=rnd(14,28);const f=vFwd(v),dist=rnd(55,75),cx=v.x+f.x*dist,cz=v.z+f.z*dist;const side=Math.random()<0.5?-1:1,sx=-f.z*side,sz=f.x*side;const n=rint(1,3);
+    if(deerSpotOk(cx,cz)||Math.hypot(cx,cz)>290){for(let k=0;k<n;k++){const d=makeDeer(cx+sx*(14+k*2.5)+f.x*k*2,cz+sz*(14+k*2.5)+f.z*k*2,Math.random()<0.4);d.state='cross';d.h=Math.atan2(-sx,-sz);d.t=12;d.freezeOk=Math.random()<0.6;}if(!DS.warned){DS.warned=true;feed('Deer on the road! Crashing into them hurts your car.','#ffd21f');}else if(Math.random()<0.5)feed('Deer crossing ahead!','#ffd21f');}}}
+  for(let i=DEER.length-1;i>=0;i--){const d=DEER[i];const dd=dist2(d.x,d.z,pl.x,pl.z);if(dd>280*280){removeDeer(d);continue;}
+    d.t-=dt;let spd=0,anim=0;
+    if(d.state==='fly'){d.vy-=20*dt;d.x+=d.vx*dt;d.z+=d.vz*dt;d.y+=d.vy*dt;d.o.rotation.z+=d.spin*dt;if(d.y<=0&&d.vy<0){d.y=0;if(Math.abs(d.vy)>5){d.vy*=-0.35;d.vx*=0.5;d.vz*=0.5;}else{d.state='down';d.stun=5;d.dizzy.visible=true;if(typeof SFX.star==='function')SFX.star();}}}
+    else if(d.state==='down'){d.o.rotation.z=lerp(d.o.rotation.z,Math.PI/2,clamp(dt*8,0,1));d.o.rotation.x=0;d.stun-=dt;dizzyTick(d.dizzy,G.t);if(d.stun<=0){d.state='flee';d.t=6;d.o.rotation.z=0;d.dizzy.visible=false;d.fx=pl.x;d.fz=pl.z;popText('...',d.x,2.4,d.z,'#fff',0.6);}}
+    else{d.o.rotation.z=0;
+      // scared by you, cars, guns, bombs
+      const near=G.car?(Math.abs(G.car.spd)>3&&dd<28*28):dd<16*16;
+      if(d.state!=='flee'&&d.state!=='cross'&&d.state!=='freeze'&&(near||(G.gunT>G.t&&dd<70*70))){d.state='flee';d.t=rnd(5,8);d.fx=pl.x;d.fz=pl.z;}
+      if(d.state==='cross'&&G.car&&d.freezeOk&&dd<30*30){d.state='freeze';d.t=rnd(1,2);d.freezeOk=false;popText('!',d.x,2.6,d.z,'#fff',0.8);}
+      if(d.state==='graze'){if(d.t<=0){d.state=Math.random()<0.5?'walk':'graze';d.t=rnd(2,6);d.th=d.h+rnd(-1.5,1.5);}d.head.rotation.x=lerp(d.head.rotation.x,1.1,dt*3);}
+      else if(d.state==='walk'){spd=1.3;anim=0.5;d.h+=angDiff(d.h,d.th)*dt*2;if(d.t<=0){d.state='graze';d.t=rnd(2,6);}d.head.rotation.x=lerp(d.head.rotation.x,0,dt*3);if(!deerSpotOk(d.x+Math.sin(d.h)*4,d.z+Math.cos(d.h)*4))d.th=Math.atan2(-d.x,-d.z)+Math.PI;}
+      else if(d.state==='flee'){const dx=d.x-d.fx,dz=d.z-d.fz;d.h+=angDiff(d.h,Math.atan2(dx,dz))*dt*4;spd=11;anim=1.2;d.head.rotation.x=lerp(d.head.rotation.x,-0.2,dt*5);if(d.t<=0){d.state='graze';d.t=rnd(2,5);}}
+      else if(d.state==='cross'){spd=6;anim=1;d.head.rotation.x=0;if(d.t<=0){d.state='flee';d.t=4;d.fx=d.x-Math.sin(d.h);d.fz=d.z-Math.cos(d.h);}}
+      else if(d.state==='freeze'){d.head.rotation.x=-0.3;d.head.rotation.y=Math.sin(G.t*3)*0.3;if(d.t<=0){d.state='cross';d.t=5;d.head.rotation.y=0;}}
+      d.x+=Math.sin(d.h)*spd*dt;d.z+=Math.cos(d.h)*spd*dt;d.ph+=dt*spd*1.6;d.y=anim>1?Math.abs(Math.sin(d.ph*0.5))*0.45:0;
+      const q={x:d.x,z:d.z};collide(q,0.6,0.5);d.x=q.x;d.z=q.z;
+      d.legs.forEach((l,k)=>{l.rotation.x=Math.sin(d.ph+(k%2?Math.PI:0)+(k>1?0.6:0))*0.55*Math.min(1,anim);});
+      d.tail.rotation.x=-0.5+(anim>1?-0.6:Math.sin(G.t*4)*0.1);
+      // cars hitting deer
+      for(const c of V){if(c.y>2.2||Math.abs(c.spd)<5)continue;if(Math.abs(c.x-d.x)>5||Math.abs(c.z-d.z)>5)continue;if(dist2(c.x,c.z,d.x,d.z)<(c.r+0.8)*(c.r+0.8)){const f=vFwd(c),imp=Math.abs(c.spd);
+        knockDeer(d,f.x*c.spd*0.6+rnd(-2,2),6+imp*0.25,f.z*c.spd*0.6+rnd(-2,2),pick(['DEER CRASH!','OH DEER!','BONK!']),'#ff8040');
+        c.hp-=imp*(c.type==='monster'?0.5:c.type==='tractor'?0.6:1.7);c.spd*=0.35;if(c.type==='plane')c.hp-=10;
+        if(c===G.car){SFX.crash();shake(Math.min(0.8,imp*0.025));Stats.deerCrash=(Stats.deerCrash||0)+1;if(c.hp<=0&&!c.broken){breakVehicle(c);feed('A deer broke your car! Drive slower in the forest.','#ff9');}else if(c.hp<35)feed('Your car is badly dented. Fix it at the Gas station.','#ff9');}
+        else if(c.hp<=0&&!c.broken)breakVehicle(c);break;}}}
+    d.o.position.set(d.x,d.y,d.z);if(d.state!=='down')d.o.rotation.y=d.h;}}
+
 // ===== weapons (cartoon only: people get knocked over, see stars, get back up) + bombs + emotes =====
 const WEAPONS=[
   {id:'bat',name:'Bat',type:'melee',price:0,desc:'Your trusty bat (pick bats at the Bat Shop).'},
@@ -5366,6 +5418,7 @@ function wepHud(){let el=$('wep');if(!el)return;const w=curWep();if(w.type==='me
 function aimTarget(maxR,yaw){const pl=player;let best=null,bs=1e9;const fx=Math.sin(yaw),fz=Math.cos(yaw);
   const consider=(x,y,z,obj,kind,rad)=>{const dx=x-pl.x,dz=z-pl.z,d=Math.hypot(dx,dz);if(d<1||d>maxR)return;const dot=(dx*fx+dz*fz)/d;if(dot<0.95)return;const s=(1-dot)*400+d*0.15;if(s<bs&&!lineBlocked(pl.x,pl.z,x,z)){bs=s;best={x,y,z,obj,kind,rad};}};
   for(const p of PEDS){if(p.state==='down'||p.state==='fly')continue;consider(p.x,p.y+1.2,p.z,p,'ped');}
+  for(const d of DEER)if(d.state!=='fly'&&d.state!=='down')consider(d.x,d.y+1.1,d.z,d,'deer');
   for(const c of W.cows)if(!(c.stun>0))consider(c.o.position.x,1,c.o.position.z,c,'cow');
   for(const v of V){if(v.broken||v===G.car)continue;consider(v.x,v.y+1,v.z,v,'car');}
   if(DINO.state!=='sleep'&&DINO.state!=='gone'&&DINO.state!=='down')consider(DINO.x,DINO.y+5,DINO.z,DINO,'dino');
@@ -5379,6 +5432,7 @@ function rayHit(ox,oy,oz,dx,dy,dz,range){const step=0.5;let x=ox,y=oy,z=oz;
   for(let s=0;s<range;s+=step){x+=dx*step;y+=dy*step;z+=dz*step;
     for(const[k,p]of near){if(Math.abs(p.x-x)<0.55&&Math.abs(p.z-z)<0.55&&y>p.y-0.1&&y<p.y+2.1)return{kind:'ped',obj:p,x,y,z};}
     for(const v of nv){const rr=v.type==='plane'?3.5:v.r*0.8;if(dist2(v.x,v.z,x,z)<rr*rr&&y>v.y-0.2&&y<v.y+(v.type==='plane'?4:2.6))return{kind:'car',obj:v,x,y,z};}
+    for(const d of DEER){if(d.state==='fly')continue;if(Math.abs(d.x-x)<0.9&&Math.abs(d.z-z)<0.9&&y<d.y+2)return{kind:'deer',obj:d,x,y,z};}
     for(const c of W.cows){const cp=c.o.position;if(Math.abs(cp.x-x)<1.2&&Math.abs(cp.z-z)<1.2&&y<cp.y+2)return{kind:'cow',obj:c,x,y,z};}
     if(dinoOn&&dist2(DINO.x,DINO.z,x,z)<16&&y<DINO.y+9)return{kind:'dino',obj:DINO,x,y,z};
     if(heli&&Math.abs(heli.position.x-x)<3.5&&Math.abs(heli.position.z-z)<3.5&&Math.abs(heli.position.y-y)<2.5)return{kind:'heli',obj:heli,x,y,z};
@@ -5386,6 +5440,7 @@ function rayHit(ox,oy,oz,dx,dy,dz,range){const step=0.5;let x=ox,y=oy,z=oz;
   return{kind:'none',x,y,z};}
 function hitThing(h,dx,dz,pw,w){const POW=['POW!','OOF!','BONK!','OUCH!','BAM!'];
   if(h.kind==='ped'){const p=h.obj;if(w&&w.ray){knockPed(p,dx*1.5,15,dz*1.5);popText('BLOOP!',p.x,2.8,p.z,'#80ffe0');}else{knockPed(p,dx*(4+pw*3),3+pw*2,dz*(4+pw*3));if(Math.random()<0.6)popText(pick(POW),p.x,2.7,p.z,'#ffd21f',0.8);Stats.bonks++;Jobs.add('bonk',1);if(p.kind==='farmer')p.angry=20;}if(p.kind==='ped'&&G.t>(WS.witT||0)){WS.witT=G.t+4;witness(1,'Shots fired!');}}
+  else if(h.kind==='deer'){const d=h.obj;if(w&&w.ray)knockDeer(d,dx,15,dz,'BLOOP!','#80ffe0');else knockDeer(d,dx*(4+pw*3),4+pw*2,dz*(4+pw*3),pick(['POW!','OH DEER!']));}
   else if(h.kind==='cow'){const c=h.obj;c.stun=5;c.vx=dx*5;c.vz=dz*5;c.vy=w&&w.ray?14:6;SFX.moo();popText('MOO!',c.o.position.x,3,c.o.position.z,'#fff');Jobs.add('cow',1);}
   else if(h.kind==='car'){const v=h.obj;if(w&&w.ray){if(v.vy!==undefined&&v.type!=='plane'){v.vy=9;v.air=0.001;v.y+=0.3;}popText('BLOOP!',v.x,3,v.z,'#80ffe0');return;}v.hp-=pw*7;if(Math.random()<0.5)popText('CLANG!',h.x,h.y+0.5,h.z,'#ccc',0.7);if(v.ai==='police')addWanted(1,'You shot a cop car!',true);if(v.hp<=0&&!v.broken){breakVehicle(v);if(v.type!=='plane')explode(v.x,1,v.z,6,0.6,true);}}
   else if(h.kind==='dino'){hurtDino(w&&w.ray?1:2*pw,h.x,h.z,'-');}
@@ -5416,6 +5471,7 @@ function explode(x,y,z,r,pw,quiet){SFX.boom(Math.min(1,0.6+pw*0.3));shake(Math.m
   if(!quiet)popText(pick(['BOOM!','KABOOM!','KA-BLAM!']),x,Math.max(y,1)+r*0.5,z,'#ff8040',1.4);
   const R=r*1.3;
   for(const p of PEDS){const d=Math.hypot(p.x-x,p.z-z);if(d>R||Math.abs(p.y-y)>R)continue;const k=1-d/R,dx=(p.x-x)/(d||1),dz=(p.z-z)/(d||1);knockPed(p,dx*16*k*pw+rnd(-1,1),7+11*k*pw,dz*16*k*pw+rnd(-1,1));if(p.kind==='farmer')p.angry=20;}
+  for(const e of DEER){const d=Math.hypot(e.x-x,e.z-z);if(d>R)continue;const k=1-d/R;knockDeer(e,(e.x-x)/(d||1)*14*k,8+10*k,(e.z-z)/(d||1)*14*k);}
   for(const c of W.cows){const cp=c.o.position,d=Math.hypot(cp.x-x,cp.z-z);if(d>R)continue;c.stun=6;c.vx=(cp.x-x)/(d||1)*10;c.vz=(cp.z-z)/(d||1)*10;c.vy=12;SFX.moo();}
   for(const v of V){const d=Math.hypot(v.x-x,v.z-z);if(d>R+v.r)continue;const k=clamp(1-d/(R+v.r),0,1);if(v===G.car&&v.type==='plane'&&v.y>5)continue;v.hp-=95*k*pw;if(v.type!=='plane'&&v.vy!==undefined){v.vy=Math.max(v.vy,5+9*k*pw);v.air=0.001;v.y+=0.2;}if(v.ai==='police')addWanted(1,'You blew up a cop car!',true);if(v.hp<=0&&!v.broken)breakVehicle(v);}
   if(!G.car&&player.state!=='down'){const d=Math.hypot(player.x-x,player.z-z);if(d<R*0.85&&Math.abs(player.y-y)<R){const k=1-d/(R*0.85);player.hp-=30*k*pw;knockPlayer(1.4,undefined,undefined,(player.x-x)/(d||1)*12*k+rnd(-1,1),6+9*k,(player.z-z)/(d||1)*12*k+rnd(-1,1));}}
@@ -5460,6 +5516,7 @@ function flameEmit(yaw,tgt){const pl=player,fx=Math.sin(yaw),fz=Math.cos(yaw);co
 function flameHit(f,dt){const x=f.o.position.x,y=f.o.position.y,z=f.o.position.z;if(f.life<0.15)return;
   if(solidHeightAt(x,z)>y){f.vx*=-0.2;f.vz*=-0.2;}
   for(const p of PEDS){if(p.state==='down'||p.state==='fly')continue;if(Math.abs(p.x-x)<1.1&&Math.abs(p.z-z)<1.1&&y<p.y+2.3){if(!(p.hotT>G.t)){p.hotT=G.t+2.5;popText(pick(['HOT HOT HOT!','YOWCH!','TOASTY!','OW OW OW!']),p.x,2.8,p.z,'#ff8040',0.8);}knockPed(p,f.vx*0.3,4,f.vz*0.3);if(p.kind==='ped'&&G.t>(WS.witT||0)){WS.witT=G.t+4;witness(1,'Flamethrower!');}if(p.kind==='farmer')p.angry=20;}}
+  for(const e of DEER){if(e.state!=='fly'&&e.state!=='down'&&Math.abs(e.x-x)<1.2&&Math.abs(e.z-z)<1.2)knockDeer(e,f.vx*0.3,5,f.vz*0.3,'HOT HOT!','#ff8040');}
   for(const c of W.cows){const cp=c.o.position;if(!(c.stun>0)&&Math.abs(cp.x-x)<1.4&&Math.abs(cp.z-z)<1.4){c.stun=4;c.vx=f.vx*0.3;c.vz=f.vz*0.3;c.vy=5;SFX.moo();popText('HOT MOO!',cp.x,3,cp.z,'#ff8040',0.8);}}
   for(const v of V){if(v===G.car)continue;if(dist2(v.x,v.z,x,z)<v.r*v.r&&y<v.y+2.6){v.hp-=dt*12;if(v.hp<=0&&!v.broken){breakVehicle(v);if(v.type!=='plane')explode(v.x,1,v.z,6,0.6,true);}if(v.ai==='police'&&!(v.hotT>G.t)){v.hotT=G.t+3;addWanted(1,'You torched a cop car!',true);}}}
   if(DINO.state!=='sleep'&&DINO.state!=='gone'&&dist2(DINO.x,DINO.z,x,z)<20&&!(DINO.hotT>G.t)){DINO.hotT=G.t+0.4;hurtDino(1.5,x,z,'HOT -');}
@@ -5570,6 +5627,7 @@ const JOBS=[
   {id:'five',name:'Most Wanted',desc:'Reach 5 wanted stars.',goal:1,reward:700},
   {id:'boom',name:'Boom Town',desc:'Cause 25 cartoon explosions (grenades, rockets, bombs).',goal:25,reward:600},
   {id:'dance',name:'Dance Party',desc:'Do 15 emotes (press T).',goal:15,reward:200},
+  {id:'deer',name:'Oh Deer!',desc:'Bonk 5 deer in the forest with your bat (they get dizzy, then run off).',goal:5,reward:300},
   {id:'dino',name:'Dino Tamer',desc:'Defeat REX the Mega Dino.',goal:1,reward:1000}
 ];
 const Stats={hit:0,bonks:0,crops:0,red:0,stolen:0,jumps:0,busted:0};
@@ -5606,6 +5664,7 @@ function swingHit(){const pw=(BATS.find(b=>b.id===SAVE.bat)||BATS[0]).power;cons
   for(const a of W.atms){if(dist2(a.x,a.z,hx,hz)<1.8*1.8&&a.cool<=0){a.hp--;hit=true;popText('CLANG!',a.x,2.4,a.z,'#ccc',0.8);if(a.hp<=0){a.hp=3;a.cool=120;const n=rint(3,6);for(let k=0;k<n;k++)dropCash(a.x+rnd(-2,2),a.z+rnd(1,3),rint(20,45));Jobs.add('atm',1);addWanted(1,'ATM smashed! Cops are coming.',true);}}}
   for(const v of V){if(v===G.car)continue;if(dist2(v.x,v.z,hx,hz)<(v.r+0.8)*(v.r+0.8)&&v.y<2){v.hp-=10*pw;popText('CLANG!',hx,2.2,hz,'#ccc',0.8);hit=true;if(v.ai==='police')addWanted(1,'You hit a cop car!',true);if(v.hp<=0&&!v.broken)breakVehicle(v);break;}}
   if(DINO.state!=='sleep'&&DINO.state!=='gone'&&dist2(DINO.x,DINO.z,hx,hz)<5.5*5.5&&player.y<DINO.y+9){hurtDino(4*pw,hx,hz,'BONK -');hit=true;}
+  if(deerSwing(hx,hz,f,pw))hit=true;
   let n=0;cropAt(hx,hz,1.6+pw*0.3,(fl,k,cx,cz)=>{breakCrop(fl,k,cx,cz);n++;});if(n){cropsSmashed(n,hx,hz);hit=true;}
   if(hit){SFX.bonk();shake(0.08);}}
 function cropsSmashed(n,x,z){Stats.crops+=n;Jobs.add('crops',n);G.cash+=n;SFX.crop();if(Math.random()<0.3)popText('+$'+n,x,2.2,z,'#7dff7d',0.6);for(const p of PEDS)if(p.kind==='farmer'&&!G.car&&!(p.angry>0)){p.angry=15;popText('HEY! MY CROPS!',p.x,2.8,p.z,'#fff',0.8);}}
@@ -5724,6 +5783,7 @@ function drawMini(){const c=$('mini'),g=c.getContext('2d'),R=c.width/2;const pl=
   for(const [x,z,t,col]of ICONS()){const[a,b]=tp(x,z);g.fillStyle='#000c';g.beginPath();g.arc(a,b,8,0,7);g.fill();g.fillStyle=col;g.fillText(t,a,b+1);}
   if(G.bag){const h=W.hideout;const[a,b]=tp(h.x,h.z);g.strokeStyle='#ff0';g.lineWidth=3;g.beginPath();g.arc(a,b,11+Math.sin(G.t*6)*2,0,7);g.stroke();}
   if(DINO.state!=='sleep'&&DINO.state!=='gone'){const[a,b]=tp(DINO.x,DINO.z);g.fillStyle='#3f3';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.arc(a,b,7,0,7);g.fill();g.stroke();g.fillStyle='#000';g.fillText('R',a,b+1);}
+  for(const d of DEER){if(dist2(d.x,d.z,pl.x,pl.z)>110*110)continue;const[a,b]=tp(d.x,d.z);g.fillStyle='#c8864a';g.fillRect(a-2,b-2,4,4);}
   for(const v of COPS){const[a,b]=tp(v.x,v.z);g.fillStyle=Math.floor(G.t*4)%2?'#f33':'#36f';g.fillRect(a-3,b-3,6,6);}
   for(const p of PEDS)if(p.kind==='cop'){const[a,b]=tp(p.x,p.z);g.fillStyle='#69f';g.fillRect(a-2,b-2,4,4);}
   // player arrow
@@ -5814,7 +5874,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(0.05,(now-lastT)/
     if(pressed('KeyM'))return mapPanel();if(pressed('KeyJ'))return jobsPanel();if(pressed('KeyP')||pressed('Escape'))return pausePanel();if(pressed('KeyR'))radioNext();
     playerTick(dt);wepTick(dt);playerDriveTick(dt);trafficTick(dt);crashingPlaneTick(dt);
     for(const v of V){if(v===G.car||v.ai==='traffic'||v.ai==='police'||v.ai==='crashing')continue;if(v.type==='plane'){if(v.broken)vehicleVisual(v,dt);continue;}driveVehicle(v,0,0,true,dt);}
-    vehicleCollisions();policeTick(dt);pedsTick(dt);cowsTick(dt);dinoTick(dt);babyTick(dt);wantedTick(dt);interactTick(dt);cashTick(dt);cropsTick(dt);
+    vehicleCollisions();policeTick(dt);pedsTick(dt);cowsTick(dt);deerTick(dt);dinoTick(dt);babyTick(dt);wantedTick(dt);interactTick(dt);cashTick(dt);cropsTick(dt);
     for(const v of V){if(v.type==='plane'&&!v.broken)continue;vehicleVisual(v,dt);}
     if(G.car&&G.car.broken&&G.car.type==='plane'&&G.car.y<=0.1){}
     if(player.hp<=0){player.hp=1;knockedOut();}
