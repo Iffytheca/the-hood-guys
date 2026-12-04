@@ -5423,6 +5423,7 @@ function aimTarget(maxR,yaw){const pl=player;let best=null,bs=1e9;const fx=Math.
   for(const v of V){if(v.broken||v===G.car)continue;consider(v.x,v.y+1,v.z,v,'car');}
   if(DINO.state!=='sleep'&&DINO.state!=='gone'&&DINO.state!=='down')consider(DINO.x,DINO.y+5,DINO.z,DINO,'dino');
   if(heli)consider(heli.position.x,heli.position.y,heli.position.z,heli,'heli');
+  for(const s of XT)if(s.on)consider(s.x,s.y,s.z,s,'xt');
   return best;}
 // march a ray; returns first thing hit
 function rayHit(ox,oy,oz,dx,dy,dz,range){const step=0.5;let x=ox,y=oy,z=oz;
@@ -5435,6 +5436,7 @@ function rayHit(ox,oy,oz,dx,dy,dz,range){const step=0.5;let x=ox,y=oy,z=oz;
     for(const d of DEER){if(d.state==='fly')continue;if(Math.abs(d.x-x)<0.9&&Math.abs(d.z-z)<0.9&&y<d.y+2)return{kind:'deer',obj:d,x,y,z};}
     for(const c of W.cows){const cp=c.o.position;if(Math.abs(cp.x-x)<1.2&&Math.abs(cp.z-z)<1.2&&y<cp.y+2)return{kind:'cow',obj:c,x,y,z};}
     if(dinoOn&&dist2(DINO.x,DINO.z,x,z)<16&&y<DINO.y+9)return{kind:'dino',obj:DINO,x,y,z};
+    for(const s of XT){if(s.on&&Math.abs(s.x-x)<s.r&&Math.abs(s.z-z)<s.r&&Math.abs(s.y-y)<s.hh)return{kind:'xt',obj:s,x,y,z};}
     if(heli&&Math.abs(heli.position.x-x)<3.5&&Math.abs(heli.position.z-z)<3.5&&Math.abs(heli.position.y-y)<2.5)return{kind:'heli',obj:heli,x,y,z};
     if(y<=heightAt(x,z))return{kind:'ground',x,y,z};if(solidHeightAt(x,z)>y)return{kind:'wall',x,y,z};}
   return{kind:'none',x,y,z};}
@@ -5445,6 +5447,7 @@ function hitThing(h,dx,dz,pw,w){const POW=['POW!','OOF!','BONK!','OUCH!','BAM!']
   else if(h.kind==='car'){const v=h.obj;if(w&&w.ray){if(v.vy!==undefined&&v.type!=='plane'){v.vy=9;v.air=0.001;v.y+=0.3;}popText('BLOOP!',v.x,3,v.z,'#80ffe0');return;}v.hp-=pw*7;if(Math.random()<0.5)popText('CLANG!',h.x,h.y+0.5,h.z,'#ccc',0.7);if(v.ai==='police')addWanted(1,'You shot a cop car!',true);if(v.hp<=0&&!v.broken){breakVehicle(v);if(v.type!=='plane')explode(v.x,1,v.z,6,0.6,true);}}
   else if(h.kind==='dino'){hurtDino(w&&w.ray?1:2*pw,h.x,h.z,'-');}
   else if(h.kind==='heli'){hurtHeli(pw*3);}
+  else if(h.kind==='xt'){h.obj.hit(w&&w.ray?0.5:pw*2,h);}
   else{debris(h.x,h.y,h.z,h.kind==='ground'?0x777777:0xaaaaaa,2,2);let n=0;cropAt(h.x,h.z,0.8,(f,k,cx,cz)=>{breakCrop(f,k,cx,cz);n++;});if(n)cropsSmashed(n,h.x,h.z);}}
 function hurtHeli(n){if(!heli)return;heli.userData.hp=(heli.userData.hp===undefined?60:heli.userData.hp)-n;popText('-'+Math.round(n),heli.position.x,heli.position.y+3,heli.position.z,'#ffd21f',1.2);
   if(heli.userData.hp<=0){const p=heli.position.clone();scene.remove(heli);heli=null;G.heliCool=G.t+45;explode(p.x,p.y,p.z,8,1,true);for(let i=0;i<6;i++)debris(p.x,p.y,p.z,0x1a2a5a,3,10);showMsg('HELICOPTER DOWN!',2.5);cash(300,p.x,p.z);feed('The police helicopter flew home with a broken rotor. It comes back later.','#9cf');}}
@@ -5476,6 +5479,7 @@ function explode(x,y,z,r,pw,quiet){SFX.boom(Math.min(1,0.6+pw*0.3));shake(Math.m
   for(const v of V){const d=Math.hypot(v.x-x,v.z-z);if(d>R+v.r)continue;const k=clamp(1-d/(R+v.r),0,1);if(v===G.car&&v.type==='plane'&&v.y>5)continue;v.hp-=95*k*pw;if(v.type!=='plane'&&v.vy!==undefined){v.vy=Math.max(v.vy,5+9*k*pw);v.air=0.001;v.y+=0.2;}if(v.ai==='police')addWanted(1,'You blew up a cop car!',true);if(v.hp<=0&&!v.broken)breakVehicle(v);}
   if(!G.car&&player.state!=='down'){const d=Math.hypot(player.x-x,player.z-z);if(d<R*0.85&&Math.abs(player.y-y)<R){const k=1-d/(R*0.85);player.hp-=30*k*pw;knockPlayer(1.4,undefined,undefined,(player.x-x)/(d||1)*12*k+rnd(-1,1),6+9*k,(player.z-z)/(d||1)*12*k+rnd(-1,1));}}
   if(DINO.state!=='sleep'&&DINO.state!=='gone'){const d=Math.hypot(DINO.x-x,DINO.z-z);if(d<R+5)hurtDino(14*pw*clamp(1-d/(R+5)+0.3,0.3,1),x,z,'BOOM -');}
+  for(const s of XT){if(s.on&&Math.hypot(s.x-x,s.z-z)<R+s.r&&Math.abs(s.y-y)<R+s.hh)s.hit(s.r>3?50*pw:8*pw);}
   if(heli&&Math.hypot(heli.position.x-x,heli.position.z-z)<R+4&&Math.abs(heli.position.y-y)<R+4)hurtHeli(70*pw);
   let n=0;cropAt(x,z,r*0.8,(f,k,cx,cz)=>{breakCrop(f,k,cx,cz);n++;});if(n)cropsSmashed(n,x,z);
   for(const a of W.atms){if(a.cool<=0&&dist2(a.x,a.z,x,z)<r*r){a.hp=3;a.cool=120;for(let k=0;k<rint(3,6);k++)dropCash(a.x+rnd(-2,2),a.z+rnd(1,3),rint(20,45));Jobs.add('atm',1);}}
@@ -5609,8 +5613,119 @@ function closeEmoteMenu(){const m=$('emotes');if(m)m.remove();}
 function gunShopRows(c,re){c.insertAdjacentHTML('beforeend','<h3 style="margin:14px 0 6px;color:#ffcc33">GUNS AND BOOMS</h3><div style="opacity:.75;font-size:13px;margin-bottom:4px">Cartoon only: people fly, see stars and get back up. Unlimited ammo, it reloads by itself.</div>');
   for(const w of WEAPONS){if(w.type==='melee')continue;const own=SAVE.guns.includes(w.id);row(c,w.name,w.desc+(own?'':' - $'+w.price),own?(curWep().id===w.id?'Holding':'Hold'):'Buy',own?'b':'g',()=>{if(!own){if(G.cash<w.price){feed('Not enough cash.');return;}cash(-w.price);SAVE.guns.push(w.id);save();}const o=wepOwned();wepSelect(o.findIndex(x=>x.id===w.id));re();},own&&curWep().id===w.id);}}
 
+// ===== secrets: cheat codes, golden tokens + jetpack, UFO, Bigfoot, rain + rainbow =====
+const XT=[];// extra targets that guns/bombs/bat can hit: {on,x,y,z,r,hh,hit(n,info)}
+function sv(){if(!SAVE.seen)SAVE.seen={};if(!SAVE.tokens)SAVE.tokens=[];return SAVE;}
+function unlockHoodie(id,name){sv();if(!SAVE.hoodies.includes(id)){SAVE.hoodies.push(id);feed('Secret unlocked: '+name+' (wear it at the Hoodie Shop)','#9f9');}}
+function seen(id){sv();if(!SAVE.seen[id]){SAVE.seen[id]=1;save();}}
+
+// ---------- cheat codes ----------
+const CHEATS={
+  MONEY:()=>{cash(5000);return '+$5000';},
+  ARMORY:()=>{SAVE.guns=WEAPONS.map(w=>w.id);wepAttach();return 'All weapons';},
+  PEACE:()=>{G.wanted=0;G.maxWant=0;lostChase();return 'Cops forget you';},
+  MOON:()=>{SEC.moon=!SEC.moon;return 'Moon gravity '+(SEC.moon?'ON':'OFF');},
+  BIGHEAD:()=>{SEC.big=!SEC.big;bigHeads();return 'Big heads '+(SEC.big?'ON':'OFF');},
+  JETPACK:()=>{SAVE.jetpack=true;buildJet();return 'Jetpack! Hold Space in the air';},
+  DINO:()=>{if(G.car)exitVehicle(true);player.x=LAIR.x+10;player.z=LAIR.z-14;player.y=0;return 'Teleported to the dino egg';},
+  NIGHT:()=>{G.time=0;return 'Midnight';},
+  DAY:()=>{G.time=8*60;return 'Morning';},
+  UFO:()=>{SEC.ufoForce=true;return 'Look at the farm sky...';},
+  BIGFOOT:()=>{spawnBigfoot(true);return 'Something big is in the woods nearby';},
+  RAIN:()=>{if(SEC.rain>0){SEC.rainT=0;}else{SEC.rainT=rnd(80,140);SEC.nextRain=9999;}return 'Weather changed';},
+  RAINBOW:()=>{SEC.rainbowCar=!SEC.rainbowCar;return 'Rainbow car '+(SEC.rainbowCar?'ON':'OFF');},
+  FAST:()=>{SEC.fast=!SEC.fast;return 'Super run '+(SEC.fast?'ON':'OFF');}
+};
+const SEC={buf:'',moon:false,big:false,fast:false,rainbowCar:false,ufoForce:false,rain:0,rainT:0,nextRain:rnd(200,400),rainbow:0,jetO:null,jetSnd:null,rainSnd:null};
+function tryCheat(code){code=(code||'').toUpperCase().replace(/[^A-Z]/g,'');const f=CHEATS[code];if(!f){feed('Nothing happens...','#aaa');return false;}if($('pnl'))closePanels();closeEmoteMenu();for(const k in keyMap)keyMap[k]=false;const r=f();showMsg('CHEAT: '+code,2);feed('Cheat on: '+r,'#ffe9a8');SFX.levelup&&SFX.levelup();seen('cheat');return true;}
+addEventListener('keydown',e=>{if(!G.started||!e.key||e.key.length!==1||(e.target&&e.target.tagName==='INPUT'))return;SEC.buf=(SEC.buf+e.key.toUpperCase()).slice(-10);for(const c in CHEATS){if(SEC.buf.endsWith(c)){SEC.buf='';tryCheat(c);break;}}});
+function bigHeads(){const s=SEC.big?2.2:1;if(player.P)player.P.head.scale.setScalar(s);for(const p of PEDS)p.P.head.scale.setScalar(s);}
+
+// ---------- golden tokens + jetpack ----------
+const TOKENS=[];const TOK_M=new THREE.MeshLambertMaterial({color:0xffd21f,emissive:0x8a6a00});
+function tokenSpots(){const F=W.farm,cr=W.crops[2]||W.crops[0],rp=W.ramps[0];const bank=W.interact.find(d=>d.kind==='bank'),pol=W.interact.find(d=>d.kind==='police');
+  return[[F.x1+18,F.z1+20],[220,-425],[rp.x,rp.z],[LAIR.x+28,LAIR.z-34],[840,260],[(cr.x0+cr.x1)/2,(cr.z0+cr.z1)/2],[bank.x+14,bank.z+10],[pol.x-14,pol.z+12],[-860,6],[-330,-330]];}
+function buildTokens(){sv();tokenSpots().forEach(([x,z],i)=>{for(let k=0;k<30&&solidHeightAt(x,z)>0;k++){x+=rnd(-6,6);z+=rnd(-6,6);}
+  const g=new THREE.Group();const c=new THREE.Mesh(CYL,TOK_M);c.scale.set(0.7,0.12,0.7);c.rotation.x=Math.PI/2;g.add(c);const s=textSprite('HG','#7a5000',0.35);s.position.z=0.08;g.add(s);
+  const y=heightAt(x,z)+1.3;g.position.set(x,y,z);g.visible=!SAVE.tokens.includes(i);scene.add(g);TOKENS.push({o:g,x,y,z,i});});}
+function tokensTick(dt){const pl=G.car||player;for(const t of TOKENS){if(!t.o.visible)continue;t.o.rotation.y+=dt*2.5;t.o.position.y=t.y+Math.sin(G.t*3+t.i)*0.2;
+  if(Math.abs(pl.x-t.x)<2.4&&Math.abs(pl.z-t.z)<2.4&&Math.abs((pl.y||0)+1-t.y)<3){t.o.visible=false;sv();SAVE.tokens.push(t.i);const n=SAVE.tokens.length;showMsg('GOLDEN TOKEN '+n+' / 10',2.5);SFX.levelup&&SFX.levelup();cash(100,t.x,t.z);Jobs.add('tokens',1);seen('tokens');
+    if(n>=10&&!SAVE.jetpack){SAVE.jetpack=true;buildJet();setTimeout(()=>cutscene('ALL 10 TOKENS!','You found every golden token in Hood City. Your reward: a JETPACK! Jump, then hold Space (or the JUMP button) to fly.',null,'Let\'s fly'),1200);}save();}}}
+function buildJet(){const P=player.P;if(!P||!SAVE.jetpack)return;if(SEC.jetO&&SEC.jetO.parent)SEC.jetO.parent.remove(SEC.jetO);const g=new THREE.Group();box(0.44,0.5,0.2,0x8a8f99,0,1.28,-0.3,g);for(const s of[-1,1]){const c=new THREE.Mesh(CYL,mat(0xc0c4cc));c.scale.set(0.09,0.42,0.09);c.position.set(s*0.14,1.2,-0.44);g.add(c);}
+  const fl=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.5,8),new THREE.MeshBasicMaterial({color:0xffa030}));fl.rotation.x=Math.PI;fl.position.set(0,0.75,-0.44);fl.scale.set(2.6,1,1);fl.visible=false;g.add(fl);g.userData.fl=fl;P.body.add(g);SEC.jetO=g;}
+function jetTick(dt){if(!SAVE.jetpack||!SEC.jetO)return;const fl=SEC.jetO.userData.fl;const on=!G.car&&player.state==='foot'&&(K.Space||Touch.jump)&&player.y>heightAt(player.x,player.z)+0.3;
+  fl.visible=on;if(on){player.vy=Math.min(player.vy+40*dt,9);fl.scale.y=rnd(0.8,1.4);if(Math.random()<0.4)puff(player.x,player.y+0.6,player.z,0xbbbbbb,0.25,0.6,-1,0.5);}
+  if(player.vy<-10&&(K.Space||Touch.jump))player.vy=-10;
+  if(AU.ctx){if(!SEC.jetSnd){const c=AU.ctx,s=c.createBufferSource();s.buffer=AU.noise;s.loop=true;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=900;const g=c.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(AU.master);s.start();SEC.jetSnd=g;}SEC.jetSnd.gain.setTargetAtTime(on?0.25:0,AU.ctx.currentTime,0.05);}}
+
+// ---------- UFO over the farm at night ----------
+const UFO={o:null,state:'off',hp:120,x:500,y:120,z:-10,tx:500,tz:-10,t:0,beam:false,cow:null};
+function makeUfo(){const g=new THREE.Group();const d=new THREE.Mesh(SPH,new THREE.MeshLambertMaterial({color:0xb8bec8,emissive:0x202530}));d.scale.set(7,1.3,7);g.add(d);
+  const dome=new THREE.Mesh(SPH,new THREE.MeshLambertMaterial({color:0x60d0ff,transparent:true,opacity:0.75,emissive:0x1a5070}));dome.scale.set(2.8,2.1,2.8);dome.position.y=1;g.add(dome);
+  const al=new THREE.Mesh(SPH,mat(0x50ff70,{emissive:0x208030}));al.scale.set(0.6,0.8,0.6);al.position.y=1.1;g.add(al);for(const s of[-1,1]){const e=new THREE.Mesh(SPH,mat(0x000000));e.scale.setScalar(0.18);e.position.set(s*0.22,1.3,0.48);g.add(e);}
+  g.userData.lights=[];for(let i=0;i<12;i++){const a=i/12*Math.PI*2;const l=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:i%2?0xff4040:0xffff60}));l.scale.setScalar(0.35);l.position.set(Math.cos(a)*6.4,-0.2,Math.sin(a)*6.4);g.add(l);g.userData.lights.push(l);}
+  const beam=new THREE.Mesh(new THREE.ConeGeometry(5,34,20,1,true),new THREE.MeshBasicMaterial({color:0x80ff90,transparent:true,opacity:0.22,depthWrite:false,side:THREE.DoubleSide}));beam.position.y=-17;beam.visible=false;g.add(beam);g.userData.beam=beam;scene.add(g);return g;}
+XT.push({get on(){return UFO.state==='hover'||UFO.state==='come'||UFO.state==='leave';},get x(){return UFO.x;},get y(){return UFO.y;},get z(){return UFO.z;},r:7,hh:2.5,hit(n){ufoHit(n);}});
+function ufoHit(n){if(UFO.state==='crash'||UFO.state==='off')return;UFO.hp-=n;popText('-'+Math.round(n),UFO.x,UFO.y+3,UFO.z,'#80ff90',1.2);if(UFO.hp<=0){UFO.state='crash';UFO.vy=0;UFO.beam=false;showMsg('UFO GOING DOWN!',2);}}
+function ufoTick(dt){const hr=G.time/60;const night=hr<4||hr>=23.5;const pl=G.car||player;
+  if(UFO.state==='off'){if((night&&!(UFO.cool>G.t))||SEC.ufoForce){SEC.ufoForce=false;if(!UFO.o)UFO.o=makeUfo();UFO.o.visible=true;UFO.state='come';UFO.hp=120;UFO.x=500;UFO.z=-300;UFO.y=90;UFO.t=0;if(dist2(pl.x,pl.z,500,-10)<500*500)feed('Strange lights over Happy Acres farm...','#9f9');}return;}
+  const o=UFO.o;UFO.t+=dt;o.rotation.y+=dt*0.8;o.userData.lights.forEach((l,i)=>l.material.color.setHex((i+Math.floor(G.t*6))%2?0xff4040:0xffff60));
+  if(UFO.state==='come'){UFO.x=lerp(UFO.x,500,dt*0.5);UFO.z=lerp(UFO.z,-10,dt*0.5);UFO.y=lerp(UFO.y,30,dt*0.5);if(Math.abs(UFO.z+10)<5){UFO.state='hover';UFO.t=0;}}
+  else if(UFO.state==='hover'){if(!night&&UFO.t>40)UFO.state='leave';
+    if(!UFO.cow||UFO.t>9){UFO.t=0;UFO.cow=pick(W.cows);UFO.beam=false;}
+    const cp=UFO.cow.o.position;UFO.x=lerp(UFO.x,cp.x,dt*0.6);UFO.z=lerp(UFO.z,cp.z,dt*0.6);UFO.y=lerp(UFO.y,30+Math.sin(G.t)*1.5,dt);
+    UFO.beam=UFO.t>3&&UFO.t<8;if(UFO.beam&&dist2(UFO.x,UFO.z,cp.x,cp.z)<9){const c=UFO.cow;c.stun=Math.max(c.stun,2);c.vy=c.y<14?5:0;c.vx=0;c.vz=0;if(Math.random()<0.02)SFX.moo();}
+    if(UFO.beam&&!G.car&&player.state==='foot'&&dist2(UFO.x,UFO.z,player.x,player.z)<5*5){player.vy=6;player.x=lerp(player.x,UFO.x,dt);player.z=lerp(player.z,UFO.z,dt);if(player.y>UFO.y-5)abduct();}}
+  else if(UFO.state==='leave'){UFO.y+=dt*25;UFO.x+=dt*40;if(UFO.y>300){UFO.state='off';o.visible=false;UFO.cool=G.t+120;}}
+  else if(UFO.state==='crash'){UFO.vy-=15*dt;UFO.y+=UFO.vy*dt;UFO.x+=dt*6;o.rotation.z=Math.sin(G.t*8)*0.4;if(Math.random()<0.7)puff(UFO.x,UFO.y,UFO.z,0x444444,1,1.5,2,0.6);
+    if(UFO.y<=1.5){UFO.state='off';o.visible=false;UFO.cool=G.t+300;explode(UFO.x,1,UFO.z,12,1.4);debris(UFO.x,2,UFO.z,0xb8bec8,14,9);debris(UFO.x,2,UFO.z,0x50ff70,4,5);
+      const first=!SAVE.seen.ufoDown;seen('ufoDown');Jobs.add('ufo',1);cash(first?3000:500,UFO.x,UFO.z);showMsg('YOU SHOT DOWN THE UFO!',3);unlockHoodie('alien','Alien Hoodie');popText('WE COME IN PEACE... BYE!',UFO.x,6,UFO.z,'#80ff90',1.3);}}
+  o.userData.beam.visible=UFO.beam;o.position.set(UFO.x,UFO.y,UFO.z);}
+function abduct(){UFO.beam=false;UFO.t=0;seen('abduct');Jobs.add('ufo',1);const first=!SAVE.seen.abductGift;SAVE.seen.abductGift=1;unlockHoodie('alien','Alien Hoodie');if(first)cash(500);
+  cutscene('ABDUCTED!','The aliens beamed you up, looked at your hoodie for a long time, said "nice", gave you '+(first?'$500 and a glowing Alien Hoodie':'a sticker')+', and dropped you somewhere random.',()=>{const a=rnd(0,6.28),r=rnd(120,500);player.x=Math.cos(a)*r;player.z=Math.sin(a)*r;const q={x:player.x,z:player.z};for(let k=0;k<20&&solidHeightAt(q.x,q.z)>0;k++){q.x+=8;}player.x=q.x;player.z=q.z;player.y=40;player.vy=0;player.chute=true;player.chuteO.visible=true;},'Fall down');}
+
+// ---------- Bigfoot ----------
+const BF={on:false,P:null,x:0,z:0,h:0,ph:0,state:'walk',hp:12,t:0,seenMsg:false,checkT:5};
+XT.push({get on(){return BF.on&&BF.state!=='down';},get x(){return BF.x;},get y(){return 1.6;},get z(){return BF.z;},r:1.1,hh:2.2,hit(n){bfHit(n);}});
+function spawnBigfoot(near){if(BF.on)return;const pl=G.car||player;for(let k=0;k<20;k++){const a=rnd(0,6.28),r=near?rnd(40,70):rnd(90,140);const x=pl.x+Math.cos(a)*r,z=pl.z+Math.sin(a)*r;if(!near&&!deerSpotOk(x,z))continue;if(solidHeightAt(x,z)>0)continue;
+  if(!BF.P){BF.P=makePerson({skin:0x5a3a22,shirt:0x5a3a22,pants:0x4a2e1a,shoe:0x2a1a10,hair:0x4a2e1a});BF.P.root.scale.setScalar(1.45);}BF.P.root.visible=true;scene.add(BF.P.root);
+  BF.on=true;BF.x=x;BF.z=z;BF.h=rnd(0,6.28);BF.state='walk';BF.hp=12;BF.t=rnd(3,6);BF.seenMsg=false;return;}}
+function bfHit(n){if(!BF.on||BF.state==='down')return;BF.hp-=n;popText(pick(['GRRR!','OOGA!','HEY!']),BF.x,4,BF.z,'#c8864a',0.9);BF.state='run';BF.t=8;BF.fx=player.x;BF.fz=player.z;
+  if(BF.hp<=0){BF.state='down';BF.t=6;BF.P.dizzy.visible=true;SFX.star&&SFX.star();const first=!SAVE.seen.bigfoot;seen('bigfoot');Jobs.add('bigfoot',1);showMsg('YOU CAUGHT BIGFOOT!',3);cash(first?1500:300,BF.x,BF.z);unlockHoodie('bigfoot','Bigfoot Hoodie');}}
+function bigfootTick(dt){const pl=G.car||player;const hr=G.time/60,night=hr>=20||hr<5;
+  if(!BF.on){BF.checkT-=dt;if(BF.checkT<=0){BF.checkT=10;const out=Math.max(Math.abs(pl.x),Math.abs(pl.z))>HALF+40;if(out&&Math.random()<(night?0.3:0.04))spawnBigfoot(false);}return;}
+  const P=BF.P;const d2=dist2(BF.x,BF.z,pl.x,pl.z);BF.t-=dt;let spd=0;
+  if(d2>300*300){BF.on=false;P.root.visible=false;return;}
+  if(!BF.seenMsg&&d2<60*60){BF.seenMsg=true;feed('Was that... BIGFOOT?! Bonk him 3 times to catch him.','#c8864a');seen('bigfootSeen');}
+  if(BF.state==='walk'){spd=1.6;if(BF.t<=0){BF.t=rnd(3,6);BF.h+=rnd(-1.5,1.5);}if(d2<40*40){BF.state='run';BF.t=rnd(10,16);BF.fx=pl.x;BF.fz=pl.z;}}
+  else if(BF.state==='run'){spd=8.5;BF.h+=angDiff(BF.h,Math.atan2(BF.x-pl.x,BF.z-pl.z))*dt*3;if(BF.t<=0)BF.state='walk';}
+  else if(BF.state==='down'){P.body.rotation.x=-1.4;P.body.position.set(0,0.25,-0.8);dizzyTick(P.dizzy,G.t);if(BF.t<=0){P.body.rotation.x=0;P.body.position.set(0,0,0);P.dizzy.visible=false;BF.state='run';BF.t=20;BF.hp=12;popText('BYE!',BF.x,4,BF.z,'#fff');}}
+  if(spd){BF.x+=Math.sin(BF.h)*spd*dt;BF.z+=Math.cos(BF.h)*spd*dt;const q={x:BF.x,z:BF.z};collide(q,0.7,0.5);BF.x=q.x;BF.z=q.z;BF.ph+=dt*spd*1.3;animPerson(P,BF.ph,spd>3?0.9:0.5,dt,spd>3);}
+  for(const v of V){if(Math.abs(v.spd)<6||v.y>2)continue;if(dist2(v.x,v.z,BF.x,BF.z)<(v.r+1)*(v.r+1)&&BF.state!=='down'){v.hp-=18;v.spd*=0.15;if(v===G.car){SFX.crash();shake(0.4);popText('BIGFOOT BONK!',BF.x,4,BF.z,'#ff8040');}bfHit(5);break;}}
+  P.root.position.set(BF.x,0,BF.z);P.root.rotation.y=BF.h;}
+
+// ---------- rain + rainbow ----------
+let RAINP=null;
+function rainTick(dt){if(SEC.rainT>0){SEC.rainT-=dt;SEC.rain=Math.min(1,SEC.rain+dt*0.3);if(SEC.rainT<=0){SEC.nextRain=rnd(250,500);SEC.rainbow=45;}}else{SEC.rain=Math.max(0,SEC.rain-dt*0.3);SEC.nextRain-=dt;if(SEC.nextRain<=0){SEC.rainT=rnd(60,120);feed('It is starting to rain.','#9cf');}}
+  if(SEC.rain>0&&!RAINP){const n=2500,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=rnd(-50,50);pos[i*3+1]=rnd(0,40);pos[i*3+2]=rnd(-50,50);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));RAINP=new THREE.Points(g,new THREE.PointsMaterial({color:0xbcd4ff,size:0.18,transparent:true,opacity:0.7,depthWrite:false}));RAINP.frustumCulled=false;scene.add(RAINP);}
+  if(RAINP){RAINP.visible=SEC.rain>0.02;if(RAINP.visible){const a=RAINP.geometry.attributes.position.array,c=camera.position;RAINP.material.opacity=0.7*SEC.rain;for(let i=0;i<a.length;i+=3){a[i+1]-=38*dt;if(a[i+1]<c.y-20){a[i+1]+=40;a[i]=c.x+rnd(-50,50);a[i+2]=c.z+rnd(-50,50);}if(Math.abs(a[i]-c.x)>55)a[i]=c.x+rnd(-50,50);if(Math.abs(a[i+2]-c.z)>55)a[i+2]=c.z+rnd(-50,50);}RAINP.geometry.attributes.position.needsUpdate=true;}}
+  if(SEC.rain>0){scene.background.lerp(new THREE.Color(0x5a6470),0.55*SEC.rain);scene.fog.color.copy(scene.background);sun.intensity*=1-0.55*SEC.rain;}
+  if(AU.ctx){if(!SEC.rainSnd){const c=AU.ctx,s=c.createBufferSource();s.buffer=AU.noise;s.loop=true;const f=c.createBiquadFilter();f.type='highpass';f.frequency.value=1200;const g=c.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(AU.master);s.start();SEC.rainSnd=g;}SEC.rainSnd.gain.setTargetAtTime(0.12*SEC.rain,AU.ctx.currentTime,0.3);}
+  // rainbow after rain (daytime)
+  if(SEC.rainbow>0){SEC.rainbow-=dt;if(!SEC.rbO){const g=new THREE.Group();[0xff3030,0xff9a20,0xffe030,0x40d040,0x3080ff,0x8040d0].forEach((c,i)=>{const t=new THREE.Mesh(new THREE.TorusGeometry(420-i*9,4.5,6,60,Math.PI),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0.5,depthWrite:false,fog:false}));g.add(t);});scene.add(g);SEC.rbO=g;}
+    const pl=G.car||player;SEC.rbO.visible=G.time/60>6&&G.time/60<19;SEC.rbO.position.set(pl.x+Math.sin(Cam.yaw)*900,-60,pl.z+Math.cos(Cam.yaw)*900);SEC.rbO.lookAt(pl.x,-60,pl.z);const op=Math.min(1,SEC.rainbow/10)*0.5*Math.min(1,(45-SEC.rainbow)/5);SEC.rbO.children.forEach(m=>m.material.opacity=op);if(SEC.rainbow<=0)SEC.rbO.visible=false;}}
+
+// ---------- per frame ----------
+let tokensBuilt=false;
+function secretsTick(dt){if(!tokensBuilt){tokensBuilt=true;buildTokens();if(SAVE.jetpack)buildJet();}
+  if(SEC.moon&&!G.car&&player.state==='foot')player.vy+=16*dt;
+  if(SEC.fast&&!G.car&&player.state==='foot'&&(K.KeyW||K.KeyA||K.KeyS||K.KeyD||Touch.act)){const fy={x:Math.sin(player.h),z:Math.cos(player.h)};const q={x:player.x+fy.x*10*dt,z:player.z+fy.z*10*dt};collide(q,0.4,player.y+0.5);player.x=q.x;player.z=q.z;}
+  if(SEC.rainbowCar&&G.car&&G.car.bodyMat)G.car.bodyMat.color.setHSL((G.t*0.3)%1,0.9,0.55);
+  if(SEC.big&&PEDS.length&&PEDS[PEDS.length-1].P.head.scale.x<2)bigHeads();
+  tokensTick(dt);jetTick(dt);ufoTick(dt);bigfootTick(dt);rainTick(dt);}
+
 // ===== game: player, crimes, shops, jobs, camera, HUD, loop =====
-const HOODIES=[{id:'black',name:'Black Hoodie',col:0x262626,price:0},{id:'red',name:'Red Hoodie',col:0xc02828,price:50},{id:'blue',name:'Blue Hoodie',col:0x2a5ab8,price:50},{id:'green',name:'Green Hoodie',col:0x2f8a3a,price:50},{id:'purple',name:'Purple Hoodie',col:0x6a2a9a,price:80},{id:'orange',name:'Orange Hoodie',col:0xe0701a,price:80},{id:'white',name:'White Hoodie',col:0xeeeeee,price:120},{id:'yellow',name:'Yellow Hoodie',col:0xe8c020,price:120},{id:'pink',name:'Pink Hoodie',col:0xe070b0,price:150},{id:'gold',name:'Gold Hoodie',col:0xc8a020,price:2500}];
+const HOODIES=[{id:'black',name:'Black Hoodie',col:0x262626,price:0},{id:'red',name:'Red Hoodie',col:0xc02828,price:50},{id:'blue',name:'Blue Hoodie',col:0x2a5ab8,price:50},{id:'green',name:'Green Hoodie',col:0x2f8a3a,price:50},{id:'purple',name:'Purple Hoodie',col:0x6a2a9a,price:80},{id:'orange',name:'Orange Hoodie',col:0xe0701a,price:80},{id:'white',name:'White Hoodie',col:0xeeeeee,price:120},{id:'yellow',name:'Yellow Hoodie',col:0xe8c020,price:120},{id:'pink',name:'Pink Hoodie',col:0xe070b0,price:150},{id:'gold',name:'Gold Hoodie',col:0xc8a020,price:2500},{id:'alien',name:'Alien Hoodie',col:0x50ff70,price:0,secret:true},{id:'bigfoot',name:'Bigfoot Hoodie',col:0x5a3a22,price:0,secret:true}];
 const CARS_FOR_SALE=[{type:'buggy',price:1000},{type:'muscle',price:1500},{type:'sports',price:2000},{type:'monster',price:4000}];
 const JOBS=[
   {id:'bank',name:'The Bank Job',desc:'Rob the City Bank and bring the money bag to your Hideout.',goal:1,reward:1000},
@@ -5628,6 +5743,9 @@ const JOBS=[
   {id:'boom',name:'Boom Town',desc:'Cause 25 cartoon explosions (grenades, rockets, bombs).',goal:25,reward:600},
   {id:'dance',name:'Dance Party',desc:'Do 15 emotes (press T).',goal:15,reward:200},
   {id:'deer',name:'Oh Deer!',desc:'Bonk 5 deer in the forest with your bat (they get dizzy, then run off).',goal:5,reward:300},
+  {id:'tokens',name:'Golden Hunt',desc:'Find all 10 golden tokens hidden around Hood City and the countryside. Secret reward!',goal:10,reward:2000},
+  {id:'ufo',name:'Close Encounter',desc:'Get beamed up by the UFO, or shoot it down.',goal:1,reward:500,secret:true,hint:'Look up at the sky over the farm late at night...'},
+  {id:'bigfoot',name:'Bigfoot Hunter',desc:'Catch Bigfoot (bonk him until he gets dizzy).',goal:1,reward:1000,secret:true,hint:'Big footprints were seen in the forest at night...'},
   {id:'dino',name:'Dino Tamer',desc:'Defeat REX the Mega Dino.',goal:1,reward:1000}
 ];
 const Stats={hit:0,bonks:0,crops:0,red:0,stolen:0,jumps:0,busted:0};
@@ -5644,7 +5762,7 @@ const player={x:0,z:0,y:0,vy:0,h:0,hp:100,state:'foot',downT:0,ph:0,vx:0,vz:0,ch
 function buildPlayerModel(){if(player.P){endRagdoll(player.P);scene.remove(player.P.root);}const hc=HOODIES.find(h=>h.id===SAVE.hoodie)||HOODIES[0];player.P=makePerson({hood:true,shirt:hc.col,pants:0x2a3550,skin:0xd8a77f,shoe:0xeeeeee});scene.add(player.P.root);
   player.bat=makeBat(SAVE.bat);player.bat.position.set(0,-0.62,0.06);player.bat.rotation.x=-1.6;player.P.armR.add(player.bat);
   const ch=new THREE.Group();const can=new THREE.Mesh(new THREE.SphereGeometry(2.2,12,6,0,Math.PI*2,0,Math.PI/2.4),new THREE.MeshLambertMaterial({color:0xff5a2a,side:THREE.DoubleSide}));can.position.y=4.2;ch.add(can);for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const l=box(0.03,3,0.03,0xffffff,a*0.9,2.9,b*0.9,ch);l.rotation.z=-a*0.25;l.rotation.x=b*0.25;}ch.visible=false;player.P.root.add(ch);player.chuteO=ch;
-  const bag=new THREE.Group();const bb=new THREE.Mesh(SPH,mat(0x5a8a3a));bb.scale.set(0.35,0.4,0.3);bag.add(bb);const sg=textSprite('$','#fff',0.25);sg.position.set(0,0,0.32);bag.add(sg);bag.position.set(0,1.2,-0.35);player.P.body.add(bag);player.bagO=bag;bag.visible=false;player.emote=null;wepAttach();}
+  const bag=new THREE.Group();const bb=new THREE.Mesh(SPH,mat(0x5a8a3a));bb.scale.set(0.35,0.4,0.3);bag.add(bb);const sg=textSprite('$','#fff',0.25);sg.position.set(0,0,0.32);bag.add(sg);bag.position.set(0,1.2,-0.35);player.P.body.add(bag);player.bagO=bag;bag.visible=false;player.emote=null;wepAttach();if(typeof buildJet==='function'){SEC.jetO=null;buildJet();bigHeads();}}
 function knockPlayer(t,fx,fz,vx,vy,vz){if(G.car)return;player.downT=Math.max(t,player.state==='down'?player.downT:0);if(vx===undefined){vx=rnd(-1,1);vz=rnd(-1,1);vy=3;if(fx!==undefined){const dx=player.x-fx,dz=player.z-fz,d=Math.hypot(dx,dz)||1;vx=dx/d*7;vz=dz/d*7;vy=5;}}
   player.vx=vx;player.vy=vy;player.vz=vz;if(player.P.rd)pushRagdoll(player.P.rd,vx,vy,vz);else if(!startRagdoll(player.P,player.x,player.y,player.z,player.h,vx,vy,vz)){player.P.body.rotation.x=-1.4;player.P.body.position.set(0,0.25,-0.8);}
   player.state='down';player.P.dizzy.visible=true;SFX.bonk();if(player.chute){player.chute=false;player.chuteO.visible=false;}}
@@ -5665,6 +5783,7 @@ function swingHit(){const pw=(BATS.find(b=>b.id===SAVE.bat)||BATS[0]).power;cons
   for(const v of V){if(v===G.car)continue;if(dist2(v.x,v.z,hx,hz)<(v.r+0.8)*(v.r+0.8)&&v.y<2){v.hp-=10*pw;popText('CLANG!',hx,2.2,hz,'#ccc',0.8);hit=true;if(v.ai==='police')addWanted(1,'You hit a cop car!',true);if(v.hp<=0&&!v.broken)breakVehicle(v);break;}}
   if(DINO.state!=='sleep'&&DINO.state!=='gone'&&dist2(DINO.x,DINO.z,hx,hz)<5.5*5.5&&player.y<DINO.y+9){hurtDino(4*pw,hx,hz,'BONK -');hit=true;}
   if(deerSwing(hx,hz,f,pw))hit=true;
+  for(const s of XT){if(s.on&&dist2(s.x,s.z,hx,hz)<(s.r+1.2)*(s.r+1.2)&&Math.abs(s.y-player.y-1)<s.hh+1.5){s.hit(4*pw);hit=true;}}
   let n=0;cropAt(hx,hz,1.6+pw*0.3,(fl,k,cx,cz)=>{breakCrop(fl,k,cx,cz);n++;});if(n){cropsSmashed(n,hx,hz);hit=true;}
   if(hit){SFX.bonk();shake(0.08);}}
 function cropsSmashed(n,x,z){Stats.crops+=n;Jobs.add('crops',n);G.cash+=n;SFX.crop();if(Math.random()<0.3)popText('+$'+n,x,2.2,z,'#7dff7d',0.6);for(const p of PEDS)if(p.kind==='farmer'&&!G.car&&!(p.angry>0)){p.angry=15;popText('HEY! MY CROPS!',p.x,2.8,p.z,'#fff',0.8);}}
@@ -5755,7 +5874,7 @@ function closePanels(){const p=$('pnl');if(p){p.remove();if(G.started)G.paused=f
 function row(c,title,sub,btnText,cls,fn,disabled){const r=document.createElement('div');r.className='row';r.innerHTML='<div class="t">'+title+'<small>'+(sub||'')+'</small></div>';if(btnText){const b=document.createElement('button');b.className='btn s '+(cls||'');b.textContent=btnText;b.disabled=!!disabled;b.onclick=()=>{SFX.click();fn();};r.appendChild(b);}c.appendChild(r);return r;}
 function shopPanel(k){const re=()=>shopPanel(k);
   if(k==='bats')panel('BAT AND GUN SHOP',c=>{c.insertAdjacentHTML('beforeend','<div style="opacity:.8;margin-bottom:6px">Cash: $'+G.cash+'</div>');for(const b of BATS){const own=SAVE.bats.includes(b.id);if(b.secret&&!own)continue;row(c,b.name,b.desc+(own?'':' - $'+b.price),SAVE.bat===b.id?'Equipped':own?'Equip':'Buy',own?'b':'',()=>{if(!own){if(G.cash<b.price){feed('Not enough cash.');return;}cash(-b.price);SAVE.bats.push(b.id);}SAVE.bat=b.id;buildPlayerModel();re();},SAVE.bat===b.id);}gunShopRows(c,re);});
-  if(k==='hoodie')panel('HOODIE SHOP',c=>{c.insertAdjacentHTML('beforeend','<div style="opacity:.8;margin-bottom:6px">Cash: $'+G.cash+'. Tip: changing your hoodie while the cops cannot see you drops 1 star.</div>');for(const h of HOODIES){const own=SAVE.hoodies.includes(h.id);const r=row(c,h.name,own?'Owned':'$'+h.price,SAVE.hoodie===h.id?'Wearing':own?'Wear':'Buy',own?'b':'',()=>{if(!own){if(G.cash<h.price){feed('Not enough cash.');return;}cash(-h.price);SAVE.hoodies.push(h.id);}SAVE.hoodie=h.id;buildPlayerModel();if(G.wanted>0&&!G.copsSee){G.wanted--;feed('New look! The cops are confused. -1 star','#7dff7d');}re();},SAVE.hoodie===h.id);const sw=document.createElement('span');sw.style.cssText='width:22px;height:22px;border-radius:5px;border:2px solid #fff;background:#'+h.col.toString(16).padStart(6,'0');r.prepend(sw);}});
+  if(k==='hoodie')panel('HOODIE SHOP',c=>{c.insertAdjacentHTML('beforeend','<div style="opacity:.8;margin-bottom:6px">Cash: $'+G.cash+'. Tip: changing your hoodie while the cops cannot see you drops 1 star.</div>');for(const h of HOODIES){const own=SAVE.hoodies.includes(h.id);if(h.secret&&!own)continue;const r=row(c,h.name,own?'Owned':'$'+h.price,SAVE.hoodie===h.id?'Wearing':own?'Wear':'Buy',own?'b':'',()=>{if(!own){if(G.cash<h.price){feed('Not enough cash.');return;}cash(-h.price);SAVE.hoodies.push(h.id);}SAVE.hoodie=h.id;buildPlayerModel();if(G.wanted>0&&!G.copsSee){G.wanted--;feed('New look! The cops are confused. -1 star','#7dff7d');}re();},SAVE.hoodie===h.id);const sw=document.createElement('span');sw.style.cssText='width:22px;height:22px;border-radius:5px;border:2px solid #fff;background:#'+h.col.toString(16).padStart(6,'0');r.prepend(sw);}});
   if(k==='clinic')panel('CLINIC',c=>{row(c,'Full heal','Health '+Math.round(player.hp)+' / 100 - $50','Heal','g',()=>{if(G.cash<50){feed('Not enough cash.');return;}cash(-50);player.hp=100;re();},player.hp>=100);});
   if(k==='police')panel('POLICE STATION',c=>{const fine=G.wanted*250;row(c,'Turn yourself in','Pay a fine to clear your wanted stars'+(G.wanted?' - $'+fine:''),'Pay fine','b',()=>{if(G.cash<fine){feed('Not enough cash.');return;}cash(-fine);G.wanted=0;G.maxWant=0;lostChase();re();},G.wanted===0);c.insertAdjacentHTML('beforeend','<div style="margin-top:10px;opacity:.8">Officer: "We have our eye on you, hoodie."</div>');});
   if(k==='hideout')panel('HIDEOUT',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Your secret garage. Bring money bags here. The game saves here too.</div>');row(c,'Take a nap','Heal to full and skip to morning','Sleep','g',()=>{player.hp=100;G.time=8*60;G.day++;closePanels();feed('Good morning! Day '+G.day,'#ffe9a8');});
@@ -5763,8 +5882,9 @@ function shopPanel(k){const re=()=>shopPanel(k);
     row(c,'Save game','Cash $'+G.cash,'Save','',()=>{save();feed('Saved.','#7dff7d');});});
   if(k==='carlot')panel('CAR LOT',c=>{c.insertAdjacentHTML('beforeend','<div style="opacity:.8;margin-bottom:6px">Cash: $'+G.cash+'. Bought cars wait for you on the lot and at your Hideout.</div>');for(const s of CARS_FOR_SALE){const own=SAVE.cars.includes(s.type);row(c,VSPEC[s.type].name,'Top speed '+VSPEC[s.type].max+(own?' - owned':' - $'+s.price),own?'Owned':'Buy','g',()=>{if(G.cash<s.price){feed('Not enough cash.');return;}cash(-s.price);SAVE.cars.push(s.type);for(const v of V)if(v.forSale&&v.type===s.type){v.owned=true;}save();re();},own);}});
 }
-function jobsPanel(){panel('JOBS',c=>{for(const j of JOBS){const p=SAVE.jobs[j.id]||0,done=SAVE.done[j.id];const sec=j.id==='dino'&&!SAVE.dinoFound;row(c,(done?'[DONE] ':'')+(sec?'??? SECRET':j.name),(sec?'Something huge sleeps in the woods far southwest of the city...':j.desc)+' - Reward $'+j.reward,done?'Done':p+' / '+j.goal,done?'g':'d',()=>{},true);}const s=document.createElement('div');s.style.cssText='margin-top:10px;opacity:.75;font-size:13px';s.textContent='Bonks '+Stats.bonks+' - Crops '+Stats.crops+' - Red lights '+Stats.red+' - Cars stolen '+Stats.stolen+' - Jumps '+Stats.jumps+' - Busted '+Stats.busted;c.appendChild(s);});}
-function pausePanel(){panel('PAUSED',c=>{row(c,'Resume','','Resume','g',closePanels);row(c,'Radio','Now: '+RADIO.names[RADIO.i],'Next station','b',()=>{radioNext();pausePanel();});row(c,'Sound','','Mute / Unmute','d',()=>{if(AU.master)AU.master.gain.value=AU.master.gain.value>0?0:0.5;});c.insertAdjacentHTML('beforeend','<div style="font-size:12px;opacity:.6;margin-top:8px">Credits: T-Rex 3D model from the BabylonJS Exporters samples (Apache License 2.0). Sound effects: "Oculus Audio Pack 01" by Oculus VR, LLC, CC BY 4.0.</div>');row(c,'Main menu','Progress is saved','Menu','d',()=>{closePanels();save();G.paused=true;$('menu').classList.remove('hide');});});}
+function jobsPanel(){panel('JOBS',c=>{for(const j of JOBS){const p=SAVE.jobs[j.id]||0,done=SAVE.done[j.id];const sec=(j.id==='dino'&&!SAVE.dinoFound)||(j.secret&&!done&&!p);row(c,(done?'[DONE] ':'')+(sec?'??? SECRET':j.name),(sec?(j.hint||'Something huge sleeps in the woods far southwest of the city...'):j.desc)+' - Reward $'+j.reward,done?'Done':p+' / '+j.goal,done?'g':'d',()=>{},true);}const s=document.createElement('div');s.style.cssText='margin-top:10px;opacity:.75;font-size:13px';s.textContent='Bonks '+Stats.bonks+' - Crops '+Stats.crops+' - Red lights '+Stats.red+' - Cars stolen '+Stats.stolen+' - Jumps '+Stats.jumps+' - Busted '+Stats.busted;c.appendChild(s);});}
+function pausePanel(){panel('PAUSED',c=>{row(c,'Resume','','Resume','g',closePanels);row(c,'Radio','Now: '+RADIO.names[RADIO.i],'Next station','b',()=>{radioNext();pausePanel();});row(c,'Sound','','Mute / Unmute','d',()=>{if(AU.master)AU.master.gain.value=AU.master.gain.value>0?0:0.5;});c.insertAdjacentHTML('beforeend','<div style="font-size:12px;opacity:.6;margin-top:8px">Credits: T-Rex 3D model from the BabylonJS Exporters samples (Apache License 2.0). Sound effects: "Oculus Audio Pack 01" by Oculus VR, LLC, CC BY 4.0.</div>');c.insertAdjacentHTML('beforeend','<div class="row"><div class="t">Secret code<small>Type a cheat code</small></div><input id="cheatIn" maxlength="12" style="width:130px;font:inherit;padding:6px;border-radius:8px;border:0;text-transform:uppercase"><button class="btn s b" id="cheatGo">Enter</button></div>');$('cheatGo').onclick=()=>{const v=$('cheatIn').value;closePanels();tryCheat(v);};$('cheatIn').addEventListener('keydown',e=>e.stopPropagation());
+    row(c,'Main menu','Progress is saved','Menu','d',()=>{closePanels();save();G.paused=true;$('menu').classList.remove('hide');});});}
 
 // ---------------- map ----------------
 const MAPC=document.createElement('canvas');MAPC.width=MAPC.height=1024;const MS=1024/2000;
@@ -5878,7 +5998,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(0.05,(now-lastT)/
     for(const v of V){if(v.type==='plane'&&!v.broken)continue;vehicleVisual(v,dt);}
     if(G.car&&G.car.broken&&G.car.type==='plane'&&G.car.y<=0.1){}
     if(player.hp<=0){player.hp=1;knockedOut();}
-    trafficLightsTick();dayTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
+    trafficLightsTick();dayTick(dt);secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
     // engine + siren audio
     if(AU.ctx){const v=G.car;AU.engG.gain.setTargetAtTime(v?0.05+Math.min(0.06,Math.abs(v.spd)*0.002):0,AU.ctx.currentTime,0.1);if(v)AU.eng.frequency.setTargetAtTime(v.type==='plane'?60+v.throttle*80:40+Math.abs(v.spd)*3,AU.ctx.currentTime,0.1);
       let near=1e9;for(const c of COPS)near=Math.min(near,dist2(c.x,c.z,player.x,player.z));const sv=G.wanted>0&&near<150*150?0.06*(1-Math.sqrt(near)/150):0;AU.sirG.gain.setTargetAtTime(sv,AU.ctx.currentTime,0.2);AU.sir.frequency.setTargetAtTime(Math.floor(G.t*1.5)%2?950:700,AU.ctx.currentTime,0.05);sndTick(dt);radioTick();AU.radioGain.gain.value=G.car?0.35:0.12;}
@@ -5888,7 +6008,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(0.05,(now-lastT)/
   } else if(!G.started){G.t+=dt;const a=G.t*0.05;camera.position.set(Math.cos(a)*180,90,Math.sin(a)*180);camera.lookAt(0,10,0);trafficTick(dt);for(const v of V)vehicleVisual(v,dt);pedsTick(dt);trafficLightsTick();dayTick(0);}
   renderer.render(scene,camera);}
 
-function startGame(fresh){audioInit();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();if(fresh){try{localStorage.removeItem('hoodGuys1');}catch(e){}Object.assign(SAVE,{cash:200,bats:['wood'],bat:'wood',hoodies:['black'],hoodie:'black',cars:[],jobs:{},done:{},dinoFound:false,dinoBeat:0,guns:['bat','pistol','grenade'],wep:'bat'});G.cash=200;buildPlayerModel();for(const v of V)if(v.forSale)v.owned=false;}
+function startGame(fresh){audioInit();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();if(fresh){try{localStorage.removeItem('hoodGuys1');}catch(e){}Object.assign(SAVE,{cash:200,bats:['wood'],bat:'wood',hoodies:['black'],hoodie:'black',cars:[],jobs:{},done:{},dinoFound:false,dinoBeat:0,guns:['bat','pistol','grenade'],wep:'bat',tokens:[],seen:{},jetpack:false});for(const t of TOKENS)t.o.visible=true;if(SEC.jetO&&SEC.jetO.parent)SEC.jetO.parent.remove(SEC.jetO);G.cash=200;buildPlayerModel();for(const v of V)if(v.forSale)v.owned=false;}
   {const o=wepOwned();const i=o.findIndex(x=>x.id===SAVE.wep);WS.i=i<0?0:i;wepAttach();}if(!SAVE.gunTip){SAVE.gunTip=1;setTimeout(()=>{feed('NEW: guns and bombs at the Bat Shop (B on the map). X switch weapon, G grenade, T emotes.','#ffe9a8');},1500);}
   $('menu').classList.add('hide');$('hud').classList.remove('hide');if(!G.started){G.started=true;const h=W.hideout;player.x=h.x;player.z=h.z+1;player.h=0;Cam.yaw=0;camPos.set(player.x,8,player.z+10);setupTouch();
     for(const t of SAVE.cars){const nv=makeVehicle(t,h.x+12+SAVE.cars.indexOf(t)*6,h.z+4.5,Math.PI/2);nv.owned=true;}
