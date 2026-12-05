@@ -4621,7 +4621,7 @@ function collide(p,r,y){_col.hit=false;_col.nx=0;_col.nz=0;y=y||0;
 function solidHeightAt(x,z){if(MECH.in&&Math.abs(x-MECH.x)<50&&Math.abs(z-MECH.z)<50){let h=MECH.fy;for(const s of solidsNear(x,z)){if(s.tag==='bunker'&&x>=s.x0&&x<=s.x1&&z>=s.z0&&z<=s.z1)h=Math.max(h,MECH.fy+s.h);}return h;}let h=0;for(const s of solidsNear(x,z)){if(x>=s.x0&&x<=s.x1&&z>=s.z0&&z<=s.z1&&s.h>h)h=s.h;}return h;}
 function lineBlocked(ax,az,bx,bz){const n=Math.ceil(Math.sqrt(dist2(ax,az,bx,bz))/6);for(let i=1;i<n;i++){const t=i/n,x=lerp(ax,bx,t),z=lerp(az,bz,t);for(const s of solidsNear(x,z)){if(s.h>3&&x>=s.x0&&x<=s.x1&&z>=s.z0&&z<=s.z1)return true;}}return false;}
 // ramps
-function heightAt(x,z){if(MECH.in&&Math.abs(x-MECH.x)<50&&Math.abs(z-MECH.z)<50)return MECH.fy;let h=0;for(const r of W.ramps){const dx=x-r.x,dz=z-r.z;if(Math.abs(dx)>r.len+2&&Math.abs(dz)>r.len+2)continue;const f=dx*Math.sin(r.h)+dz*Math.cos(r.h),s=dx*Math.cos(r.h)-dz*Math.sin(r.h);
+function heightAt(x,z){if(RCC.roof&&Math.abs(x-CT.x)<CT.r+3&&Math.abs(z-CT.z)<CT.r+3)return CT.h;if(MECH.in&&Math.abs(x-MECH.x)<50&&Math.abs(z-MECH.z)<50)return MECH.fy;let h=0;for(const r of W.ramps){const dx=x-r.x,dz=z-r.z;if(Math.abs(dx)>r.len+2&&Math.abs(dz)>r.len+2)continue;const f=dx*Math.sin(r.h)+dz*Math.cos(r.h),s=dx*Math.cos(r.h)-dz*Math.sin(r.h);
   if(Math.abs(s)<r.w/2&&f>-r.len/2&&f<r.len/2){const t=(f+r.len/2)/r.len;h=Math.max(h,t*r.ht);}}if(typeof SNOW!=='undefined'&&Math.abs(x-SNOW.x)<SNOW.M&&Math.abs(z-SNOW.z)<SNOW.M)h=Math.max(h,snowH(x,z));return h;}
 function onRoad(x,z){if(Math.abs(x)>HALF+8||Math.abs(z)>HALF+8)return false;const mx=((x+HALF)%CELL+CELL)%CELL,mz=((z+HALF)%CELL+CELL)%CELL;return mx<8||mx>CELL-8||mz<8||mz>CELL-8;}
 
@@ -5103,13 +5103,13 @@ function pedsTick(dt){const pl=player;const cam=camera.position;
         if(p.angry>0&&inFarm&&!G.car){p.angry-=dt;tx=pl.x;tz=pl.z;spd=5.2;if(dist2(p.x,p.z,pl.x,pl.z)<1.6*1.6&&p.t>1){p.t=0;knockPlayer(1.2,p.x,p.z);popText('GET OFF MY FARM!',p.x,2.8,p.z,'#fff',0.9);}}
         else{if(!p.wp||dist2(p.x,p.z,p.wp[0],p.wp[1])<4)p.wp=[rnd(430,520),rnd(-60,-10)];tx=p.wp[0];tz=p.wp[1];spd=1.3;}}
       else if(p.kind==='pilot'){if(!p.wp||dist2(p.x,p.z,p.wp[0],p.wp[1])<4)p.wp=[rnd(-80,0),rnd(-340,-325)];tx=p.wp[0];tz=p.wp[1];spd=1.3;}
-      else if(p.kind==='gang'){const d=Math.hypot(pl.x-p.x,pl.z-p.z);const inT=!G.car&&dist2(pl.x,pl.z,TURF.x,TURF.z)<45*45;if(d>60)p.mad=false;if(inT||p.mad){p.mad=true;tx=pl.x;tz=pl.z;spd=d<1.4?0:5.2;if(d<1.6&&p.t>1.3&&!G.car&&player.state==='foot'){p.t=0;player.hp-=6;knockPlayer(0.8,p.x,p.z);popText(pick(['GET OFF OUR TURF!','RED CAPS RULE!','HEY!']),p.x,2.8,p.z,'#f88',0.8);}}else{const q=rectPoint(TURF.x,TURF.z,p.homeS+G.t*1.2);tx=q[0];tz=q[1];spd=1.3;}}
+      else if(p.kind==='gang'){const d=Math.hypot(pl.x-p.x,pl.z-p.z);const inT=!G.car&&dist2(pl.x,pl.z,TURF.x,TURF.z)<45*45;if(d>60)p.mad=false;if(inT||p.mad){p.mad=true;tx=pl.x;tz=pl.z;spd=d<1.4?0:5.2;if(d<1.6&&p.t>1.3&&!G.car&&player.state==='foot'){p.t=0;player.hp-=6;knockPlayer(0.8,p.x,p.z);popText(pick(['GET OFF OUR TURF!','RED CAPS RULE!','HEY!']),p.x,2.8,p.z,'#f88',0.8);}}else if(p.rcc){const a=p.homeS+G.t*0.2;tx=p.rx+Math.cos(a)*12;tz=p.rz+Math.sin(a)*12;spd=1.4;}else{const q=rectPoint(TURF.x,TURF.z,p.homeS+G.t*1.2);tx=q[0];tz=q[1];spd=1.3;}}
       else if(p.kind==='robber'){const tgt=G.car||pl;const dx=p.x-tgt.x,dz=p.z-tgt.z,d=Math.hypot(dx,dz)||1;if(d<45){tx=p.x+dx/d*5;tz=p.z+dz/d*5;spd=G.car?6.6:5.8;}else{if(!p.wp||dist2(p.x,p.z,p.wp[0],p.wp[1])<4)p.wp=[p.x+rnd(-20,20),p.z+rnd(-20,20)];tx=p.wp[0];tz=p.wp[1];spd=1.8;}}
       else{// civilian
         const threat=(G.wanted>=2&&dist2(p.x,p.z,pl.x,pl.z)<15*15)||(G.swingT>0&&dist2(p.x,p.z,pl.x,pl.z)<6*6)||(G.gunT>G.t&&dist2(p.x,p.z,pl.x,pl.z)<40*40);
         if(threat&&p.state!=='flee'){p.state='flee';p.flee=4;p.fx=pl.x;p.fz=pl.z;if(Math.random()<0.3)popText(pick(['AAAH!','RUN!','EEK!','NOPE!']),p.x,2.6,p.z,'#fff',0.7);}
         if(p.state==='flee'){p.flee-=dt;const dx=p.x-p.fx,dz=p.z-p.fz,d=Math.hypot(dx,dz)||1;tx=p.x+dx/d*5;tz=p.z+dz/d*5;spd=5;if(p.flee<=0){p.state='return';}}
-        else{const cx=bcx(p.bi),cz=bcx(p.bj);if(p.state==='return'){p.s=rectNearest(cx,cz,p.x,p.z);p.state='walk';}
+        else{const cx=bcx(p.bi)+(p.ox||0),cz=bcx(p.bj)+(p.oz||0);if(p.state==='return'){p.s=rectNearest(cx,cz,p.x,p.z);p.state='walk';}
           let q=rectPoint(cx,cz,p.s+p.dir*2);if(dist2(p.x,p.z,q[0],q[1])<2.6*2.6){p.s+=p.dir*spd*dt*1.2;q=rectPoint(cx,cz,p.s+p.dir*2);}tx=q[0];tz=q[1];
           // stop if car very close in front
           if(G.car&&dist2(p.x,p.z,G.car.x,G.car.z)<5*5&&Math.abs(G.car.spd)>4&&Math.random()<0.02){p.state='flee';p.flee=1.5;p.fx=G.car.x;p.fz=G.car.z;}}}
@@ -6130,7 +6130,7 @@ const TURF={x:bcx(5),z:bcx(1)};
 const CASINO={x:-440,z:82};
 const CITYHALL={x:46,z:-305};
 const MECH={x:0,z:1150,fy:-60,in:false};
-function FLOOR_Y(){return MECH.in?MECH.fy:0;}
+function FLOOR_Y(){return MECH.in?MECH.fy:(RCC.roof?heightAt(player.x,player.z):0);}
 function inZone2(x,z){if(inZone3(x,z))return true;if(Math.abs(Math.max(Math.abs(x),Math.abs(z))-TRK.H)<7)return true;if(dist2(x,z,BEACH.x,BEACH.z)<40*40)return true;if(dist2(x,z,ARENA.x,ARENA.z)<(ARENA.R+14)**2)return true;
   if(dist2(x,z,SNOW.x,SNOW.z)<SNOW.R*SNOW.R)return true;if(dist2(x,z,MODS.x,MODS.z)<22*22)return true;if(dist2(x,z,CASINO.x,CASINO.z)<28*28)return true;if(dist2(x,z,ARCADE.x,ARCADE.z)<20*20)return true;if(dist2(x,z,CITYHALL.x,CITYHALL.z)<24*24)return true;if(dist2(x,z,HPAD.x,HPAD.z)<12*12)return true;return false;}
 function trkPoint(s){const H=TRK.H,r=TRK.r,S=2*(H-r),A=Math.PI*r/2;let d=(((s%1)+1)%1)*TRK.P;const seg=[[-(H-r),-H,1,0],[H,-(H-r),0,1],[H-r,H,-1,0],[-H,H-r,0,-1]];const cen=[[H-r,-(H-r),-Math.PI/2],[H-r,H-r,0],[-(H-r),H-r,Math.PI/2],[-(H-r),-(H-r),Math.PI]];
@@ -6733,6 +6733,7 @@ function buildExtras3(){const J=JAIL,S=J.S,x=J.x,z=J.z,H=5;
   const grate=canvasTex(64,64,(g)=>{g.fillStyle='#3a3a3a';g.fillRect(0,0,64,64);g.strokeStyle='#1c1c1c';g.lineWidth=4;for(let i=10;i<64;i+=11){g.beginPath();g.moveTo(i,4);g.lineTo(i,60);g.stroke();}g.beginPath();g.arc(32,32,30,0,7);g.stroke();});
   const gm=new THREE.MeshLambertMaterial({map:grate});const cg=new THREE.CylinderGeometry(1,1,0.08,18);
   for(const[i,j,n]of[[1,1,'Northwest'],[6,1,'Northeast'],[1,6,'Southwest'],[6,6,'Southeast'],[3,4,'Downtown'],[5,3,'Uptown'],[2,3,'Old Town']]){const mx=RC[i]+4,mz=RC[j]+4;const o=new THREE.Mesh(cg,gm);o.position.set(mx,0.05,mz);scene.add(o);MANS.push({x:mx,z:mz,name:n});addPlace('manhole',mx,mz,2.2,n);}
+  addPlace('rccfly',W.airport.x+18,W.airport.z+6,3,'Flights');{const fx=W.airport.x+18,fz=W.airport.z+9;box(4,2.6,2,0xc81818,fx,1.3,fz);box(4.4,0.25,2.4,0x8a1010,fx,2.72,fz);addSolid(fx-2,fz-1,fx+2,fz+1,2.6,'kiosk');const s=makeSign('FLIGHTS','#c81818','#fff',3.6,0.9);s.position.set(fx,3.4,fz-1.05);s.rotation.y=Math.PI;const s2=makeSign('FLIGHTS','#c81818','#fff',3.6,0.9);s2.position.set(fx,3.4,fz+1.05);}buildRCC();
 }
 
 // ---------- Rocco joins the Hood Guys ----------
@@ -6794,8 +6795,8 @@ function wxStart(k){wxBuild();WX.k=k;const pl=player;
     showMsg('TORNADO WARNING!',3);feed('A twister is spinning through town! Stay away... or ride it?','#ff8080');SEC.rainT=Math.max(SEC.rainT,60);play('whoosh2',0.6,0.6);}
   else{WX.dur=WX.t=80;WX.lvl=0;WX.water.visible=true;WX.inCity=false;showMsg('FLOOD!',3);feed('The river overflowed! The streets are full of water. Everything is slow and splashy.','#9cf');SEC.rainT=Math.max(SEC.rainT,70);play('splash',0.6,0.7);}}
 function wxEnd(){if(WX.k==='flood'){WX.water.visible=false;if(WX.inCity)Jobs.add('flood',1);feed('The water is gone. The streets are dry again.','#9cf');}else{WX.o.visible=false;feed('The tornado is gone.','#9cf');}WX.k=null;WX.slow=1;WX.lvl=0;WX.next=rnd(320,560);}
-function wxTick(dt){if(!WX.k){if(MECH.in||JAIL.in||RIDE.on||ARN.on)return;WX.next-=dt;if(WX.next<=0)wxStart(Math.random()<0.5?'tornado':'flood');return;}
-  WX.t-=dt;if(WX.k==='tornado')torTick(dt);else floodTick(dt);if(WX.t<=0)wxEnd();}
+function wxTick(dt){if(!WX.k){if(rccIn()||MECH.in||JAIL.in||RIDE.on||ARN.on)return;WX.next-=dt;if(WX.next<=0)wxStart(Math.random()<0.5?'tornado':'flood');return;}
+  if(rccIn()){wxEnd();return;}WX.t-=dt;if(WX.k==='tornado')torTick(dt);else floodTick(dt);if(WX.t<=0)wxEnd();}
 function torTick(dt){const pl=G.car||player;const want=Math.atan2(pl.x-WX.x,pl.z-WX.z)+Math.sin(G.t*0.4)*1.1;WX.h+=angDiff(WX.h,want)*clamp(dt*0.5,0,1);
   WX.x+=Math.sin(WX.h)*7*dt;WX.z+=Math.cos(WX.h)*7*dt;WX.x=clamp(WX.x,-650,650);WX.z=clamp(WX.z,-650,650);
   const fade=clamp(Math.min(WX.dur-WX.t,WX.t)/4,0,1);WX.o.position.set(WX.x,0,WX.z);WX.o.scale.set(fade,1,fade);
@@ -6818,8 +6819,8 @@ function floodTick(dt){const up=clamp((WX.dur-WX.t)/10,0,1),down=clamp(WX.t/10,0
 // ---------- phone ----------
 function phonePanel(){panel('PHONE',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px;opacity:.85">Contacts'+(JAIL.in?' (no signal in jail)':'')+'</div>');
   if(PH.m)row(c,'Tony the Fixer','Job: '+PH.m.name,'Quit job','d',()=>{phEnd(false,'You quit the job. Tony: "Fine, kid. Call me later."');closePanels();});
-  else row(c,'Tony the Fixer','Quick jobs for cash. Jobs done: '+(SAVE.tony||0),'Get a job','g',()=>{closePanels();phStart();},JAIL.in||MECH.in);
-  row(c,'Hood Taxi',G.car?'Get out of the car first':(G.wanted>0?'Taxis do not pick up wanted people':'Fast ride across town'),'$50','b',()=>taxiPanel(),JAIL.in||MECH.in||G.wanted>0||!!G.car);
+  else row(c,'Tony the Fixer','Quick jobs for cash. Jobs done: '+(SAVE.tony||0),'Get a job','g',()=>{closePanels();phStart();},JAIL.in||MECH.in||rccIn());
+  row(c,'Hood Taxi',rccIn()?'No Hood Taxis in Red Cap City':G.car?'Get out of the car first':(G.wanted>0?'Taxis do not pick up wanted people':'Fast ride across town'),'$50','b',()=>taxiPanel(),rccIn()||JAIL.in||MECH.in||G.wanted>0||!!G.car);
   if(SAVE.rocco)row(c,'Big Cap Rocco',SAVE.roccoOff?'Chilling at the turf':'Rolling with you',SAVE.roccoOff?'Call him over':'Send him home','b',()=>{SAVE.roccoOff=!SAVE.roccoOff;save();feed(SAVE.roccoOff?'Rocco: "Call me if you need muscle."':'Rocco: "On my way, kid!"','#ffd21f');phonePanel();});
   else row(c,'Big Cap Rocco','Not picking up. ('+(SAVE.roccoWins||0)+'/3 wins against him)','',null,null);
   row(c,'Pizza Palace','Hot pizza brought to you. +50 health','$15','b',()=>{if(G.cash<15){feed('Not enough cash.');return;}cash(-15);closePanels();feed('Pizza Palace: "Hot pizza on the way!"','#f84');setTimeout(()=>{player.hp=Math.min(100,player.hp+50);popText('PIZZA! +50',player.x,3,player.z,'#f84',1);play('coin',0.5);},3500);},JAIL.in||MECH.in);});}
@@ -6844,18 +6845,195 @@ function phTick(dt){const m=PH.m;if(!m)return;m.t-=dt;const pl=G.car||player;
   if(m.t<=0)phEnd(false,'Too slow! Tony: "Next time, kid."');}
 
 // ---------- hooks (called from extras2.js) ----------
-function extrasTick3(dt){allyTick(dt);jailTick(dt);wxTick(dt);phTick(dt);}
-function extraLabel3(d){const k=d.kind;if(k==='bail')return JAIL.in?'Press E: Bail booth':'The bail booth is closed.';if(k==='crack')return JAIL.in?(JAIL.open?'The wall is open! RUN!':'Press E again and again: dig through the crack ('+JAIL.dig+'/12)'):'A cracked wall...';if(k==='manhole')return 'Press E: Climb into the sewer';return null;}
-function extraPlace3(d){const k=d.kind;if(k==='bail'){if(JAIL.in)bailPanel();return true;}if(k==='crack'){jailDig();return true;}if(k==='manhole'){const m=MANS.find(q=>q.name===d.name);sewerPanel(m);return true;}return false;}
-function missionText3(){if(JAIL.in)return JAIL.open?'The wall is open! Get out!':'You are in JAIL. Pay bail, sleep, or dig out.';const m=PH.m;if(m){const t=Math.max(0,Math.ceil(m.t));if(m.k==='deliver')return 'TONY: deliver the package to the green beam '+t+'s';if(m.k==='bags')return 'TONY: find the cash bags '+m.got+'/6  '+t+'s';return 'TONY: drive through the rings '+m.i+'/5  '+t+'s';}
+function extrasTick3(dt){rccTick(dt);allyTick(dt);jailTick(dt);wxTick(dt);phTick(dt);}
+function extraLabel3(d){const k=d.kind;{const r=rccLabel(d);if(r)return r;}if(k==='bail')return JAIL.in?'Press E: Bail booth':'The bail booth is closed.';if(k==='crack')return JAIL.in?(JAIL.open?'The wall is open! RUN!':'Press E again and again: dig through the crack ('+JAIL.dig+'/12)'):'A cracked wall...';if(k==='manhole')return 'Press E: Climb into the sewer';return null;}
+function extraPlace3(d){const k=d.kind;if(rccPlace(d))return true;if(k==='bail'){if(JAIL.in)bailPanel();return true;}if(k==='crack'){jailDig();return true;}if(k==='manhole'){const m=MANS.find(q=>q.name===d.name);sewerPanel(m);return true;}return false;}
+function missionText3(){{const r=rccMission();if(r)return r;}if(JAIL.in)return JAIL.open?'The wall is open! Get out!':'You are in JAIL. Pay bail, sleep, or dig out.';const m=PH.m;if(m){const t=Math.max(0,Math.ceil(m.t));if(m.k==='deliver')return 'TONY: deliver the package to the green beam '+t+'s';if(m.k==='bags')return 'TONY: find the cash bags '+m.got+'/6  '+t+'s';return 'TONY: drive through the rings '+m.i+'/5  '+t+'s';}
   if(WX.k==='tornado')return 'TORNADO! '+Math.ceil(WX.t)+'s';if(WX.k==='flood')return 'FLOOD! '+Math.ceil(WX.t)+'s';return '';}
-function extraIcons3(l){l.push([JAIL.x,JAIL.z,'JL','#bbb']);for(const m of MANS)l.push([m.x,m.z,'MH','#9c9']);}
+function extraIcons3(l){l.push([JAIL.x,JAIL.z,'JL','#bbb']);if(SAVE.rcc)l.push([W.airport.x+18,W.airport.z+6,'FL','#f55']);for(const m of MANS)l.push([m.x,m.z,'MH','#9c9']);}
 function extraMarks3(g,tp){const m=PH.m;if(m){m.pts.forEach((p,i)=>{if(m.k==='bags'&&!m.objs[i].visible)return;if(m.k==='rings'&&i<m.i)return;const[a,b]=tp(p[0],p[1]);g.fillStyle=m.k==='deliver'?'#4f6':m.k==='bags'?'#7dff7d':(i===m.i?'#fd2':'#a90');g.beginPath();g.arc(a,b,m.k==='deliver'?6+Math.sin(G.t*6)*1.5:4,0,7);g.fill();});}
   if(WX.k==='tornado'){const[a,b]=tp(WX.x,WX.z);g.strokeStyle='#ccc';g.lineWidth=2;g.beginPath();for(let i=0;i<30;i++){const r=i*0.35,an=i*0.6+G.t*4;if(i)g.lineTo(a+Math.cos(an)*r,b+Math.sin(an)*r);else g.moveTo(a,b);}g.stroke();}
   if(SAVE.rocco&&ALLY.P&&ALLY.P.root.visible){const[a,b]=tp(ALLY.x,ALLY.z);g.fillStyle='#ffd21f';g.fillRect(a-3,b-3,6,6);}}
 
+// ===== HOOD GUYS 2: RED CAP CITY (2026-12-05). Unlocks after escaping Hoodville by plane. Story in CANON.md. Cartoon only. =====
+const RCC={OX:2600,H:180,N:5,roof:false,spawned:false,cages:[],posters:[],pat:[],civ:[],patT:0,border:0,caps:[]};
+const CT={x:RCC.OX,z:0,r:14,h:56};
+const SNB={on:false,state:'idle',hp:160,max:160,x:0,z:0,y:0,h:0,t:0,P:null,xt:null,hitCD:0,vx:0,vz:0,caps:[],n:0};
+function rccIn(){const p=G.car||player;return p.x>1800;}
+function rRoad(i){return RCC.OX-RCC.H+72*i;}
+function rBlock(i){return RCC.OX-RCC.H+36+72*i;}
+function rBlockZ(j){return -RCC.H+36+72*j;}
+function rccWinTex(base,win,lit){return canvasTex(128,256,(g)=>{g.fillStyle=base;g.fillRect(0,0,128,256);for(let y=10;y<250;y+=22)for(let x=10;x<120;x+=28){g.fillStyle=Math.random()<0.25?lit:win;g.fillRect(x,y,16,13);}g.fillStyle='rgba(0,0,0,.15)';g.fillRect(0,0,128,4);});}
+
+// ---------- build (called from buildExtras3 at world build) ----------
+function buildRCC(){const OX=RCC.OX,H=RCC.H;
+  const grass=canvasTex(128,128,(g)=>{g.fillStyle='#5f8f3e';g.fillRect(0,0,128,128);for(let i=0;i<900;i++){g.fillStyle=pick(['#6a9a45','#56833a','#73a24d']);g.fillRect(Math.random()*128,Math.random()*128,2,3);}},true);grass.repeat.set(120,120);
+  const gr=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),new THREE.MeshLambertMaterial({map:grass}));gr.rotation.x=-Math.PI/2;gr.position.set(OX,-0.05,0);gr.receiveShadow=true;scene.add(gr);
+  const asph=new THREE.Mesh(new THREE.PlaneGeometry(H*2+16,H*2+16),new THREE.MeshLambertMaterial({color:0x4a4a50}));asph.rotation.x=-Math.PI/2;asph.position.set(OX,0.0,0);asph.receiveShadow=true;scene.add(asph);
+  for(let i=0;i<=RCC.N;i++){box(0.35,0.03,H*2,0xe8c020,rRoad(i),0.03,0).castShadow=false;box(H*2,0.03,0.35,0xe8c020,OX,0.03,-H+72*i).castShadow=false;}
+  const mats=[['#a83a2a','#2a2f3a','#ffe08a'],['#d8c8a8','#2a3a4a','#ffe08a'],['#7a1a1a','#20242c','#ffd060'],['#c8503a','#30343c','#fff0b0']].map(c=>new THREE.MeshLambertMaterial({map:rccWinTex(c[0],c[1],c[2])}));
+  for(let i=0;i<RCC.N;i++)for(let j=0;j<RCC.N;j++){const bx=rBlock(i),bz=rBlockZ(j);
+    const sw=box(56,0.22,56,0xa8a8a2,bx,0.11,bz);sw.castShadow=false;
+    if(i===2&&j===2)continue;
+    for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const w=rnd(14,19),d=rnd(14,19),h=rnd(12,48),cx=bx+sx*11,cz=bz+sz*11;const o=box(w,h,d,pick(mats),cx,h/2,cz);box(w+0.2,0.2,d+0.2,0x4a4a4e,cx,h+0.1,cz).castShadow=false;addSolid(cx-w/2,cz-d/2,cx+w/2,cz+d/2,h,'rcc');
+      if(Math.random()<0.5){box(w*0.5,2.2,0.3,0xd82020,cx,h+1.3,cz);}}}
+  // Cap Tower plaza and tower
+  box(56,0.25,56,0x8a2020,OX,0.13,0).castShadow=false;
+  box(CT.r*2,CT.h,CT.r*2,new THREE.MeshLambertMaterial({map:rccWinTex('#5a1010','#1a1c22','#ff6060')}),CT.x,CT.h/2,CT.z);addSolid(CT.x-CT.r,CT.z-CT.r,CT.x+CT.r,CT.z+CT.r,CT.h,'captower');box(CT.r*2+0.2,0.12,CT.r*2+0.2,0x6a6a70,CT.x,CT.h+0.03,CT.z).castShadow=false;
+  for(const[a,b,c,d]of[[-CT.r,-CT.r,CT.r,-CT.r+0.6],[-CT.r,CT.r-0.6,CT.r,CT.r],[-CT.r,-CT.r,-CT.r+0.6,CT.r],[CT.r-0.6,-CT.r,CT.r,CT.r]]){box(c-a,1.3,d-b,0xd82020,CT.x+(a+c)/2,CT.h+0.65,CT.z+(b+d)/2);addSolid(CT.x+a,CT.z+b,CT.x+c,CT.z+d,CT.h+1.4,'caprail');}
+  box(4,2,3,0x777777,CT.x-8,CT.h+1,CT.z-8);addSolid(CT.x-10,CT.z-9.5,CT.x-6,CT.z-6.5,CT.h+2,'caprail');box(3,2.6,3,0x555555,CT.x,CT.h+1.3,CT.z+12);
+  const hp=new THREE.Mesh(new THREE.CylinderGeometry(5,5,0.05,24),mat(0xd8d8d8));hp.position.set(CT.x+4,CT.h+0.11,CT.z-2);scene.add(hp);
+  const ts=makeSign('CAP TOWER','#8a1010','#ffd21f',16,3.4);ts.position.set(CT.x,CT.h-6,CT.z+CT.r+0.1);
+  box(4,4,0.3,0x333333,CT.x,2,CT.z+CT.r+0.1);const ds=makeSign('ELEVATOR','#222','#fff',4,0.9);ds.position.set(CT.x,4.6,CT.z+CT.r+0.2);
+  // giant red cap on a pole in the plaza
+  const capM=mat(0xd82020);const dome=new THREE.Mesh(new THREE.SphereGeometry(3,16,10,0,Math.PI*2,0,Math.PI/2),capM);dome.position.set(OX+20,8,20);scene.add(dome);box(4,0.3,3.5,0xd82020,OX+20,8.1,23.2);box(0.5,8,0.5,0x666666,OX+20,4,20);addSolid(OX+19.6,19.6,OX+20.4,20.4,8,'rcc');
+  // welcome sign + airfield
+  const ws=makeSign('RED CAP CITY','#c81818','#fff',14,3);ws.position.set(OX-H-14,5,0);ws.rotation.y=-Math.PI/2;box(0.4,5,0.4,0x444444,OX-H-14,2.5,-6.5);box(0.4,5,0.4,0x444444,OX-H-14,2.5,6.5);
+  const ws2=makeSign('CAPS ON! NO HOODIES!','#ffd21f','#8a1010',10,1.6);ws2.position.set(OX-H-14,1.6,0);ws2.rotation.y=-Math.PI/2;
+  box(22,0.08,220,0x55585e,OX-300,0.04,0).castShadow=false;for(let k=-100;k<=100;k+=14)box(0.6,0.03,7,0xffffff,OX-300,0.09,k).castShadow=false;
+  box(14,6,10,0xb0b0b8,OX-275,3,-20);addSolid(OX-282,-25,OX-268,-15,6,'rcc');const af=makeSign('AIRFIELD','#2a4a8a','#fff',8,1.6);af.position.set(OX-275,7,-14.9);
+  // decor plane
+  const pg=new THREE.Group();box(2.2,2.2,12,0xeeeeee,0,0,0,pg);box(14,0.3,2.6,0xeeeeee,0,0.2,0.5,pg);box(5,0.25,1.6,0xeeeeee,0,0.6,-5.4,pg);box(0.3,2.2,1.8,0xd82020,0,1.6,-5.4,pg);pg.position.set(OX-300,1.6,40);scene.add(pg);addSolid(OX-307,34,OX-293,46,3,'rcc');
+  addPlace('rcchome',OX-268,-8,4,'Airfield');addPlace('capdoor',CT.x,CT.z+CT.r+2,3,'Cap Tower');addPlace('capdown',CT.x,CT.z+9.5,2.5,'Elevator');
+  // trees around the city
+  for(let k=0;k<160;k++){const a=rnd(0,6.28),r=rnd(215,470);const x=OX+Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x-(OX-300))<30&&Math.abs(z)<130)continue;if(Math.abs(x-(OX-275))<25&&Math.abs(z+20)<20)continue;if(Math.abs(z)<12&&x<OX-H)continue;tree(x,z,rnd(1,1.7));}
+  // cages with Hood Rebels
+  const bar=mat(0x333333);
+  [[0,0,1,1],[4,0,-1,1],[0,4,1,-1],[4,4,-1,-1],[1,3,1,1],[3,1,-1,-1]].forEach(([i,j,sx,sz],n)=>{const x=rBlock(i)+sx*25,z=rBlockZ(j)+sz*25;const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+    box(3.2,0.2,3.2,bar,0,0.1,0,g);box(3.2,0.2,3.2,bar,0,3,0,g);const bars=[];for(let m=0;m<4;m++){const t=-1.5+m;bars.push(box(0.12,3,0.12,bar,t,1.5,-1.55,g),box(0.12,3,0.12,bar,t,1.5,1.55,g),box(0.12,3,0.12,bar,-1.55,1.5,t,g),box(0.12,3,0.12,bar,1.55,1.5,t,g));}
+    const lock=box(0.5,0.6,0.3,0xffd21f,0,1.4,1.75,g);addSolid(x-1.6,z-1.6,x+1.6,z+1.6,3.1,'cage');
+    const P=makePerson({hood:true,shirt:pick([0x2a5ab8,0x2f8a3a,0x6a2a9a,0xe0701a,0x262626,0x888888]),pants:0x2a3550});P.root.position.set(x,0.2,z);scene.add(P.root);
+    RCC.cages.push({i:n,x,z,g,bars,lock,P,hits:0,free:false,ph:rnd(0,6)});addPlace('rcage',x,z+sz*2.6,2.6,'Cage '+n);});
+  // Snapback posters
+  const pTex=canvasTex(512,256,(g)=>{g.fillStyle='#c81818';g.fillRect(0,0,512,256);g.fillStyle='#ffd21f';g.font='900 46px Impact,Arial Black';g.textAlign='center';g.fillText('GENERAL SNAPBACK',256,62);g.fillStyle='#fff';g.font='900 64px Impact,Arial Black';g.fillText('CAPS ON!',256,150);g.font='900 34px Impact,Arial Black';g.fillText('HOODIES = JAIL',256,215);});
+  const tTex=canvasTex(512,256,(g)=>{g.fillStyle='#c81818';g.fillRect(0,0,512,256);g.fillStyle='#555';g.fillRect(20,20,472,216);g.fillStyle='#2a2a2a';g.beginPath();g.arc(120,120,70,Math.PI,0);g.lineTo(190,220);g.lineTo(50,220);g.closePath();g.fill();g.fillStyle='#111';g.beginPath();g.arc(120,135,40,0,7);g.fill();g.fillStyle='#7dff7d';g.font='900 66px Impact,Arial Black';g.textAlign='center';g.fillText('HOOD',350,115);g.fillStyle='#fff';g.fillText('GUYS',350,190);g.strokeStyle='#7dff7d';g.lineWidth=8;g.beginPath();g.moveTo(240,215);g.lineTo(470,205);g.stroke();});
+  const pm=new THREE.MeshBasicMaterial({map:pTex,side:THREE.DoubleSide}),tm=new THREE.MeshBasicMaterial({map:tTex,side:THREE.DoubleSide});RCC.tagMat=tm;
+  [[0,1],[1,0],[1,2],[2,4],[3,3],[4,1],[3,0],[0,3]].forEach(([i,j],n)=>{const x=rBlock(i)+26,z=rBlockZ(j);const o=new THREE.Mesh(new THREE.PlaneGeometry(7,3.5),pm);o.position.set(x,5.6,z);o.rotation.y=Math.PI/2;scene.add(o);box(0.3,4,0.3,0x444444,x-0.2,2,z-3);box(0.3,4,0.3,0x444444,x-0.2,2,z+3);
+    RCC.posters.push({i:n,x,z,o,tagged:false});addPlace('rposter',x+1.5,z,3,'Poster '+n);});}
+
+// ---------- arrive / leave ----------
+function rccEscape(text,home){sv();const first=!SAVE.rcc;G.paused=true;const c=document.createElement('div');c.id='cut';
+  c.innerHTML='<h1>YOU ESCAPED THE CITY!</h1><div style="max-width:600px;font-size:18px;line-height:1.5">'+text+(first?'<br><br><b style="color:#ff6060;font-size:22px">HOOD GUYS 2: RED CAP CITY</b><br>From the plane you spot another city behind the mountains, all painted red. <b>Red Cap City!</b> This is where the Red Caps come from. Their big boss, <b>General Snapback</b>, runs the whole city for Mayor Goldman. Over there everybody must wear a red cap, and hoodie wearers get locked in cages.':'')+'</div>';
+  const mk=(t,cls,fn)=>{const b=document.createElement('button');b.className='btn '+cls;b.style.margin='6px';b.textContent=t;b.onclick=()=>{c.remove();G.paused=false;home();fn();save();};c.appendChild(b);};
+  mk('Fly back home','b',()=>{});mk('Land in Red Cap City','g',()=>rccArrive());document.body.appendChild(c);}
+function rccArrive(){fadeDo(()=>{if(G.car)exitVehicle(true);player.x=RCC.OX-262;player.z=4;player.y=0;player.h=Math.PI/2;player.state='foot';G.wanted=0;G.maxWant=0;lostChase();sv();const first=!SAVE.rcc;SAVE.rcc=true;save();
+  showMsg('HOOD GUYS 2: RED CAP CITY',3.5);play('levelup',0.6);Jobs.add('rcc',1);
+  if(first){setTimeout(()=>feed('Free the 6 Hood Rebels from their cages (HR) and spray over Snapback\'s posters (PO).','#ffe9a8'),1500);setTimeout(()=>feed('Tip: wear the Red Cap Hoodie and the Red Caps think you are one of them!','#ffd21f'),4500);}
+  else feed('Welcome back to Red Cap City.','#ffe9a8');});}
+function rccFlyHome(){panel('AIRFIELD',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">A friendly pilot in a grey hoodie: "Need a ride back to Hoodville? Free for Hood Guys."</div>');
+  row(c,'Fly home to Hoodville','Land at Hoodville Airport','Fly','g',()=>{closePanels();RCC.roof=false;fadeDo(()=>{if(G.car)exitVehicle(true);player.x=W.airport.x+18;player.z=W.airport.z+10;player.y=0;feed('Back home in Hoodville.','#9cf');play('whoosh2',0.5);});});});}
+function rccFlyThere(){panel('FLIGHTS',c=>{if(!SAVE.rcc){c.insertAdjacentHTML('beforeend','<div style="line-height:1.5">"Sorry kid, no flights today."<br><br>(Escape the city in a plane first: fly past the edge of the map.)</div>');return;}
+  row(c,'Fly to Red Cap City','Hood Guys 2','Fly','g',()=>{closePanels();rccArrive();});});}
+
+// ---------- city life ----------
+function rccSpawn(){RCC.spawned=true;rccApplySave();const OX=RCC.OX;
+  for(let k=0;k<24;k++){const p=spawnPed('ped',undefined,undefined,{bi:rint(0,4),bj:rint(0,4)});if(p.bi===2&&p.bj===2)p.bj=1;p.ox=OX-RCC.H+HALF;p.oz=-RCC.H+HALF;const q=rectPoint(bcx(p.bi)+p.ox,bcx(p.bj)+p.oz,p.s);p.x=q[0];p.z=q[1];
+    const a=box(0.9,0.1,0.55,0xd82020,0,0.02,0.34,p.P.head),b=box(0.95,0.32,0.95,0xd82020,0,0.42,0,p.P.head);RCC.caps.push(a,b);RCC.civ.push(p);if(SAVE.rccBoss){a.visible=b.visible=false;}}
+  if(!SAVE.rccBoss)for(let k=0;k<10;k++)rccPatrol();}
+function rccPatrol(){const pl=player;let x,z;for(let t=0;t<20;t++){const i=rint(0,RCC.N),u=rnd(-RCC.H,RCC.H);if(Math.random()<0.5){x=rRoad(i)+rnd(-3,3);z=u;}else{x=RCC.OX+u;z=-RCC.H+72*i+rnd(-3,3);}if(dist2(x,z,pl.x,pl.z)>60*60)break;}
+  const p=spawnPed('gang',x,z);p.rcc=true;p.rx=x;p.rz=z;p.homeS=rnd(0,6.28);p.mad=false;RCC.pat.push(p);return p;}
+function rccAngry(x,z,r){for(const p of RCC.pat)if(dist2(p.x,p.z,x,z)<r*r&&p.state!=='down'&&p.state!=='fly'){if(!p.mad)popText(pick(['HEY!','STOP HIM!','GET THE HOODIE!']),p.x,2.8,p.z,'#f88',0.8);p.mad=true;}}
+function rccTick(dt){const inn=rccIn();if(!inn){if(RCC.roof)RCC.roof=false;if(SNB.on)sbLeave();return;}
+  if(!RCC.spawned)rccSpawn();const pl=G.car||player;
+  // border
+  const dx=pl.x-RCC.OX,dz=pl.z,d=Math.hypot(dx,dz);if(d>480){pl.x=RCC.OX+dx/d*479;pl.z=dz/d*479;if(G.car)G.car.spd*=0.3;hint('That is the edge of Red Cap City. Fly home from the AIRFIELD.');}
+  if(G.wanted){G.wanted=0;G.maxWant=0;}
+  // patrols
+  const disg=SAVE.hoodie==='redcap';
+  for(let i=RCC.pat.length-1;i>=0;i--){const p=RCC.pat[i];if(PEDS.indexOf(p)<0){RCC.pat.splice(i,1);continue;}if(p.state==='down')p.beaten=true;
+    if(p.beaten&&(p.state==='up'||p.state==='flee'||p.state==='walk')){popText(pick(['I QUIT!','MY CAP!','RUN!']),p.x,2.6,p.z,'#fff',0.8);removePed(p);RCC.pat.splice(i,1);RCC.patT=25;continue;}
+    if(!p.mad&&!disg&&!G.car&&player.state==='foot'&&dist2(p.x,p.z,player.x,player.z)<9*9){p.mad=true;popText(pick(['A HOODIE!','HOODIE ALERT!','GET HIM!']),p.x,2.8,p.z,'#f88',0.8);play('hurtm1',0.3,1.3);}}
+  RCC.patT-=dt;if(!SAVE.rccBoss&&RCC.pat.length<10&&RCC.patT<=0){RCC.patT=8;rccPatrol();}
+  // cages
+  for(const c of RCC.cages){if(dist2(c.x,c.z,pl.x,pl.z)>120*120)continue;c.ph+=dt;const P=c.P;
+    if(!c.free){P.armR.rotation.x=-2.6+Math.sin(c.ph*5)*0.4;P.armL.rotation.x=Math.sin(c.ph*2)*0.2;}
+    else if(c.runT>0){c.runT-=dt;c.rx+=Math.sin(c.rh)*6*dt;c.rz+=Math.cos(c.rh)*6*dt;P.root.position.set(c.rx,0,c.rz);P.root.rotation.y=c.rh;animPerson(P,c.ph*8,0.8,dt,true);if(c.runT<=0)P.root.visible=false;}}
+  // tower roof
+  if(RCC.roof){const L=CT.r-1;player.x=clamp(player.x,CT.x-L,CT.x+L);player.z=clamp(player.z,CT.z-L,CT.z+L);if(player.P.rd)for(const q of player.P.rd.pts){q.x=clamp(q.x,CT.x-L,CT.x+L);q.z=clamp(q.z,CT.z-L,CT.z+L);}if(player.y<CT.h-0.5&&player.state==='foot'){player.y=CT.h;player.vy=0;}}
+  sbTick(dt);}
+function rccFreeCage(c){c.hits++;play(pk('metal1','metal2','metal3'),0.6,rnd(0.9,1.2));popText(c.hits+'/6',c.x,3.6,c.z,'#fff',0.7);rccAngry(c.x,c.z,30);
+  if(c.hits>=6){c.free=true;for(const b of c.bars)b.visible=false;c.lock.visible=false;for(const s of W.solids)if(s.tag==='cage'&&Math.abs((s.x0+s.x1)/2-c.x)<0.1&&Math.abs((s.z0+s.z1)/2-c.z)<0.1)s.h=-1;
+    c.rx=c.x;c.rz=c.z;c.rh=rnd(0,6.28);c.runT=4;popText('FREEDOM!',c.x,3.4,c.z,'#7dff7d',1);SFX.win();cash(200,c.x,c.z);sv();if(!SAVE.rccFree)SAVE.rccFree=[];SAVE.rccFree.push(c.i);Jobs.add('rebels',1);
+    const n=SAVE.rccFree.length;feed(n<6?'Hood Rebel freed! '+n+'/6. "Thanks! Snapback keeps the key to every cage in Cap Tower."':'All 6 Hood Rebels are free! Cap Tower is open. Take the elevator to the roof!','#7dff7d');save();}}
+function rccTag(p){p.tagged=true;p.o.material=RCC.tagMat;play('swoosh',0.6);for(let k=0;k<8;k++)puff(p.x+0.3,rnd(4,7),p.z+rnd(-3,3),pick([0x7dff7d,0x2a2a2a,0xffffff]),0.5,0.5,0.4,0.5);cash(100,p.x,p.z);rccAngry(p.x,p.z,25);
+  sv();if(!SAVE.rccTags)SAVE.rccTags=[];SAVE.rccTags.push(p.i);Jobs.add('tags',1);feed('Poster sprayed! '+SAVE.rccTags.length+'/8','#7dff7d');save();}
+function rccApplySave(){sv();for(const c of RCC.cages)if(SAVE.rccFree&&SAVE.rccFree.includes(c.i)&&!c.free){c.free=true;c.hits=6;for(const b of c.bars)b.visible=false;c.lock.visible=false;c.P.root.visible=false;for(const s of W.solids)if(s.tag==='cage'&&Math.abs((s.x0+s.x1)/2-c.x)<0.1&&Math.abs((s.z0+s.z1)/2-c.z)<0.1)s.h=-1;}
+  for(const p of RCC.posters)if(SAVE.rccTags&&SAVE.rccTags.includes(p.i)&&!p.tagged){p.tagged=true;p.o.material=RCC.tagMat;}}
+
+// ---------- General Snapback (roof boss) ----------
+function sbBuild(){const P=makePerson({shirt:0x8a1010,pants:0x1a1a1a,cap:0xd82020,skin:0xd9a37a,shoe:0x111111});P.root.scale.setScalar(1.8);
+  box(0.95,0.1,0.6,0xd82020,0,0.02,0.36,P.head);box(1.0,0.36,1.0,0xd82020,0,0.44,0,P.head);box(0.5,0.18,0.08,0xffd21f,0,0.5,0.51,P.head);
+  box(0.5,0.12,0.4,0xffd21f,-0.62,1.5,0,P.body);box(0.5,0.12,0.4,0xffd21f,0.62,1.5,0,P.body);for(let k=0;k<3;k++)box(0.12,0.16,0.05,pick([0xffd21f,0x3a8aff,0xff5050]),-0.25+k*0.14,1.2,0.3,P.body);
+  P.root.visible=false;scene.add(P.root);SNB.P=P;
+  SNB.xt={get on(){return SNB.on&&SNB.state!=='intro'&&SNB.state!=='out';},get x(){return SNB.x;},get y(){return SNB.y+1.8;},get z(){return SNB.z;},r:1.3,hh:2.8,hit(n){sbHit(n);}};XT.push(SNB.xt);}
+function sbSpawn(){if(!SNB.P)sbBuild();SNB.on=true;SNB.state='intro';SNB.t=3;SNB.hp=SNB.max;SNB.x=CT.x;SNB.z=CT.z-9;SNB.y=CT.h;SNB.h=0;SNB.n=0;SNB.P.root.visible=true;SNB.P.root.rotation.z=0;
+  dinoBarSet('GENERAL SNAPBACK',1);showMsg('GENERAL SNAPBACK!',3);play('ogrelaugh',0.6,0.9);feed('Snapback: "A HOODIE on MY roof? I will cap you myself!"','#ff8080');}
+function sbLeave(){SNB.on=false;SNB.state='idle';if(SNB.P)SNB.P.root.visible=false;for(const c of SNB.caps)scene.remove(c.o);SNB.caps.length=0;dinoBarSet(null);}
+function sbHit(n){if(!SNB.on||SNB.state==='out'||SNB.state==='intro')return;if(SNB.hitCD>G.t&&n<6)return;SNB.hitCD=G.t+0.12;const k=SNB.state==='dizzy'?2:1;SNB.hp-=n*k;
+  popText(SNB.state==='dizzy'?'DIZZY HIT!':pick(['HOW DARE YOU!','MY MEDALS!','OOF!','INSOLENT!']),SNB.x,SNB.y+5,SNB.z,SNB.state==='dizzy'?'#ffd21f':'#fff',0.9);play(pk('hurtm4','hurtm5'),0.5,0.7);dinoBarSet('GENERAL SNAPBACK',Math.max(0,SNB.hp/SNB.max));if(SNB.hp<=0)sbDown();}
+function sbDown(){SNB.state='out';SNB.t=0;dinoBarSet(null);for(const c of SNB.caps)scene.remove(c.o);SNB.caps.length=0;showMsg('SNAPBACK IS DOWN!',3);play('ogrehurt1',0.6,0.6);
+  setTimeout(()=>{if(!SNB.on)return;sv();const first=!SAVE.rccBoss;SAVE.rccBoss=true;cash(first?5000:800);Jobs.add('snapback',1);unlockHoodie('rebel','Rebel Hoodie');SFX.win();
+    for(const c of RCC.caps)c.visible=false;for(const p of RCC.pat.slice()){popText('I QUIT!',p.x,2.6,p.z,'#fff',0.8);removePed(p);}RCC.pat.length=0;
+    cutscene('CAP TOWER HAS FALLEN','General Snapback sits on the roof, his big cap crooked. "Fine! FINE! Take your silly hoodies!"<br><br>In his office you find a safe. Inside is <b>Goldman\'s Bounty Book</b>: every bounty paid to the Red Caps, all paid with <b>stolen Hoodville city money</b>, and signed by Mayor Goldman himself.<br><br>That is proof number two. Together with Grandpa\'s secret in the grey hoodie, Goldman is running out of places to hide.<br><br>Down in the streets, the people of Red Cap City take off their caps. Some of them pull hoodies out of hiding.<br><br>Reward: <b>$'+(first?5000:800)+'</b> and the <b>Rebel Hoodie</b>.',()=>{sbLeave();},'Hoodies up!');},3500);}
+function sbTick(dt){for(let i=SNB.caps.length-1;i>=0;i--){const c=SNB.caps[i];c.t+=dt;if(c.t>1.1){const dx=SNB.x-c.x,dz=SNB.z-c.z,d=Math.hypot(dx,dz)||1;c.vx=lerp(c.vx,dx/d*18,dt*4);c.vz=lerp(c.vz,dz/d*18,dt*4);if(d<1.5||c.t>4){scene.remove(c.o);SNB.caps.splice(i,1);continue;}}
+    c.x+=c.vx*dt;c.z+=c.vz*dt;c.o.position.set(c.x,c.y,c.z);c.o.rotation.y+=dt*18;
+    if(!c.hit&&player.state==='foot'&&Math.abs(player.y+1-c.y)<1.6&&dist2(c.x,c.z,player.x,player.z)<1.3*1.3){c.hit=true;player.hp-=7;knockPlayer(0.7,c.x,c.z);popText('CAPPED!',player.x,player.y+2.6,player.z,'#ff8080',0.9);}}
+  if(!SNB.on){if(RCC.roof&&!SAVE.rccBoss)sbSpawn();return;}if(!RCC.roof){sbLeave();return;}
+  const P=SNB.P,pl=player,dx=pl.x-SNB.x,dz=pl.z-SNB.z,d=Math.hypot(dx,dz),face=Math.atan2(dx,dz);SNB.t-=dt;let spd=0;SNB.y=CT.h;
+  if(SNB.state==='out'){SNB.t+=dt;P.root.rotation.z=Math.min(1.5,SNB.t*3);P.dizzy.visible=true;dizzyTick(P.dizzy,G.t);P.root.position.set(SNB.x,SNB.y+0.2,SNB.z);return;}
+  P.dizzy.visible=SNB.state==='dizzy';if(SNB.state==='dizzy')dizzyTick(P.dizzy,G.t);
+  if(SNB.state==='intro'){SNB.h+=angDiff(SNB.h,face)*clamp(dt*4,0,1);P.armR.rotation.x=-2.8;P.armR.rotation.z=0.3;if(SNB.t<=0){P.armR.rotation.z=0;SNB.state='chase';SNB.t=2.5;}}
+  else if(SNB.state==='chase'){SNB.h+=angDiff(SNB.h,face)*clamp(dt*4,0,1);spd=d>2.4?5:0;
+    if(d<2.8&&SNB.t<2){SNB.state='punch';SNB.t=0.55;}
+    else if(SNB.t<=0){SNB.n++;const r=SNB.n%3;if(r===1&&d>5){SNB.state='throw';SNB.t=0.7;popText('CAP ATTACK!',SNB.x,SNB.y+5.2,SNB.z,'#ff4040',1);}else if(r===2&&d>6){SNB.state='windup';SNB.t=0.9;popText('CHAAARGE!',SNB.x,SNB.y+5.2,SNB.z,'#ff4040',1);play('effort',0.5,0.6);}else{SNB.state='slam';SNB.t=1;popText('GENERAL SLAM!',SNB.x,SNB.y+5.2,SNB.z,'#ff4040',1);}}}
+  else if(SNB.state==='punch'){P.armR.rotation.x=-1.6*Math.sin((0.55-SNB.t)/0.55*Math.PI);if(SNB.t<=0){if(d<3.4&&pl.state==='foot'){pl.hp-=9;knockPlayer(0.9,SNB.x,SNB.z);popText('POW!',pl.x,pl.y+2.6,pl.z,'#ff8080',1);}SNB.state='chase';SNB.t=2.2;}}
+  else if(SNB.state==='throw'){SNB.h+=angDiff(SNB.h,face)*clamp(dt*6,0,1);P.armR.rotation.x=-1.4-Math.sin(SNB.t*8)*0.6;if(SNB.t<=0){for(let k=-1;k<=1;k++){const a=face+k*0.32;const o=new THREE.Group();const dm=new THREE.Mesh(new THREE.SphereGeometry(0.5,10,6,0,Math.PI*2,0,Math.PI/2),mat(0xd82020));o.add(dm);box(0.9,0.06,0.8,0xd82020,0,0,0.4,o);scene.add(o);
+      SNB.caps.push({o,x:SNB.x+Math.sin(a)*1.5,z:SNB.z+Math.cos(a)*1.5,y:SNB.y+2,vx:Math.sin(a)*15,vz:Math.cos(a)*15,t:0,hit:false});}play('whoosh1',0.5,1.2);SNB.state='chase';SNB.t=2.4;}}
+  else if(SNB.state==='windup'){SNB.h+=angDiff(SNB.h,face)*clamp(dt*6,0,1);P.body.rotation.x=0.35;if(SNB.t<=0){SNB.state='charge';SNB.t=1.4;SNB.vx=Math.sin(SNB.h)*17;SNB.vz=Math.cos(SNB.h)*17;P.body.rotation.x=0.5;}}
+  else if(SNB.state==='charge'){SNB.x+=SNB.vx*dt;SNB.z+=SNB.vz*dt;if(Math.random()<dt*12)puff(SNB.x,SNB.y+0.3,SNB.z,0xbbbbbb,0.6,0.6,0.5,0.6);
+    if(d<2.2&&pl.state==='foot'){pl.hp-=13;knockPlayer(1.3,SNB.x,SNB.z);popText('RAMMED!',pl.x,pl.y+2.6,pl.z,'#ff8080',1);SNB.state='chase';SNB.t=2.4;P.body.rotation.x=0;}
+    else{const lim=CT.r-1.6;const hitW=Math.abs(SNB.x-CT.x)>lim||Math.abs(SNB.z-CT.z)>lim;SNB.x=clamp(SNB.x,CT.x-lim,CT.x+lim);SNB.z=clamp(SNB.z,CT.z-lim,CT.z+lim);
+      if(hitW||SNB.t<=0){SNB.state='dizzy';SNB.t=hitW?4:2.4;P.body.rotation.x=0;if(hitW){shake(0.4);SFX.bonk();popText('BONK! DIZZY!',SNB.x,SNB.y+5,SNB.z,'#ffd21f',1.1);}else popText('HUFF... PUFF...',SNB.x,SNB.y+5,SNB.z,'#fff',0.9);}}}
+  else if(SNB.state==='slam'){const k=1-SNB.t;const jy=Math.sin(Math.min(1,k/0.8)*Math.PI)*3;P.root.position.y=SNB.y+jy;if(SNB.t<=0){shake(0.6);boom(0.4);for(let i=0;i<14;i++){const a=i/14*Math.PI*2;puff(SNB.x+Math.cos(a)*5,SNB.y+0.4,SNB.z+Math.sin(a)*5,0xd82020,0.7,0.7,0.4,0.7);}
+      if(d<7&&pl.y<CT.h+1&&pl.state==='foot'){pl.hp-=11;knockPlayer(1.2,SNB.x,SNB.z);}SNB.state='chase';SNB.t=2.4;}}
+  else if(SNB.state==='dizzy'){if(SNB.t<=0){SNB.state='chase';SNB.t=1.5;}}
+  if(spd&&d>0.3){SNB.x+=Math.sin(SNB.h)*spd*dt;SNB.z+=Math.cos(SNB.h)*spd*dt;}const lim=CT.r-1.6;SNB.x=clamp(SNB.x,CT.x-lim,CT.x+lim);SNB.z=clamp(SNB.z,CT.z-lim,CT.z+lim);
+  SNB.t2=(SNB.t2||0)+dt*spd*1.6;if(SNB.state!=='punch'&&SNB.state!=='throw'&&SNB.state!=='intro')animPerson(P,SNB.t2,spd?0.6:0,dt,spd>4);
+  if(SNB.state!=='slam')P.root.position.set(SNB.x,SNB.y,SNB.z);else P.root.position.x=SNB.x,P.root.position.z=SNB.z;P.root.rotation.y=SNB.h;}
+
+// ---------- hooks (called from extras3.js) ----------
+function rccLabel(d){const k=d.kind;
+  if(k==='rcchome')return 'Press E: Fly home to Hoodville';if(k==='rccfly')return SAVE.rcc?'Press E: Flights to Red Cap City':'Flights desk';
+  if(k==='capdoor'){sv();const n=(SAVE.rccFree||[]).length;return n>=6?(SAVE.rccBoss?'Press E: Elevator to the roof':'Press E: Elevator to the roof. General Snapback is waiting!'):'Cap Tower is locked. Free all 6 Hood Rebels first ('+n+'/6)';}
+  if(k==='capdown')return 'Press E: Elevator down';
+  if(k==='rcage'){const c=RCC.cages[+d.name.split(' ')[1]];return c.free?'The cage is empty.':'Press E again and again: break the lock ('+c.hits+'/6)';}
+  if(k==='rposter'){const p=RCC.posters[+d.name.split(' ')[1]];return p.tagged?'HOOD GUYS were here.':'Press E: Spray a Hood Guys tag';}return null;}
+function rccPlace(d){const k=d.kind;
+  if(k==='rcchome'){rccFlyHome();return true;}if(k==='rccfly'){rccFlyThere();return true;}
+  if(k==='capdoor'){sv();if((SAVE.rccFree||[]).length<6){feed('Locked! Free all 6 Hood Rebels first.','#ff8080');return true;}play('door_open',0.5);fadeDo(()=>{RCC.roof=true;player.x=CT.x;player.z=CT.z+8;player.y=CT.h;player.vy=0;player.h=Math.PI;});return true;}
+  if(k==='capdown'){if(!RCC.roof)return true;if(SNB.on&&SNB.state!=='out')feed('Snapback: "Running away, hoodie?"','#ff8080');play('door_open',0.5);fadeDo(()=>{RCC.roof=false;player.x=CT.x;player.z=CT.z+CT.r+4;player.y=0;player.vy=0;});return true;}
+  if(k==='rcage'){const c=RCC.cages[+d.name.split(' ')[1]];if(!c.free)rccFreeCage(c);return true;}
+  if(k==='rposter'){const p=RCC.posters[+d.name.split(' ')[1]];if(!p.tagged)rccTag(p);return true;}return false;}
+function rccMission(){if(!rccIn())return '';sv();const f=(SAVE.rccFree||[]).length,t=(SAVE.rccTags||[]).length;if(RCC.roof&&SNB.on&&SNB.state!=='out')return 'Beat GENERAL SNAPBACK! Make him charge into the railing!';
+  if(SAVE.rccBoss)return 'Red Cap City is free! Posters '+t+'/8';if(f<6)return 'RED CAP CITY: free the Hood Rebels '+f+'/6   Posters '+t+'/8';return 'Go up CAP TOWER (CT) and beat General Snapback!';}
+function rccMini(c,g,R,pl,sc){g.save();g.clearRect(0,0,c.width,c.height);g.beginPath();g.arc(R,R,R,0,7);g.clip();g.fillStyle='#4d7a3a';g.fillRect(0,0,c.width,c.height);
+  g.translate(R,R);g.rotate(Cam.yaw+Math.PI);g.scale(sc,sc);g.translate(-pl.x,-pl.z);rccDraw(g,1);g.restore();
+  const tp=(x,z)=>{const dx=(x-pl.x)*sc,dz=(z-pl.z)*sc;const a=Cam.yaw+Math.PI;const rx=dx*Math.cos(a)-dz*Math.sin(a),ry=dx*Math.sin(a)+dz*Math.cos(a);const d=Math.hypot(rx,ry);const m=R-10;return d>m?[R+rx/d*m,R+ry/d*m]:[R+rx,R+ry];};
+  g.textAlign='center';g.textBaseline='middle';for(const[x,z,t,col]of rccIcons()){const[a,b]=tp(x,z);g.fillStyle='#000c';g.beginPath();g.arc(a,b,10,0,7);g.fill();g.fillStyle=col;g.font='bold 9px Arial';g.fillText(t,a,b+1);}
+  for(const p of RCC.pat){const[a,b]=tp(p.x,p.z);g.fillStyle=p.mad&&Math.floor(G.t*4)%2?'#fff':'#f33';g.fillRect(a-2,b-2,4,4);}
+  if(SAVE.rocco&&ALLY.P&&ALLY.P.root.visible){const[a,b]=tp(ALLY.x,ALLY.z);g.fillStyle='#ffd21f';g.fillRect(a-3,b-3,6,6);}
+  {const hh=G.car?G.car.h:player.h,aa=Cam.yaw+Math.PI,dx=Math.sin(hh),dz=Math.cos(hh);const rx=dx*Math.cos(aa)-dz*Math.sin(aa),ry=dx*Math.sin(aa)+dz*Math.cos(aa);g.save();g.translate(R,R);g.rotate(Math.atan2(rx,-ry));}g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.moveTo(0,-9);g.lineTo(6,7);g.lineTo(0,3);g.lineTo(-6,7);g.closePath();g.fill();g.stroke();g.restore();}
+function rccDraw(g,k){const OX=RCC.OX,H=RCC.H;g.fillStyle='#4a4a50';g.fillRect(OX-H-8,-H-8,H*2+16,H*2+16);for(let i=0;i<RCC.N;i++)for(let j=0;j<RCC.N;j++){g.fillStyle=i===2&&j===2?'#8a2020':'#a85a4a';g.fillRect(rBlock(i)-28,rBlockZ(j)-28,56,56);}
+  g.fillStyle='#55585e';g.fillRect(OX-311,-110,22,220);g.fillStyle='#c22';g.fillRect(CT.x-CT.r,CT.z-CT.r,CT.r*2,CT.r*2);}
+function rccIcons(){const l=[[CT.x,CT.z,'CT','#f55'],[RCC.OX-268,-8,'AF','#fd6']];for(const c of RCC.cages)if(!c.free)l.push([c.x,c.z,'HR','#c8f']);for(const p of RCC.posters)if(!p.tagged)l.push([p.x,p.z,'PO','#f66']);return l;}
+function rccMapPanel(){panel('MAP OF RED CAP CITY',c=>{const cv=document.createElement('canvas');cv.id='bigmap';cv.width=cv.height=800;c.appendChild(cv);const g=cv.getContext('2d');g.fillStyle='#4d7a3a';g.fillRect(0,0,800,800);
+  const k=800/720;g.save();g.scale(k,k);g.translate(-(RCC.OX-360),360);rccDraw(g,k);g.restore();const X=x=>(x-RCC.OX+360)*k,Z=z=>(z+360)*k;
+  g.textAlign='center';g.textBaseline='middle';for(const[x,z,t,col]of rccIcons()){g.fillStyle='#000c';g.beginPath();g.arc(X(x),Z(z),12,0,7);g.fill();g.fillStyle=col;g.font='bold 11px Arial';g.fillText(t,X(x),Z(z)+1);}
+  const pl=G.car||player;g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.arc(X(pl.x),Z(pl.z),7,0,7);g.fill();g.stroke();
+  c.insertAdjacentHTML('beforeend','<div style="font-size:13px;line-height:1.8;margin-top:8px">CT Cap Tower &nbsp; AF Airfield (fly home) &nbsp; HR Hood Rebel in a cage &nbsp; PO Snapback poster &nbsp; Red dots: Red Cap patrols. White dot is you.</div>');});}
+
 // ===== game: player, crimes, shops, jobs, camera, HUD, loop =====
-const HOODIES=[{id:'black',name:'Black Hoodie',col:0x262626,price:0},{id:'red',name:'Red Hoodie',col:0xc02828,price:50},{id:'blue',name:'Blue Hoodie',col:0x2a5ab8,price:50},{id:'green',name:'Green Hoodie',col:0x2f8a3a,price:50},{id:'purple',name:'Purple Hoodie',col:0x6a2a9a,price:80},{id:'orange',name:'Orange Hoodie',col:0xe0701a,price:80},{id:'white',name:'White Hoodie',col:0xeeeeee,price:120},{id:'yellow',name:'Yellow Hoodie',col:0xe8c020,price:120},{id:'pink',name:'Pink Hoodie',col:0xe070b0,price:150},{id:'gold',name:'Gold Hoodie',col:0xc8a020,price:2500},{id:'alien',name:'Alien Hoodie',col:0x50ff70,price:0,secret:true},{id:'bigfoot',name:'Bigfoot Hoodie',col:0x5a3a22,price:0,secret:true},{id:'arcade',name:'Arcade Hoodie',col:0xff40c0,price:0,secret:true},{id:'snow',name:'Snow Hoodie',col:0xe8f4ff,price:0,secret:true},{id:'mech',name:'Hoodbuster Hoodie',col:0x606a78,price:0,secret:true},{id:'redcap',name:'Red Cap Hoodie',col:0xc81818,price:0,secret:true}];
+const HOODIES=[{id:'black',name:'Black Hoodie',col:0x262626,price:0},{id:'red',name:'Red Hoodie',col:0xc02828,price:50},{id:'blue',name:'Blue Hoodie',col:0x2a5ab8,price:50},{id:'green',name:'Green Hoodie',col:0x2f8a3a,price:50},{id:'purple',name:'Purple Hoodie',col:0x6a2a9a,price:80},{id:'orange',name:'Orange Hoodie',col:0xe0701a,price:80},{id:'white',name:'White Hoodie',col:0xeeeeee,price:120},{id:'yellow',name:'Yellow Hoodie',col:0xe8c020,price:120},{id:'pink',name:'Pink Hoodie',col:0xe070b0,price:150},{id:'gold',name:'Gold Hoodie',col:0xc8a020,price:2500},{id:'alien',name:'Alien Hoodie',col:0x50ff70,price:0,secret:true},{id:'bigfoot',name:'Bigfoot Hoodie',col:0x5a3a22,price:0,secret:true},{id:'arcade',name:'Arcade Hoodie',col:0xff40c0,price:0,secret:true},{id:'snow',name:'Snow Hoodie',col:0xe8f4ff,price:0,secret:true},{id:'mech',name:'Hoodbuster Hoodie',col:0x606a78,price:0,secret:true},{id:'redcap',name:'Red Cap Hoodie',col:0xc81818,price:0,secret:true},{id:'rebel',name:'Rebel Hoodie',col:0x4a4f58,price:0,secret:true}];
 const CARS_FOR_SALE=[{type:'buggy',price:1000},{type:'muscle',price:1500},{type:'sports',price:2000},{type:'monster',price:4000}];
 const JOBS=[
   {id:'bank',name:'The Bank Job',desc:'Rob the City Bank and bring the money bag to your Hideout.',goal:1,reward:1000},
@@ -6893,7 +7071,7 @@ const JOBS=[
   {id:'arcade',name:'Arcade Champ',desc:'Win 3 big arcade prizes (strike, 3 for 3 hoops, or the claw).',goal:3,reward:300},
   {id:'mod',name:'Custom Ride',desc:'Buy 3 mods at Hood Mods (MO).',goal:3,reward:300},
   {id:'arena',name:'Arena Star',desc:'Score 1000 points in the Monster Arena challenge (MT).',goal:1,reward:600},
-  {id:'frosty',name:'Snow Day',desc:'Beat Frosty the Giant on Frosty Peak (SN).',goal:1,reward:800},{id:'roccoally',name:'Big Cap Buddy',desc:'Beat Big Cap Rocco 3 times. He switches sides and joins you.',goal:1,reward:2000},{id:'jailbreak',name:'Jail Break',desc:'Get busted, then dig through the cracked wall of Hoodville Jail and get out.',goal:1,reward:1000},{id:'sewer',name:'Sewer Rat',desc:'Travel through the sewer tunnels 5 times (MH on the map).',goal:5,reward:600},{id:'twister',name:'Twister Ride',desc:'Get picked up by a tornado.',goal:1,reward:800},{id:'flood',name:'Splash Day',desc:'Stay in the city during a flood.',goal:1,reward:500},{id:'phonejobs',name:'Tony\'s Favorite',desc:'Finish 5 jobs for Tony the Fixer on your Phone (O).',goal:5,reward:1500},{id:'coasterescape',name:'Lucky Roller Coaster Escape',desc:'Get on the roller coaster while the cops are chasing you and ride it to the end. They give up!',goal:1,reward:1500},{id:'redboss',name:'Cap Off',desc:'Clear the Red Caps turf (GA), then beat their leader Big Cap Rocco.',goal:1,reward:1000},
+  {id:'frosty',name:'Snow Day',desc:'Beat Frosty the Giant on Frosty Peak (SN).',goal:1,reward:800},{id:'roccoally',name:'Big Cap Buddy',desc:'Beat Big Cap Rocco 3 times. He switches sides and joins you.',goal:1,reward:2000},{id:'jailbreak',name:'Jail Break',desc:'Get busted, then dig through the cracked wall of Hoodville Jail and get out.',goal:1,reward:1000},{id:'sewer',name:'Sewer Rat',desc:'Travel through the sewer tunnels 5 times (MH on the map).',goal:5,reward:600},{id:'twister',name:'Twister Ride',desc:'Get picked up by a tornado.',goal:1,reward:800},{id:'flood',name:'Splash Day',desc:'Stay in the city during a flood.',goal:1,reward:500},{id:'phonejobs',name:'Tony\'s Favorite',desc:'Finish 5 jobs for Tony the Fixer on your Phone (O).',goal:5,reward:1500},{id:'rcc',name:'Welcome to Red Cap City',desc:'Escape Hoodville in a plane and land in Red Cap City (Hood Guys 2).',goal:1,reward:500},{id:'rebels',name:'Hood Rebels',desc:'Free all 6 Hood Rebels from their cages in Red Cap City.',goal:6,reward:1500},{id:'tags',name:'Poster Bomber',desc:'Spray Hood Guys tags on all 8 Snapback posters in Red Cap City.',goal:8,reward:1000},{id:'snapback',name:'Cap Tower Down',desc:'Beat General Snapback on the roof of Cap Tower.',goal:1,reward:3000},{id:'coasterescape',name:'Lucky Roller Coaster Escape',desc:'Get on the roller coaster while the cops are chasing you and ride it to the end. They give up!',goal:1,reward:1500},{id:'redboss',name:'Cap Off',desc:'Clear the Red Caps turf (GA), then beat their leader Big Cap Rocco.',goal:1,reward:1000},
   {id:'gang',name:'Turf War',desc:'Clear the Red Caps off their turf (GA). Hire buddies at your Hideout to help.',goal:1,reward:600},
   {id:'casino',name:'High Roller',desc:'Pull off the casino heist and stash the money at your Hideout.',goal:1,reward:1500},
   {id:'trainrob',name:'Great Train Robbery',desc:'Rob the gold money car on the train and stash the cash.',goal:1,reward:1000},
@@ -6974,8 +7152,8 @@ function playerTick(dt){const P=player.P;
 // ---------------- crimes / wanted ----------------
 function copsNear(r){const pl=G.car||player;for(const v of COPS)if(!v.broken&&dist2(v.x,v.z,pl.x,pl.z)<r*r&&!lineBlocked(v.x,v.z,pl.x,pl.z))return true;for(const p of PEDS)if(p.kind==='cop'&&p.state!=='down'&&p.state!=='fly'&&dist2(p.x,p.z,pl.x,pl.z)<r*r)return true;return false;}
 function witness(n,msg){if(COPM.on)return;if(G.wanted>0||copsNear(60))addWanted(n,msg,true);}
-function addWanted(n,msg,force){if(COPM.on)return;const old=G.wanted;G.wanted=clamp(G.wanted+n,0,5);G.escapeT=0;if(G.wanted>old){SFX.alarm();if(msg)feed(msg+' Wanted level up!','#ff8080');G.maxWant=Math.max(G.maxWant,G.wanted);if(G.wanted>=5)Jobs.add('five',1);}}
-function setWantedAtLeast(n,msg){if(COPM.on)return;if(G.wanted<n){G.wanted=n;G.escapeT=0;SFX.alarm();if(msg)feed(msg,'#ff8080');G.maxWant=Math.max(G.maxWant,n);if(n>=5)Jobs.add('five',1);}else addWanted(0);}
+function addWanted(n,msg,force){if(COPM.on||rccIn())return;const old=G.wanted;G.wanted=clamp(G.wanted+n,0,5);G.escapeT=0;if(G.wanted>old){SFX.alarm();if(msg)feed(msg+' Wanted level up!','#ff8080');G.maxWant=Math.max(G.maxWant,G.wanted);if(G.wanted>=5)Jobs.add('five',1);}}
+function setWantedAtLeast(n,msg){if(COPM.on||rccIn())return;if(G.wanted<n){G.wanted=n;G.escapeT=0;SFX.alarm();if(msg)feed(msg,'#ff8080');G.maxWant=Math.max(G.maxWant,n);if(n>=5)Jobs.add('five',1);}else addWanted(0);}
 function wantedTick(dt){G.bust=G.bustNear?G.bust+dt:Math.max(0,G.bust-dt*1.5);
   $('busted').classList.toggle('hide',G.bust<=0.05);$('busted').firstChild.style.width=clamp(G.bust/2.2*100,0,100)+'%';
   if(G.bust>2.2){busted();return;}
@@ -7064,7 +7242,7 @@ function drawMapBase(){const g=MAPC.getContext('2d');const X=v=>(v+1000)*MS;g.fi
   g.fillStyle='#7a5a36';for(const f of W.crops)g.fillRect(X(f.x0),X(f.z0),(f.x1-f.x0)*MS,(f.z1-f.z0)*MS);
   drawExtrasMap(g,X);g.fillStyle='#222';g.fillRect(X(-280),X(-438),560*MS,36*MS);g.fillStyle='#555';g.fillRect(X(-100),X(-390),200*MS,60*MS);}
 const ICONS=()=>{const l=[];for(const d of W.interact){const m={bank:['$','#3f3'],mart:['M','#fff'],bats:['B','#fb4'],hoodie:['C','#c8f'],clinic:['+','#f55'],hideout:['H','#7f7'],police:['P','#58f'],carlot:['V','#fd0'],paint:['S','#f55'],gas:['G','#f84']}[d.kind];if(m)l.push([d.x,d.z,m[0],m[1]]);}l.push([0,-400,'A','#9cf'],[430,0,'F','#fc6']);extraIcons(l);return l;};
-function drawMini(){const c=$('mini'),g=c.getContext('2d'),R=c.width/2;const pl=G.car||player;const sc=G.car&&G.car.type==='plane'?0.35:0.75;
+function drawMini(){const c=$('mini'),g=c.getContext('2d'),R=c.width/2;const pl=G.car||player;const sc=G.car&&G.car.type==='plane'?0.35:0.75;if(rccIn()){rccMini(c,g,R,pl,sc);return;}
   g.save();g.clearRect(0,0,c.width,c.height);g.beginPath();g.arc(R,R,R,0,7);g.clip();g.fillStyle='#2b4f6a';g.fillRect(0,0,c.width,c.height);
   g.translate(R,R);g.rotate(Cam.yaw+Math.PI);g.scale(sc/MS,sc/MS);g.translate(-(pl.x+1000)*MS,-(pl.z+1000)*MS);g.drawImage(MAPC,0,0);g.restore();
   const tp=(x,z)=>{const dx=(x-pl.x)*sc,dz=(z-pl.z)*sc;const a=Cam.yaw+Math.PI;const rx=dx*Math.cos(a)-dz*Math.sin(a),ry=dx*Math.sin(a)+dz*Math.cos(a);const d=Math.hypot(rx,ry);const m=R-10;return d>m?[R+rx/d*m,R+ry/d*m]:[R+rx,R+ry];};
@@ -7077,10 +7255,10 @@ function drawMini(){const c=$('mini'),g=c.getContext('2d'),R=c.width/2;const pl=
   for(const p of PEDS)if(p.kind==='cop'){const[a,b]=tp(p.x,p.z);g.fillStyle='#69f';g.fillRect(a-2,b-2,4,4);}
   // player arrow
   {const hh=G.car?G.car.h:player.h,aa=Cam.yaw+Math.PI,dx=Math.sin(hh),dz=Math.cos(hh);const rx=dx*Math.cos(aa)-dz*Math.sin(aa),ry=dx*Math.sin(aa)+dz*Math.cos(aa);g.save();g.translate(R,R);g.rotate(Math.atan2(rx,-ry));}g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.moveTo(0,-9);g.lineTo(6,7);g.lineTo(0,3);g.lineTo(-6,7);g.closePath();g.fill();g.stroke();g.restore();}
-function mapPanel(){panel('MAP OF HOOD CITY',c=>{const cv=document.createElement('canvas');cv.id='bigmap';cv.width=cv.height=800;c.appendChild(cv);const g=cv.getContext('2d');g.drawImage(MAPC,0,0,800,800);const k=800/1024*MS;const X=v=>(v+1000)*k;
+function mapPanel(){if(rccIn())return rccMapPanel();panel('MAP OF HOOD CITY',c=>{const cv=document.createElement('canvas');cv.id='bigmap';cv.width=cv.height=800;c.appendChild(cv);const g=cv.getContext('2d');g.drawImage(MAPC,0,0,800,800);const k=800/1024*MS;const X=v=>(v+1000)*k;
   g.font='bold 15px Arial';g.textAlign='center';g.textBaseline='middle';for(const[x,z,t,col]of ICONS()){g.fillStyle='#000c';g.beginPath();g.arc(X(x),X(z),t.length>1?12:10,0,7);g.fill();g.fillStyle=col;g.font=t.length>1?'bold 11px Arial':'bold 15px Arial';g.fillText(t,X(x),X(z)+1);}
   const pl=G.car||player;g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.arc(X(pl.x),X(pl.z),7,0,7);g.fill();g.stroke();
-  c.insertAdjacentHTML('beforeend','<div style="font-size:13px;line-height:1.8;margin-top:8px">$ Bank &nbsp; M Mini Mart &nbsp; B Bat and Gun Shop &nbsp; C Hoodie Shop &nbsp; + Clinic &nbsp; H Hideout &nbsp; P Police &nbsp; V Car Lot &nbsp; S Paint Shop &nbsp; G Gas &nbsp; A Airport &nbsp; F Farm &nbsp; PZ Pizza &nbsp; DG Pet Shop &nbsp; RC Race Track &nbsp; FP Fun Park &nbsp; BT Boats &nbsp; HM House &nbsp; SK Skate Park &nbsp; HE Helipad &nbsp; TR Train &nbsp; SU Beach &nbsp; AR Arcade &nbsp; MO Mod Shop &nbsp; MT Monster Arena &nbsp; SN Snow Mountain &nbsp; GA Gang Turf &nbsp; CA Casino &nbsp; CH City Hall &nbsp; JL Jail &nbsp; MH Manhole (sewer). White dot is you. Fly past the edge of the land in a plane to escape the city.</div>');});}
+  c.insertAdjacentHTML('beforeend','<div style="font-size:13px;line-height:1.8;margin-top:8px">$ Bank &nbsp; M Mini Mart &nbsp; B Bat and Gun Shop &nbsp; C Hoodie Shop &nbsp; + Clinic &nbsp; H Hideout &nbsp; P Police &nbsp; V Car Lot &nbsp; S Paint Shop &nbsp; G Gas &nbsp; A Airport &nbsp; F Farm &nbsp; PZ Pizza &nbsp; DG Pet Shop &nbsp; RC Race Track &nbsp; FP Fun Park &nbsp; BT Boats &nbsp; HM House &nbsp; SK Skate Park &nbsp; HE Helipad &nbsp; TR Train &nbsp; SU Beach &nbsp; AR Arcade &nbsp; MO Mod Shop &nbsp; MT Monster Arena &nbsp; SN Snow Mountain &nbsp; GA Gang Turf &nbsp; CA Casino &nbsp; CH City Hall &nbsp; JL Jail &nbsp; MH Manhole (sewer) &nbsp; FL Flights to Red Cap City. White dot is you. Fly past the edge of the land in a plane to escape the city.</div>');});}
 
 // ---------------- camera ----------------
 const camPos=new THREE.Vector3(0,10,10),camLook=new THREE.Vector3();
@@ -7124,7 +7302,7 @@ let redCheck=null;
 function playerDriveTick(dt){const v=G.car;if(!v)return;
   let thr=0,st=0;if(K.KeyW||K.ArrowUp)thr+=1;if(K.KeyS||K.ArrowDown)thr-=1;if(K.KeyA||K.ArrowLeft)st+=1;if(K.KeyD||K.ArrowRight)st-=1;if(Touch.act){thr+=-Touch.y*1.3;st+=-Touch.x*1.3;}thr=clamp(thr,-1,1);st=clamp(st,-1,1);
   if(v.type==='heli'){heliFly(v,thr,st,dt);return;}if(v.type==='plane'){let climb=0;if(K.Space||Touch.climb)climb+=1;if(K.KeyC||K.ControlLeft||Touch.dive)climb-=1;flyPlane(v,thr,st,climb,dt);
-    if(Math.hypot(v.x,v.z)>920&&v.y>10)planeEscape();return;}
+    if(Math.hypot(v.x,v.z)>920&&v.y>10&&!rccIn())planeEscape();return;}
   const hb=K.Space||Touch.jump;driveVehicle(v,thr,st,hb,dt);if(pressed('KeyH'))hornPlay(v.hornType);
   if(v.landed){if(v.landed>1){Stats.jumps++;Jobs.add('stunt',1);const b=Math.round(v.landed*40);cash(b,v.x,v.z);showMsg('STUNT JUMP! '+v.landed.toFixed(1)+'s',1.6);}v.landed=0;}
   // crops by car
@@ -7135,7 +7313,7 @@ function playerDriveTick(dt){const v=G.car;if(!v)return;
 }
 function onCarRam(o,imp){if(o.ai==='police')addWanted(1,'You rammed a cop car!',true);else if(o.ai==='traffic'&&imp>10)witness(1,'Crash!');}
 function planeEscape(){const v=G.car;const w=G.wanted;const bonus=200+w*300;if(w>=1)Jobs.add('flight',1);G.wanted=0;G.maxWant=0;G.bag&&(cash(G.bag),G.bag=0);lostChase();cash(bonus);
-  cutscene('YOU ESCAPED THE CITY!','You flew far away from Hood City and the cops could not follow. '+(w?'They gave up the chase. ':'')+'Escape bonus +$'+bonus+'. After a quiet day in the countryside you take a bus back to the airport.',()=>{const ap=W.airport;v.x=60;v.z=ap.z+20;v.y=0;v.h=Math.PI/2;v.spd=0;v.throttle=0;v.pitch=0;v.roll=0;v.broken=false;v.o.rotation.set(0,v.h,0);v.o.position.set(v.x,0,v.z);G.car=null;player.state='foot';player.P.root.visible=true;player.x=ap.x;player.z=ap.z+30;player.y=0;},'Fly back home');}
+  rccEscape('You flew far away from Hood City and the cops could not follow. '+(w?'They gave up the chase. ':'')+'Escape bonus +$'+bonus+'. ',()=>{const ap=W.airport;v.x=60;v.z=ap.z+20;v.y=0;v.h=Math.PI/2;v.spd=0;v.throttle=0;v.pitch=0;v.roll=0;v.broken=false;v.o.rotation.set(0,v.h,0);v.o.position.set(v.x,0,v.z);G.car=null;player.state='foot';player.P.root.visible=true;player.x=ap.x;player.z=ap.z+30;player.y=0;});}
 function crashingPlaneTick(dt){for(const v of V){if(v.ai!=='crashing')continue;v.crashT+=dt;v.pitch=Math.max(-0.7,v.pitch-dt*0.3);flyPlane(v,-1,0.3,-1,dt);if(v.y<=0.1||v.broken){v.ai=null;}}}
 function cowsTick(dt){for(const c of W.cows){const o=c.o;if(c.stun>0){c.stun-=dt;c.vy-=22*dt;c.y=Math.max(0,c.y+c.vy*dt);o.position.x+=c.vx*dt;o.position.z+=c.vz*dt;if(c.y<=0){c.vx*=0.9;c.vz*=0.9;o.rotation.z=lerp(o.rotation.z,Math.PI/2,dt*6);}else o.rotation.z+=dt*6;o.userData.dizzy.visible=c.stun<4.5;dizzyTick(o.userData.dizzy,G.t);if(c.stun<=0){o.rotation.z=0;o.userData.dizzy.visible=false;}}
   else{c.t-=dt;if(c.t<0){c.t=rnd(2,6);c.h=rnd(0,6.28);c.walk=Math.random()<0.5;if(Math.random()<0.1&&dist2(o.position.x,o.position.z,player.x,player.z)<40*40)SFX.moo();}o.rotation.y+=angDiff(o.rotation.y,c.h)*dt*2;if(c.walk){o.position.x+=Math.sin(o.rotation.y)*dt*0.8;o.position.z+=Math.cos(o.rotation.y)*dt*0.8;}
