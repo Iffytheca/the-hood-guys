@@ -7338,11 +7338,17 @@ const DAILY=[
   {t:'A NEW WEAPON',give:{weapon:'any'}},
   {t:'2 Hood Crates + Smoke Bomb',give:{crates:2,items:[['smoke',1]]}},
   {t:'BIG DAY 7: $3000 + a rare weapon + 3 Crates',give:{cash:3000,weapon:'rare',crates:3}}];
-const RW={hooked:false,tipT:3};
-function rwDay(d){d=d||new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+const RW={hooked:false,tipT:3,off:0,ok:false,tries:0,syncT:0};
+// real time from the website's server, so changing the computer clock does not skip days
+function rwSync(){if(location.protocol==='file:'){RW.ok=true;RW.local=true;return;}RW.tries++;
+  fetch('manifest.webmanifest?t='+Date.now(),{method:'HEAD',cache:'no-store'}).then(r=>{const d=Date.parse(r.headers.get('date')||'');if(!isNaN(d)){RW.off=d-Date.now();RW.ok=true;rwBtn();}}).catch(()=>{});}
+function rwNow(){return Date.now()+RW.off;}
+function rwLeft(){const n=new Date(rwNow()),m=new Date(n);m.setHours(24,0,0,0);return m-n;}
+function rwFmt(ms){const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h+'h '+(m<10?'0':'')+m+'m '+(x<10?'0':'')+x+'s';}
+function rwDay(d){d=d||new Date(rwNow());return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
 function rwInit(){sv();if(!SAVE.daily)SAVE.daily={last:'',streak:0};if(SAVE.crates==null)SAVE.crates=0;rwQuests();}
-function rwCanClaim(){rwInit();return SAVE.daily.last!==rwDay();}
-function rwNextStreak(){const y=new Date();y.setDate(y.getDate()-1);return SAVE.daily.last===rwDay(y)?(SAVE.daily.streak%7)+1:1;}
+function rwCanClaim(){rwInit();if(!RW.ok)return false;if(SAVE.daily.ts&&rwNow()<SAVE.daily.ts)return false;return SAVE.daily.last!==rwDay();}
+function rwNextStreak(){const y=new Date(rwNow());y.setDate(y.getDate()-1);return SAVE.daily.last===rwDay(y)?(SAVE.daily.streak%7)+1:1;}
 function rwQuests(){const day=rwDay();if(SAVE.quests&&SAVE.quests.day===day)return SAVE.quests;
   let seed=0;for(const ch of day)seed=(seed*31+ch.charCodeAt(0))>>>0;const R=brRand(seed+7);const pool=QUEST_POOL.slice();const list=[];
   while(list.length<3){const k=Math.floor(R()*pool.length);const[id,goal,txt]=pool.splice(k,1)[0];list.push({id,goal,txt,n:0,done:false});}
@@ -7364,7 +7370,7 @@ function rwItems(list){const got=[];for(const[id,n]of list){const k=invAdd(id,n)
 function rwGive(g){const out=[];if(g.cash){cash(g.cash);out.push('$'+g.cash);}if(g.items)out.push(...rwItems(g.items));
   if(g.weapon){const w=rwWeapon(g.weapon);if(w)out.push('NEW WEAPON: '+w.name);else{cash(2000);out.push('$2000 (you own every weapon!)');}}
   if(g.crates){SAVE.crates+=g.crates;out.push(g.crates+' Hood Crate'+(g.crates>1?'s':''));}save();return out;}
-function rwClaim(){if(!rwCanClaim())return;const s=rwNextStreak();const D=DAILY[s-1];const out=rwGive(D.give);SAVE.daily={last:rwDay(),streak:s};save();
+function rwClaim(){if(!rwCanClaim())return;const s=rwNextStreak();const D=DAILY[s-1];const out=rwGive(D.give);SAVE.daily={last:rwDay(),streak:s,ts:rwNow()};save();
   play('win',0.6);showMsg('DAILY REWARD: DAY '+s,3);feed('Daily reward: '+out.join(', ')+'. Come back tomorrow for Day '+(s%7+1)+'!','#ffd040');rwBtn();}
 // what is inside a Hood Crate
 function crateRoll(){const r=Math.random();
@@ -7381,7 +7387,7 @@ function rewardsPanel(){rwInit();panel('REWARDS',c=>{
   const can=rwCanClaim(),nx=can?rwNextStreak():SAVE.daily.streak;let h='<div style="font-weight:900;margin:2px 0 6px">DAILY REWARD</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px">';
   DAILY.forEach((d,i)=>{const day=i+1,got=can?day<nx:day<=nx,today=can&&day===nx;h+='<div style="flex:1;min-width:66px;padding:5px;border-radius:8px;font-size:11px;line-height:1.25;text-align:center;background:'+(today?'#ffd040':got?'#2f5a2f':'#2a2f3a')+';color:'+(today?'#222':'#eee')+';border:2px solid '+(day===7?'#ff60c0':'transparent')+'"><b>DAY '+day+'</b><br>'+d.t+(got?'<br>DONE':'')+'</div>';});
   c.insertAdjacentHTML('beforeend',h+'</div>');
-  row(c,can?'Your Day '+nx+' reward is ready!':'Come back tomorrow',can?DAILY[nx-1].t:'Next: Day '+(nx%7+1)+' - '+DAILY[nx%7].t+'. Miss a day and the streak starts again.',can?'Claim':'Claimed','g',()=>{rwClaim();rewardsPanel();},!can);
+  row(c,can?'Your Day '+nx+' reward is ready!':!RW.ok?'Checking the time online...':'<span id="rwCd">Next reward in '+rwFmt(rwLeft())+'</span>',can?DAILY[nx-1].t:!RW.ok?'Daily rewards need the internet to check the real time. Changing your computer clock does not work.':'Next: Day '+(nx%7+1)+' - '+DAILY[nx%7].t+'. Miss a day and the streak starts again.',can?'Claim':'Claimed','g',()=>{rwClaim();rewardsPanel();},!can);
   // quests
   const Q=rwQuests();c.insertAdjacentHTML('beforeend','<div style="font-weight:900;margin:12px 0 4px">TODAY\'S QUESTS <small style="opacity:.7;font-weight:400">(new quests every day, each gives a Hood Crate)</small></div>');
   for(const q of Q.list){const p=Math.round(q.n/q.goal*100);const r=row(c,q.txt,q.done?'DONE - crate given':q.n+' / '+q.goal,null);r.insertAdjacentHTML('beforeend','<div style="width:110px;height:12px;border-radius:6px;background:#333;overflow:hidden;align-self:center"><div style="height:100%;width:'+p+'%;background:'+(q.done?'#5dff7d':'#ffd040')+'"></div></div>');}
@@ -7395,8 +7401,12 @@ function crateOpen(){rwInit();if(SAVE.crates<=0)return;SAVE.crates--;save();cons
       if(t>=22){clearInterval(iv);bx.style.transform='scale(1.25)';bx.style.opacity='0.25';play(res.k==='jackpot'||res.k==='weapon'?'win':'coins',0.7);
         $('crRes').innerHTML='<div style="font:900 34px Impact,Arial Black;color:'+res.col+';text-shadow:0 3px 0 #000">'+res.t+'</div><div style="font-size:18px;margin-top:6px">'+res.sub+'</div>';
         if(SAVE.crates>0)row(c,'Crates left: '+SAVE.crates,'',"Open another",'g',()=>crateOpen());row(c,'','','Back to Rewards','b',()=>rewardsPanel());}},70);});}
-function rwBtn(){const b=$('bRew');if(!b)return;const n=(rwCanClaim()?1:0)+(SAVE.crates||0);b.textContent='Rewards'+(n?' ('+n+'!)':'')+' (L)';b.style.background=n?'#c89a10':'';}
-function rwTick(dt){rwHook();if(RW.tipT>0){RW.tipT-=dt;if(RW.tipT<=0){rwBtn();if(rwCanClaim()){showMsg('DAILY REWARD READY!',3);feed('Your daily reward is ready! Press L (or the Rewards button) to claim it. New daily quests too.','#ffd040');play('notify',0.5);}}}}
+function rwBtn(){const b=$('bRew');if(!b)return;const n=(rwCanClaim()?1:0)+(SAVE.crates||0);b.textContent='Rewards'+(n?' ('+n+'!)':'')+' (L)';b.title=rwCanClaim()?'Daily reward ready!':'Next daily reward in '+rwFmt(rwLeft());b.style.background=n?'#c89a10':'';}
+function rwTick(dt){rwHook();if(!RW.ok){RW.syncT-=dt;if(RW.syncT<=0&&RW.tries<20){RW.syncT=RW.tries?15:0;rwSync();}}
+  RW.bT=(RW.bT||0)-dt;if(RW.bT<=0){RW.bT=1;rwBtn();}if(RW.tipT>0&&RW.ok){RW.tipT-=dt;if(RW.tipT<=0){rwBtn();if(rwCanClaim()){showMsg('DAILY REWARD READY!',3);feed('Your daily reward is ready! Press L (or the Rewards button) to claim it. New daily quests too.','#ffd040');play('notify',0.5);}}}}
+
+// live countdown in the Rewards panel (works while the game is paused)
+setInterval(()=>{const cd=$('rwCd');if(!cd)return;if(rwCanClaim())rewardsPanel();else cd.textContent='Next reward in '+rwFmt(rwLeft());},500);
 
 // ===== Special hoodie details (2026-12-05): each secret hoodie gets its own look. Called after makePerson for the player. =====
 const HDECO_TEX={};
