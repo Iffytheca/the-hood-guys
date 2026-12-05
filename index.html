@@ -5185,7 +5185,8 @@ function policeTick(dt){const pl=G.car||player;
       tx=v.nav[0];tz=v.nav[1];if(Math.abs(pl.x)>HALF+10||Math.abs(pl.z)>HALF+10){if(Math.abs(v.x)>HALF-10||Math.abs(v.z)>HALF-10||d<120){tx=pl.x;tz=pl.z;}}}
     else{v.nav=null;if(G.car){tx=pl.x+Math.sin(G.car.h)*G.car.spd*0.4;tz=pl.z+Math.cos(G.car.h)*G.car.spd*0.4;}}
     const th=Math.atan2(tx-v.x,tz-v.z);let st=clamp(angDiff(v.h,th)*2.2,-1,1);let thr=1;
-    if(!G.car&&d<10){thr=d<6?-1:0.2;}
+    if(!G.car&&d<30){// on foot: cops pull up next to you and get out, they don't try to run you over
+      if(d<16||Math.abs(v.spd)>9)thr=Math.abs(v.spd)>1?-Math.sign(v.spd):0;else thr=0.35;if(d<9){const side=angDiff(v.h,th)>0?-1:1;st=clamp(st+side*0.8,-1,1);}}
     if(Math.abs(angDiff(v.h,th))>2.2&&d<25)thr=-0.6,st=-st;
     // unstick
     if(Math.abs(v.spd)<1.5&&thr>0)v.stuck+=dt;else v.stuck=Math.max(0,v.stuck-dt);
@@ -6806,7 +6807,7 @@ function playerTick(dt){const P=player.P;
     // farm crops by running through
     if(player.y<1.5){let n=0;cropAt(player.x,player.z,sprint?1.1:0.8,(f,k,cx,cz)=>{breakCrop(f,k,cx,cz);n++;});if(n)cropsSmashed(n,player.x,player.z);}
     // hit by vehicles
-    for(const v of V){if(Math.abs(v.spd)<7||v.y>player.y+2)continue;if(Math.abs(v.x-player.x)>4||Math.abs(v.z-player.z)>4)continue;if(dist2(v.x,v.z,player.x,player.z)<(v.r+0.4)*(v.r+0.4)){const f=vFwd(v);player.hp-=Math.abs(v.spd)*0.7;knockPlayer(1.6,undefined,undefined,f.x*v.spd*0.6,6+Math.abs(v.spd)*0.1,f.z*v.spd*0.6);popText('OOF!',player.x,2.6,player.z,'#fff');v.spd*=0.5;break;}}}
+    for(const v of V){if(Math.abs(v.spd)<7||v.y>player.y+2)continue;if(Math.abs(v.x-player.x)>4||Math.abs(v.z-player.z)>4)continue;if(dist2(v.x,v.z,player.x,player.z)<(v.r+0.4)*(v.r+0.4)){const f=vFwd(v);player.hp-=Math.abs(v.spd)*(v.ai==='police'?0.2:0.7);knockPlayer(1.6,undefined,undefined,f.x*v.spd*0.6,6+Math.abs(v.spd)*0.1,f.z*v.spd*0.6);popText('OOF!',player.x,2.6,player.z,'#fff');v.spd*=0.5;break;}}}
   P.root.position.set(player.x,player.y,player.z);P.root.rotation.y=player.h;
 }
 // ---------------- crimes / wanted ----------------
