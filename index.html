@@ -4621,7 +4621,7 @@ function solidHeightAt(x,z){if(MECH.in&&Math.abs(x-MECH.x)<50&&Math.abs(z-MECH.z
 function lineBlocked(ax,az,bx,bz){const n=Math.ceil(Math.sqrt(dist2(ax,az,bx,bz))/6);for(let i=1;i<n;i++){const t=i/n,x=lerp(ax,bx,t),z=lerp(az,bz,t);for(const s of solidsNear(x,z)){if(s.h>3&&x>=s.x0&&x<=s.x1&&z>=s.z0&&z<=s.z1)return true;}}return false;}
 // ramps
 function heightAt(x,z){if(MECH.in&&Math.abs(x-MECH.x)<50&&Math.abs(z-MECH.z)<50)return MECH.fy;let h=0;for(const r of W.ramps){const dx=x-r.x,dz=z-r.z;if(Math.abs(dx)>r.len+2&&Math.abs(dz)>r.len+2)continue;const f=dx*Math.sin(r.h)+dz*Math.cos(r.h),s=dx*Math.cos(r.h)-dz*Math.sin(r.h);
-  if(Math.abs(s)<r.w/2&&f>-r.len/2&&f<r.len/2){const t=(f+r.len/2)/r.len;h=Math.max(h,t*r.ht);}}return h;}
+  if(Math.abs(s)<r.w/2&&f>-r.len/2&&f<r.len/2){const t=(f+r.len/2)/r.len;h=Math.max(h,t*r.ht);}}if(typeof SNOW!=='undefined'&&Math.abs(x-SNOW.x)<SNOW.M&&Math.abs(z-SNOW.z)<SNOW.M)h=Math.max(h,snowH(x,z));return h;}
 function onRoad(x,z){if(Math.abs(x)>HALF+8||Math.abs(z)>HALF+8)return false;const mx=((x+HALF)%CELL+CELL)%CELL,mz=((z+HALF)%CELL+CELL)%CELL;return mx<8||mx>CELL-8||mz<8||mz>CELL-8;}
 
 // ---- merged box builder ----
@@ -5232,12 +5232,37 @@ function loadRealDino(){if(typeof TREX_B64==='undefined'||!THREE.GLTFLoader)retu
 function makeRealDino(g,scale){const R=new THREE.Group();const body=new THREE.Group();R.add(body);const m=g.scene;m.scale.setScalar(scale);m.position.x=-0.85*scale;body.add(m);
   const mixer=new THREE.AnimationMixer(m);const act=mixer.clipAction(g.animations[0]);act.play();
   const d=()=>new THREE.Group();const P={root:R,body,real:true,mixer,act,jawBone:g.jaw,hip:d(),neck:d(),head:d(),jaw:d(),armL:d(),armR:d(),tail:[d(),d(),d(),d(),d()],legL:{th:d(),sh:d(),ft:d()},legR:{th:d(),sh:d(),ft:d()}};
+  P.sc=scale;P.ct=0;P.B={};m.traverse(o=>{if(o.isBone)P.B[o.name]=o;});P.toes=Object.keys(P.B).filter(n=>/Foot(Ring|Middle|Index)2|Ball/.test(n)).map(n=>P.B[n]);P.rest=new Map();
+  for(const n of['bn_Spine1','bn_Spine2','bn_Neck','bn_Neck1','bn_Head','bn_Jaw','bn_Tail01','bn_Tail02','bn_Tail03','bn_Tail04','bn_Tail05','bn_Tail06','bn_LeftArm','bn_RightArm'])if(P.B[n])P.rest.set(P.B[n],P.B[n].rotation.clone());
+  P.pose={neck:0,spine:0,jaw:0,yaw:0,tail:0,tailUp:0,arms:0};
   const dz=makeDizzy();dz.scale.setScalar(4*scale/1.8);dz.position.set(0,9.5*scale/1.8,6*scale/1.8);R.add(dz);P.dizzy=dz;scene.add(R);return P;}
-function realAnim(P,dt,state,speed,t){if(!P||!P.real)return;
-  if(state==='roar'||state==='intro'){P.mixer.setTime(4.2+(t%1.1));}
-  else if(state==='dizzy'||state==='down'){P.mixer.update(dt*0.15);}
-  else if(speed<0.5){P.mixer.update(dt*0.08);}
-  else{P.act.timeScale=clamp(speed/9,0.35,2.2);P.mixer.update(dt);}}
+// realistic Rex: the glb has one walk clip, so other moves are posed by hand on top of it; feet are kept on the ground every frame
+const REX_STANCE=0.75;
+function realAnim(P,dt,state,speed,t){if(!P||!P.real)return;const dur=P.act.getClip().duration;
+  for(const[b,r]of P.rest)b.rotation.copy(r);
+  const moving=speed>0.5&&state!=='roar'&&state!=='intro'&&state!=='dizzy'&&state!=='down'&&state!=='stomp'&&state!=='whip';
+  if(moving){P.ct+=dt*clamp(speed/(5*P.sc/1.8),0.3,4.2);}
+  else{const tgt=REX_STANCE+(P.ct>REX_STANCE+dur/2?dur:0);const c=((P.ct%dur)+dur)%dur;const goal=c<REX_STANCE?REX_STANCE:(c<REX_STANCE+dur/2?REX_STANCE+dur/2:dur+REX_STANCE);P.ct=c+Math.min(goal-c,dt*1.2);}
+  P.mixer.setTime(((P.ct%dur)+dur)%dur);
+  // target pose for this move
+  let T={neck:0,spine:0,jaw:0.05,yaw:0,tail:Math.sin(G.t*1.6)*0.18,tailUp:0,arms:0};const k=G.t;
+  if(state==='idle'||(!moving&&state==='chase')){T.spine=Math.sin(k*1.8)*0.03;T.neck=Math.sin(k*0.7)*0.08;T.yaw=Math.sin(k*0.45)*0.35;T.jaw=0.05+Math.max(0,Math.sin(k*0.9))*0.12;T.tail=Math.sin(k*1.1)*0.3;}
+  else if(state==='chase'){T.jaw=0.18+Math.sin(k*3)*0.08;T.tail=Math.sin(P.ct*2.3)*0.25;T.neck=0.06;}
+  else if(state==='roar'||state==='intro'){const s=Math.min(1,t*3);T.neck=-0.75*s;T.spine=-0.22*s;T.jaw=0.95*s;T.yaw=Math.sin(k*30)*0.04*s;T.tailUp=-0.25*s;T.tail=Math.sin(k*9)*0.1;T.arms=0.5*s;}
+  else if(state==='charge'){T.neck=0.38;T.spine=0.16;T.jaw=0.6;T.tail=Math.sin(P.ct*2.3)*0.12;T.tailUp=-0.15;}
+  else if(state==='stomp'){const up=t<0.7?t/0.7:Math.max(0,1-(t-0.7)*4);T.spine=-0.5*up+(t>0.7&&t<1.1?0.18:0);T.neck=-0.35*up;T.jaw=0.5;T.tailUp=0.35*up;T.arms=0.6*up;}
+  else if(state==='whip'){T.neck=0.25;T.jaw=0.4;T.tail=Math.sin(t*14)*0.9;T.tailUp=-0.2;}
+  else if(state==='dizzy'){T.yaw=Math.sin(k*4)*0.45;T.neck=0.25+Math.sin(k*2.6)*0.15;T.jaw=0.55;T.tail=Math.sin(k*1.3)*0.15;T.tailUp=0.35;}
+  else if(state==='down'){T.jaw=0.7;T.neck=0.3;T.tailUp=0.3;}
+  const q=P.pose,f=clamp(dt*(state==='roar'?10:6),0,1);for(const n in T)q[n]=lerp(q[n],T[n],f);
+  const B=P.B,add=(n,ax,v)=>{if(B[n])B[n].rotation[ax]+=v;};
+  add('bn_Spine1','z',q.spine*0.6);add('bn_Spine2','z',q.spine*0.4);add('bn_Neck','z',q.neck*0.5);add('bn_Neck1','z',q.neck*0.5);add('bn_Neck','y',q.yaw*0.5);add('bn_Neck1','y',q.yaw*0.5);
+  add('bn_Jaw','z',-q.jaw*0.55);
+  for(let i=1;i<=6;i++){add('bn_Tail0'+i,'y',q.tail*0.22);add('bn_Tail0'+i,'z',q.tailUp*0.12);}
+  add('bn_LeftArm','z',-q.arms);add('bn_RightArm','z',-q.arms);
+  // keep the lowest toe on the ground
+  if(state!=='down'&&P.toes.length){P.body.position.y=0;P.root.updateMatrixWorld(true);let mn=1e9;const v=realAnim.v||(realAnim.v=new THREE.Vector3());for(const b of P.toes){b.getWorldPosition(v);if(v.y<mn)mn=v.y;}
+    const off=P.root.position.y-mn+0.06*P.sc;P.gy=lerp(P.gy===undefined?off:P.gy,off,clamp(dt*20,0,1));P.body.position.y=P.gy;}}
 function makeDino(){if(REAL.boss){const g=REAL.boss;REAL.boss=null;DINO.realP=makeRealDino(g,1.8);return DINO.realP;}if(DINO.realP)return DINO.realP;
   const R=new THREE.Group();const g=new THREE.Group();R.add(g);
   const skin=new THREE.MeshLambertMaterial({color:0x4f9a3a}),belly=mat(0xc8d880),dark=mat(0x2f6a24),white=mat(0xffffff),blk=mat(0x111111),mouth=mat(0x9a2a3a);
@@ -5281,13 +5306,14 @@ function dinoTick(dt){const D=DINO;
   const P=D.P;D.t+=dt;const tgt=G.car||player;const dx=tgt.x-D.x,dz=tgt.z-D.z,dist=Math.hypot(dx,dz);let spd=0,animSpd=0;
   if(D.state==='intro'){D.y=Math.min(0,-12+D.t*6);shake(0.03);P.jaw.rotation.x=0.6;P.head.rotation.x=-0.4;if(D.t>2.6){D.state='chase';D.t=0;dinoRoar(1.2);}}
   else if(D.state==='chase'){spd=dist>40?11:7.5;animSpd=spd;D.h+=clamp(angDiff(D.h,Math.atan2(dx,dz)),-1.6*dt,1.6*dt);D.chargeT-=dt;P.jaw.rotation.x=0.15+Math.sin(G.t*3)*0.1;P.head.rotation.x=0;
-    if(dist<9){D.state='stomp';D.t=0;}else if(D.chargeT<=0&&dist<70){D.state='roar';D.t=0;dinoRoar(1.1);}}
+    const behind=Math.abs(angDiff(D.h,Math.atan2(dx,dz)))>1.9;if(dist<13&&behind&&!(D.whipCool>G.t)){D.state='whip';D.t=0;D.whipH=D.h;D.whipCool=G.t+5;popText('TAIL WHIP!',D.x,12,D.z,'#ff4040',1.3);play('whoosh1',0.8,0.5);}else if(dist<9){D.state='stomp';D.t=0;}else if(D.chargeT<=0&&dist<70){D.state='roar';D.t=0;dinoRoar(1.1);}}
   else if(D.state==='roar'){P.jaw.rotation.x=0.7;P.head.rotation.x=-0.5;D.h+=clamp(angDiff(D.h,Math.atan2(dx,dz)),-2*dt,2*dt);shake(0.02);if(D.t>1.1){D.state='charge';D.t=0;popText('CHARGE!',D.x,12,D.z,'#ff4040',1.5);}}
-  else if(D.state==='charge'){spd=26;animSpd=20;P.jaw.rotation.x=0.5;P.head.rotation.x=0.3;if(D.t>2.2||D.wall){D.state=D.wall?'dizzy':'chase';if(D.wall){D.stun=4;popText('BONK! DIZZY!',D.x,12,D.z,'#ffd21f',1.5);SFX.bonk();shake(0.5);}D.wall=false;D.t=0;D.chargeT=rnd(6,9);}}
+  else if(D.state==='charge'){spd=22;animSpd=22;P.jaw.rotation.x=0.5;P.head.rotation.x=0.3;if(D.t>2.2||D.wall){D.state=D.wall?'dizzy':'chase';if(D.wall){D.stun=4;popText('BONK! DIZZY!',D.x,12,D.z,'#ffd21f',1.5);SFX.bonk();shake(0.5);}D.wall=false;D.t=0;D.chargeT=rnd(6,9);}}
   else if(D.state==='stomp'){P.hip.rotation.x=D.t<0.7?-D.t*0.35:0;P.legR.th.rotation.x=D.t<0.7?-D.t*1.4:lerp(-1,0,clamp((D.t-0.7)*6,0,1));
     if(D.t>0.75&&!D.stomped){D.stomped=true;shake(0.7);SFX.crash();noise(0.5,0.5,120);debris(D.x+Math.sin(D.h)*4,0.5,D.z+Math.cos(D.h)*4,0x6a5a3a,12,8);const ring=new THREE.Mesh(new THREE.RingGeometry(1,2,32),new THREE.MeshBasicMaterial({color:0xfff0c0,transparent:true,opacity:0.7,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(D.x,0.2,D.z);scene.add(ring);D.ring={o:ring,t:0};
       if(dist<13)knockFromDino(D.x,D.z,12,9);for(const p of PEDS)if(dist2(p.x,p.z,D.x,D.z)<13*13)knockPed(p,(p.x-D.x)*1.2,8,(p.z-D.z)*1.2);}
     if(D.t>1.5){D.state='chase';D.t=0;D.stomped=false;P.hip.rotation.x=0;}}
+  else if(D.state==='whip'){const k=clamp(D.t/0.9,0,1);D.h=D.whipH+k*Math.PI*2;if(D.t>0.35&&!D.whipped&&dist<14){D.whipped=true;knockFromDino(D.x,D.z,14,8);popText('WHACK!',tgt.x,3,tgt.z,'#ff8040',1.2);SFX.bonk();}if(D.t>0.9){D.state='chase';D.t=0;D.whipped=false;D.h=D.whipH+Math.PI*2;}}
   else if(D.state==='dizzy'){D.stun-=dt;P.dizzy.visible=true;dizzyTick(P.dizzy,G.t);P.head.rotation.z=Math.sin(G.t*5)*0.3;P.jaw.rotation.x=0.4;if(D.stun<=0){P.dizzy.visible=false;P.head.rotation.z=0;D.state='chase';D.t=0;}}
   else if(D.state==='down'){P.dizzy.visible=true;dizzyTick(P.dizzy,G.t);const k=clamp(D.t/1.2,0,1);P.body.rotation.z=k*Math.PI/2;P.body.position.y=k*2.2;P.jaw.rotation.x=0.6;
     if(D.t>4.5){// poof into a cute baby dino friend
@@ -5296,7 +5322,7 @@ function dinoTick(dt){const D=DINO;
       makeBabyDino(D.x,D.z);cutscene('YOU BEAT REX!','The Mega Dino saw too many stars and shrank into a tiny baby dino. It wants to be your friend and will follow you around. Reward: $'+r+'. The egg comes back later if you want a rematch.',null,'Awesome');save();return;}}
   // move
   if(spd>0){const ox=D.x,oz=D.z;D.x+=Math.sin(D.h)*spd*dt;D.z+=Math.cos(D.h)*spd*dt;const c=collide(D,3,D.y);if(c.hit){if(D.state==='charge'){D.wall=true;}else{D.stuck=(D.stuck||0)+dt;if(D.stuck>1.2&&D.y<=0){D.vy=22;D.stuck=0;popText('JUMP!',D.x,12,D.z,'#fff');}}}else D.stuck=0;}
-  if(D.y>0||D.vy>0){D.vy-=30*dt;D.y+=D.vy*dt;if(D.y<=0){D.y=0;D.vy=0;shake(0.4);SFX.crash();if(dist<12)knockFromDino(D.x,D.z,10,7);}}
+  if(D.state!=='intro'){const gy=heightAt(D.x,D.z);if(D.y>gy+0.05||D.vy>0){D.vy-=30*dt;D.y+=D.vy*dt;if(D.y<=gy){D.y=gy;if(D.vy<-8){shake(0.4);SFX.crash();if(dist<12)knockFromDino(D.x,D.z,10,7);}D.vy=0;}}else D.y=gy;}
   // body contact
   if(D.state!=='down'&&D.state!=='intro'){const r=G.car?(G.car.r+3):3.6;if(dist<r&&tgt.y<D.y+8){if(G.car){const v=G.car;const imp=Math.abs(v.spd);if(imp>10&&!(D.ramCool>0)){hurtDino(imp*0.55,D.x,D.z,'RAM -');D.ramCool=0.8;if(D.state==='charge'){D.state='dizzy';D.stun=3;}}if(!(D.biteCool>0)){knockFromDino(D.x,D.z,8,4);D.biteCool=1;}else{const ddx=v.x-D.x,ddz=v.z-D.z,dd=Math.hypot(ddx,ddz)||1;v.x=D.x+ddx/dd*r;v.z=D.z+ddz/dd*r;}}
       else{if((D.state==='charge'||D.state==='chase')&&!(D.biteCool>0)){knockFromDino(D.x,D.z,D.state==='charge'?16:9,D.state==='charge'?10:6);D.biteCool=1.5;}const ddx=player.x-D.x,ddz=player.z-D.z,dd=Math.hypot(ddx,ddz)||1;player.x=D.x+ddx/dd*r;player.z=D.z+ddz/dd*r;}}
@@ -5316,7 +5342,7 @@ function makeBabyDino(x,z){if(BABY)return;let P;if(REAL.baby){P=makeRealDino(REA
 function babyTick(dt){if(!BABY)return;const B=BABY,P=B.P;const tgt=G.car||player;const dx=tgt.x-B.x,dz=tgt.z-B.z,d=Math.hypot(dx,dz);let spd=0;
   if(d>60){B.x=tgt.x-Math.sin(tgt.h||0)*4;B.z=tgt.z-Math.cos(tgt.h||0)*4;}else if(d>3.5){spd=Math.min(d*1.5,G.car?40:11);B.h+=angDiff(B.h,Math.atan2(dx,dz))*clamp(dt*6,0,1);B.x+=Math.sin(B.h)*spd*dt;B.z+=Math.cos(B.h)*spd*dt;}
   B.walk+=dt*spd*1.5;const a=Math.sin(B.walk)*clamp(spd/5,0,0.7);P.legL.th.rotation.x=a;P.legR.th.rotation.x=-a;P.tail.forEach((t,i)=>t.rotation.y=Math.sin(G.t*6-i*0.6)*0.25);P.jaw.rotation.x=Math.max(0,Math.sin(G.t*2))*0.3;realAnim(P,dt,spd>0.5?'chase':'idle',spd*1.8,G.t);
-  P.root.position.set(B.x,Math.abs(Math.sin(B.walk))*0.15,B.z);P.root.rotation.y=B.h;
+  P.root.position.set(B.x,heightAt(B.x,B.z)+(P.real?0:Math.abs(Math.sin(B.walk))*0.15),B.z);P.root.rotation.y=B.h;
   if(Math.random()<dt*0.05&&d<30){popText(pick(['rawr!','squeak!','RAWR (tiny)']),B.x,1.6,B.z,'#c8ff9a',0.6);tone(900,0.15,'triangle',0.08,1300);}}
 
 // ===== deer: live in the forests around the city, cross the country roads, cartoon crashes (no blood) =====
@@ -5956,7 +5982,7 @@ function rideTick(dt){if(RIDE.kind==='train'||RIDE.kind==='lift'){RIDE.t+=dt;rid
   if(RIDE.kind==='ferris'){const c=FUN.cabs[RIDE.cab];player.x=c.position.x;player.z=c.position.z;player.y=c.position.y-1.45;if(RIDE.t>45&&c.position.y<FUN.wy-FUN.wr+1){rideExit();showMsg('WHAT A VIEW!',2);}}
   else{const u=RIDE.u,p=FUN.curve.getPointAt(u),t=FUN.curve.getTangentAt(u);if(u<FUN.topU)RIDE.spd=lerp(RIDE.spd,6,dt*2);else RIDE.spd=Math.sqrt(Math.max(30,25+2*9.8*(FUN.topY-p.y)));
     RIDE.u+=RIDE.spd*dt/FUN.len;if(RIDE.u>=1){RIDE.u=0;rideExit();showMsg('WHEEEE! AGAIN?',2);cash(5);return;}
-    FUN.cart.position.copy(p);FUN.cart.lookAt(p.x+t.x,p.y+t.y,p.z+t.z);player.x=p.x;player.z=p.z;player.y=p.y+0.25;player.h=Math.atan2(t.x,t.z);Cam.yaw+=angDiff(Cam.yaw,player.h)*clamp(dt*3,0,1);Cam.lastMove=G.t;
+    FUN.cart.position.copy(p);FUN.cart.lookAt(p.x+t.x,p.y+t.y,p.z+t.z);player.x=p.x;player.z=p.z;player.y=p.y+0.05;player.h=Math.atan2(t.x,t.z);Cam.yaw+=angDiff(Cam.yaw,player.h)*clamp(dt*3,0,1);Cam.lastMove=G.t;
     if(t.y<-0.4&&Math.random()<dt*2)popText(pick(['WHEEE!','AAAH!','WOOO!']),p.x,p.y+3,p.z,'#fff',0.8);P.armL.rotation.x=P.armR.rotation.x=t.y<-0.3?-2.8:-0.4;}
   P.root.position.set(player.x,player.y,player.z);P.root.rotation.y=player.h;}
 
@@ -6091,7 +6117,9 @@ const BEACH={x:LAKE.x+LAKE.R+22,z:LAKE.z};
 const ARCADE={x:-80,z:300};
 const MODS={x:-420,z:-38};
 const ARENA={x:-420,z:330,R:40};
-const SNOW={x:560,z:-480,R:165,peak:38};
+const SNOW={x:560,z:-480,R:165,peak:38,M:140};
+// smooth snow mountain height (same numbers for the mesh and for walking/snowboarding)
+function snowH(x,z){const S=SNOW;const dx=x-S.x,dz=z-S.z,r=Math.sqrt(dx*dx+dz*dz);if(r>=S.M)return 0;const u=1-r/S.M;return S.peak*Math.pow(u,1.6)+2.6*Math.sin(x*0.09)*Math.sin(z*0.07)*u*(1-u)*4;}
 const TURF={x:bcx(5),z:bcx(1)};
 const CASINO={x:-440,z:82};
 const CITYHALL={x:46,z:-305};
@@ -6149,18 +6177,27 @@ function buildExtras2(){
     addPlace('arena',A.x+A.R+2,A.z,8,'Monster Arena');W.parked.push({type:'monster',x:A.x+A.R-8,z:A.z+8,h:-Math.PI/2});
     for(let k=0;k<6;k++)ARN.junkSpots.push([A.x+Math.cos(k*1.05)*26,A.z+Math.sin(k*1.05)*26,k*1.05]);}
   // snow mountain
-  {const S=SNOW;const sm=plainMat(0xf4f8ff);flatMesh(new THREE.CircleGeometry(S.R,48),sm,S.x,0.02,S.z);
-    addRamp(S.x-60,S.z,Math.PI/2,120,56,S.peak);recolorLastRamp(0xeef4fc);addRamp(S.x+60,S.z,-Math.PI/2,120,56,S.peak);recolorLastRamp(0xe4ecf8);
-    for(let k=0;k<7;k++){const a=k/7*Math.PI*2;const c=new THREE.Mesh(new THREE.ConeGeometry(rnd(22,32),rnd(26,40),7),plainMat(0xdde6f2));c.position.set(S.x+Math.cos(a)*120,15,S.z+Math.sin(a)*(k%2?115:95));if(Math.abs(Math.sin(a))<0.35)continue;scene.add(c);}
-    const pm=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7),mat(0x2a5a3a),40);for(let k=0;k<40;k++){let x,z;do{x=S.x+rnd(-140,140);z=S.z+rnd(-140,140);}while(Math.abs(z-S.z)<34||dist2(x,z,S.x,S.z)>140*140);_p.set(x,2.6,z);_s.set(1.6,5.2,1.6);_m.compose(_p,_q.identity(),_s);pm.setMatrixAt(k,_m);}scene.add(pm);
+  {const S=SNOW;const sm=plainMat(0xf4f8ff);flatMesh(new THREE.CircleGeometry(S.R+40,48),sm,S.x,0.02,S.z);
+    {const N=110,geo=new THREE.PlaneGeometry(S.M*2+4,S.M*2+4,N,N);geo.rotateX(-Math.PI/2);const pos=geo.attributes.position;
+      for(let i=0;i<pos.count;i++){const x=S.x+pos.getX(i),z=S.z+pos.getZ(i);const r=Math.hypot(x-S.x,z-S.z);pos.setY(i,r>=S.M?-0.2:snowH(x,z));}
+      geo.computeVertexNormals();const nr=geo.attributes.normal,col=new Float32Array(pos.count*3);
+      for(let i=0;i<pos.count;i++){const x=S.x+pos.getX(i),z=S.z+pos.getZ(i),ny=nr.getY(i),y=pos.getY(i);const rock=ny<0.86&&Math.sin(x*0.31)*Math.cos(z*0.27)>0.1;const sh=0.86+0.14*Math.sin(x*0.5+z*0.37);
+        let c=rock?[0.48,0.5,0.56]:[0.9*sh+0.08,0.94*sh+0.06,1];if(y>S.peak*0.8)c=[1,1,1];const lc=new THREE.Color(c[0],c[1],c[2]).convertSRGBToLinear();col[i*3]=lc.r;col[i*3+1]=lc.g;col[i*3+2]=lc.b;}
+      geo.setAttribute('color',new THREE.BufferAttribute(col,3));const mm=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true}));mm.position.set(S.x,0,S.z);mm.receiveShadow=true;scene.add(mm);
+      // ski run flags down the west side
+      for(let k=1;k<9;k++){const x=S.x-k*14,z=S.z+(k%2?-6:6);const p=new THREE.Mesh(CYL,mat(k%2?0xd83030:0x2f6fd0));p.scale.set(0.1,2.2,0.1);p.position.set(x,snowH(x,z)+1.1,z);scene.add(p);box(0.9,0.6,0.05,k%2?0xd83030:0x2f6fd0,x+0.45,snowH(x,z)+1.9,z);}
+      // a cosy cabin at the top
+      box(7,3.4,6,0x7a4a2a,S.x+6,S.peak+1.4,S.z-8);box(7.6,0.5,6.6,0xffffff,S.x+6,S.peak+3.3,S.z-8);addSolid(S.x+2.5,S.z-11,S.x+9.5,S.z-5,S.peak+3,'cabin');}
+    for(let k=0;k<7;k++){const a=k/7*Math.PI*2;const c=new THREE.Mesh(new THREE.ConeGeometry(rnd(22,32),rnd(26,40),7),plainMat(0xdde6f2));const cr=c.geometry.parameters.radius;c.position.set(S.x+Math.cos(a)*(S.M+cr+14),c.geometry.parameters.height/2-1,S.z+Math.sin(a)*(S.M+cr+14));if(Math.cos(a)<-0.6)continue;scene.add(c);addSolid(c.position.x-cr*0.6,c.position.z-cr*0.6,c.position.x+cr*0.6,c.position.z+cr*0.6,c.geometry.parameters.height*0.7,'peak');}
+    const pm=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7),mat(0x2a5a3a),40);for(let k=0;k<40;k++){let x,z;do{x=S.x+rnd(-140,140);z=S.z+rnd(-140,140);}while(Math.abs(z-S.z)<34||dist2(x,z,S.x,S.z)>140*140);_p.set(x,snowH(x,z)+2.4,z);_s.set(1.6,5.2,1.6);_m.compose(_p,_q.identity(),_s);pm.setMatrixAt(k,_m);}scene.add(pm);
     const L=SKI;for(let k=0;k<=4;k++){const t=k/4,x=lerp(L.x0,L.x1,t),y=lerp(0,S.peak,t);const p=new THREE.Mesh(CYL,mat(0x777777));p.scale.set(0.25,y+8,0.25);p.position.set(x,(y+8)/2,L.z);scene.add(p);box(0.3,0.3,3,0x555555,x,y+8,L.z);}
     const cab=new THREE.Mesh(CYL,mat(0x222222));cab.scale.set(0.05,Math.hypot(L.x1-L.x0,S.peak),0.05);cab.rotation.z=Math.PI/2-Math.atan2(S.peak,L.x1-L.x0);cab.position.set((L.x0+L.x1)/2,S.peak/2+8,L.z+1.2);scene.add(cab);
     for(let k=0;k<6;k++){const c=new THREE.Group();box(1.6,0.15,0.8,0xd83030,0,-2.6,0,c);box(1.6,0.8,0.12,0xd83030,0,-2.2,-0.4,c);box(0.08,2.6,0.08,0x444444,0,-1.3,0,c);scene.add(c);L.chairs.push(c);}
     box(6,2.5,5,0x8a5a3a,L.x0-5,1.25,L.z-4);addSolid(L.x0-8,L.z-6.5,L.x0-2,L.z-1.5,2.5,'lift');const sg=makeSign('SKI LIFT','#2a4a8a','#fff',6,1.4);sg.position.set(L.x0-5,4,L.z-1.4);scene.add(sg);addPlace('lift',L.x0,L.z,5,'Ski Lift');
     const sg2=makeSign('FROSTY PEAK','#ffffff','#2a4a8a',10,2);sg2.position.set(S.x-S.R+10,4,S.z+20);sg2.rotation.y=Math.PI/2;scene.add(sg2);
-    for(const[x,z]of[[S.x-90,S.z+50],[S.x-70,S.z-60],[S.x+80,S.z+60],[S.x+100,S.z-40],[S.x-30,S.z+70],[S.x+30,S.z-75]]){const sn={x,z,hp:3,on:true,o:makeSnowman(1),t:rnd(1,3),hx:x,hz:z,big:false};sn.o.position.set(x,0,z);SNOWMEN.push(sn);}
-    const boss={x:S.x+20,z:S.z+90,hp:60,on:true,o:makeSnowman(3.2),t:2,hx:S.x+20,hz:S.z+90,big:true,awake:false};boss.o.position.set(boss.x,0,boss.z);SNOWMEN.push(boss);SNOWB.boss=boss;
-    for(const sn of SNOWMEN)XT.push({get on(){return sn.on;},get x(){return sn.x;},get y(){return sn.big?4:1.5;},get z(){return sn.z;},get r(){return sn.big?2.6:0.9;},get hh(){return sn.big?5:1.6;},hit(n){snowHit(sn,n);}});}
+    for(const[x,z]of[[S.x-90,S.z+50],[S.x-70,S.z-60],[S.x+80,S.z+60],[S.x+100,S.z-40],[S.x-30,S.z+70],[S.x+30,S.z-75]]){const sn={x,z,hp:3,on:true,o:makeSnowman(1),t:rnd(1,3),hx:x,hz:z,big:false};sn.o.position.set(x,snowH(x,z),z);SNOWMEN.push(sn);}
+    const boss={x:S.x+20,z:S.z+90,hp:60,on:true,o:makeSnowman(3.2),t:2,hx:S.x+20,hz:S.z+90,big:true,awake:false};boss.o.position.set(boss.x,snowH(boss.x,boss.z),boss.z);SNOWMEN.push(boss);SNOWB.boss=boss;
+    for(const sn of SNOWMEN)XT.push({get on(){return sn.on;},get x(){return sn.x;},get y(){return snowH(sn.x,sn.z)+(sn.big?4:1.5);},get z(){return sn.z;},get r(){return sn.big?2.6:0.9;},get hh(){return sn.big?5:1.6;},hit(n){snowHit(sn,n);}});}
   // rival gang turf
   {const T=TURF;for(const[a,b]of[[-27,-27],[27,27]]){const f=new THREE.Mesh(CYL,mat(0x666666));f.scale.set(0.1,5,0.1);f.position.set(T.x+a,2.5,T.z+b);scene.add(f);const fl=box(1.6,1,0.05,0xd82020,T.x+a+0.8,4.4,T.z+b);}
     const sg=makeSign('RED CAPS TURF','#d82020','#fff',8,1.6);sg.position.set(T.x,1.6,T.z-27.6);sg.rotation.y=Math.PI;scene.add(sg);}
@@ -6284,8 +6321,8 @@ function snowTick(dt){const L=SKI;L.chairs.forEach((c,i)=>{const t=((G.t*0.04+i/
   for(const sn of SNOWMEN){if(!sn.on){sn.t-=dt;if(sn.t<=0&&dist2(pl.x,pl.z,sn.hx,sn.hz)>60*60){sn.on=true;sn.hp=sn.big?60:3;sn.o.visible=true;sn.o.scale.setScalar(sn.big?3.2:1);sn.x=sn.hx;sn.z=sn.hz;}continue;}
     if(!inSnow)continue;const d=Math.hypot(pl.x-sn.x,pl.z-sn.z);sn.o.rotation.y=Math.atan2(pl.x-sn.x,pl.z-sn.z);
     if(sn.big&&!sn.awake&&d<35){sn.awake=true;showMsg('FROSTY THE GIANT WAKES UP!',2.5);dinoBarSet('FROSTY THE GIANT',sn.hp/60);play('creature',0.5,1.6);}
-    if(sn.big&&sn.awake){if(d>90){sn.awake=false;dinoBarSet(null);}else if(d>8){sn.x+=Math.sin(sn.o.rotation.y)*2.5*dt;sn.z+=Math.cos(sn.o.rotation.y)*2.5*dt;}sn.o.position.set(sn.x,Math.abs(Math.sin(G.t*3))*0.4,sn.z);}
-    sn.t-=dt;if(d<(sn.big?50:30)&&sn.t<=0&&(!sn.big||sn.awake)&&!MECH.in){sn.t=sn.big?2.2:rnd(2,3.5);snowball(sn.x,sn.big?7:2.2,sn.z,pl.x,(pl.y||0)+1,pl.z,sn.big,false);}}
+    if(sn.big&&sn.awake){if(d>90){sn.awake=false;dinoBarSet(null);}else if(d>8){sn.x+=Math.sin(sn.o.rotation.y)*2.5*dt;sn.z+=Math.cos(sn.o.rotation.y)*2.5*dt;}sn.o.position.set(sn.x,snowH(sn.x,sn.z)+Math.abs(Math.sin(G.t*3))*0.4,sn.z);}
+    sn.t-=dt;if(d<(sn.big?50:30)&&sn.t<=0&&(!sn.big||sn.awake)&&!MECH.in){sn.t=sn.big?2.2:rnd(2,3.5);snowball(sn.x,snowH(sn.x,sn.z)+(sn.big?7:2.2),sn.z,pl.x,(pl.y||0)+1,pl.z,sn.big,false);}}
   for(let i=SNOWB.length-1;i>=0;i--){const b=SNOWB[i];b.life-=dt;b.vy-=10*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.o.position.set(b.x,b.y,b.z);let hit=b.y<=heightAt(b.x,b.z)||b.life<=0;
     if(!b.fp&&!hit){const pp=G.car||player;if(dist2(b.x,b.z,pp.x,pp.z)<(b.big?2.2:1.1)**2&&Math.abs(b.y-(pp.y+1))<2){hit=true;if(G.car){G.car.hp-=b.big?12:3;}else{player.hp-=b.big?12:4;if(b.big)knockPlayer(1.2,b.x,b.z);}popText('SPLAT!',pp.x,3,pp.z,'#fff',0.9);}}
     if(b.fp&&!hit){for(const sn of SNOWMEN)if(sn.on&&dist2(b.x,b.z,sn.x,sn.z)<(sn.big?3:1.2)**2){snowHit(sn,3);hit=true;break;}if(!hit)for(const p of PEDS)if(p.state!=='fly'&&p.state!=='down'&&dist2(b.x,b.z,p.x,p.z)<1){knockPed(p,b.vx*0.3,4,b.vz*0.3);popText('SPLAT!',p.x,2.6,p.z,'#fff',0.8);hit=true;break;}}
@@ -6868,7 +6905,11 @@ function mapPanel(){panel('MAP OF HOOD CITY',c=>{const cv=document.createElement
 
 // ---------------- camera ----------------
 const camPos=new THREE.Vector3(0,10,10),camLook=new THREE.Vector3();
-function cameraTick(dt){const v=G.car;const tgt=new THREE.Vector3();let dist=Cam.dist,h=1.6;
+function rideCam(dt){if(!RIDE.on)return false;
+  if(RIDE.kind==='ferris'){const des=new THREE.Vector3(lerp(player.x,FUN.wx,0.35),player.y+3,FUN.wz+22);camPos.lerp(des,clamp(dt*4,0,1));camera.position.copy(camPos);camLook.lerp(new THREE.Vector3(player.x,player.y+1.2,player.z),clamp(dt*8,0,1));camera.lookAt(camLook);return true;}
+  if(RIDE.kind==='coaster'){const t=FUN.curve.getTangentAt(RIDE.u);const p=new THREE.Vector3(player.x,player.y,player.z);const des=p.clone().addScaledVector(t,-7.5);des.y+=4.6;camPos.lerp(des,clamp(dt*7,0,1));camera.position.copy(camPos);const lk=p.clone().addScaledVector(t,8);lk.y+=1;camLook.lerp(lk,clamp(dt*7,0,1));camera.lookAt(camLook);return true;}
+  return false;}
+function cameraTick(dt){if(rideCam(dt))return;const v=G.car;const tgt=new THREE.Vector3();let dist=Cam.dist,h=1.6;
   if(v){tgt.set(v.x,v.y+1.6,v.z);dist=v.type==='plane'?20:v.type==='heli'?15:v.type==='monster'?11:8.5+Math.abs(v.spd)*0.05;h=2;}else tgt.set(player.x,player.y+1.6,player.z);
   let rx=0;if(!v){if(K.KeyQ)Cam.yaw+=dt*2,Cam.lastMove=G.t;if(K.KeyZ)Cam.yaw-=dt*2,Cam.lastMove=G.t;}
   if(G.t-Cam.lastMove>1.4){const moving=v?Math.abs(v.spd)>1:(K.KeyW||K.KeyS||K.ArrowUp||K.ArrowDown||(Touch.act&&Math.abs(Touch.y)>0.3));let th=v?v.h:player.h;if(v&&v.spd<-1)th+=Math.PI;if(moving||v)Cam.yaw+=angDiff(Cam.yaw,th)*clamp(dt*(v?3:1.2),0,1);}
