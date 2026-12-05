@@ -90,6 +90,7 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
     <button class="btn s d" id="bJobs">Badges (J)</button>
     <button class="btn s d" id="bBag">Bag (I)</button>
     <button class="btn s d" id="bPhone">Phone (O)</button>
+    <button class="btn s d" id="bRew">Rewards (L)</button>
     <button class="btn s d" id="bPause">Pause (P)</button>
   </div>
   <div id="feed"></div>
@@ -6848,7 +6849,7 @@ function phTick(dt){const m=PH.m;if(!m)return;m.t-=dt;const pl=G.car||player;
   if(m.t<=0)phEnd(false,'Too slow! Tony: "Next time, kid."');}
 
 // ---------- hooks (called from extras2.js) ----------
-function extrasTick3(dt){meowTick(dt);brTick(dt);bcTick(dt);rccTick(dt);allyTick(dt);jailTick(dt);wxTick(dt);phTick(dt);}
+function extrasTick3(dt){meowTick(dt);brTick(dt);bcTick(dt);rwTick(dt);rccTick(dt);allyTick(dt);jailTick(dt);wxTick(dt);phTick(dt);}
 function extraLabel3(d){const k=d.kind;{const c=catLabel(d);if(c)return c;}{const q=bcLabel(d);if(q)return q;}{const b=brLabel(d);if(b)return b;}{const r=rccLabel(d);if(r)return r;}if(k==='bail')return JAIL.in?'Press E: Bail booth':'The bail booth is closed.';if(k==='crack')return JAIL.in?(JAIL.open?'The wall is open! RUN!':'Press E again and again: dig through the crack ('+JAIL.dig+'/12)'):'A cracked wall...';if(k==='manhole')return 'Press E: Climb into the sewer';return null;}
 function extraPlace3(d){const k=d.kind;if(catPlace(d))return true;if(bcPlace(d))return true;if(brPlace(d))return true;if(rccPlace(d))return true;if(k==='bail'){if(JAIL.in)bailPanel();return true;}if(k==='crack'){jailDig();return true;}if(k==='manhole'){const m=MANS.find(q=>q.name===d.name);sewerPanel(m);return true;}return false;}
 function missionText3(){if(BR.in)return brMission();if(BC.in)return bcMission();{const r=rccMission();if(r)return r;}if(JAIL.in)return JAIL.open?'The wall is open! Get out!':'You are in JAIL. Pay bail, sleep, or dig out.';const m=PH.m;if(m){const t=Math.max(0,Math.ceil(m.t));if(m.k==='deliver')return 'TONY: deliver the package to the green beam '+t+'s';if(m.k==='bags')return 'TONY: find the cash bags '+m.got+'/6  '+t+'s';return 'TONY: drive through the rings '+m.i+'/5  '+t+'s';}
@@ -7319,6 +7320,84 @@ function bobDeco(P){const B=P.body,H=P.head,AL=P.armL,AR=P.armR,F=0.183,BK=-0.18
   // Bob's red cap with a spinning propeller on top of the hood
   box(0.46,0.1,0.44,0xe03c3c,0,0.62,0,H);box(0.06,0.12,0.06,0x222222,0,0.72,0,H);const pr=box(0.62,0.03,0.08,0xffd030,0,0.79,0,H);P.bobProp=pr;}
 
+// ===== DAILY REWARD, DAILY QUESTS and HOOD CRATES (2026-12-05) =====
+// Daily reward: claim once a day, 7-day streak (miss a day and it starts again).
+// Quests: 3 new quests every day. Each finished quest gives a Hood Crate, all 3 give a bonus crate.
+// Hood Crate: a tool (backpack items), a new weapon, or cash.
+const QUEST_POOL=[
+  ['bonk',8,'Bonk 8 people with your bat'],['thief',3,'Steal 3 cars from drivers'],['crops',25,'Smash 25 crops at Happy Acres Farm'],
+  ['redlight',5,'Drive through 5 red lights'],['stunt',2,'Land 2 big jumps with a car'],['boom',6,'Make 6 cartoon explosions'],
+  ['dance',4,'Do 4 emotes (press T)'],['atm',1,'Smash an ATM with your bat'],['shops',1,'Rob a Mini Mart'],['cow',3,'Bonk 3 cows at the farm'],
+  ['deer',2,'Bonk 2 deer in the forest'],['pizza',3,'Deliver 3 pizzas (PZ)'],['skate',5,'Land 5 skateboard tricks'],['castle',3,'Smash 3 sand castles at the beach'],
+  ['events',1,'Win a random city event'],['arcade',1,'Win a big arcade prize'],['phonejobs',1,'Finish a job for Tony on your Phone (O)'],['sewer',1,'Travel through a sewer tunnel (MH)']];
+const DAILY=[
+  {t:'$500 + 2 Burgers',give:{cash:500,items:[['burger',2]]}},
+  {t:'Repair Kit + 2 Energy Drinks',give:{items:[['repair',1],['energy',2]]}},
+  {t:'1 Hood Crate',give:{crates:1}},
+  {t:'$1000 + Medkit',give:{cash:1000,items:[['medkit',1]]}},
+  {t:'A NEW WEAPON',give:{weapon:'any'}},
+  {t:'2 Hood Crates + Smoke Bomb',give:{crates:2,items:[['smoke',1]]}},
+  {t:'BIG DAY 7: $3000 + a rare weapon + 3 Crates',give:{cash:3000,weapon:'rare',crates:3}}];
+const RW={hooked:false,tipT:3};
+function rwDay(d){d=d||new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+function rwInit(){sv();if(!SAVE.daily)SAVE.daily={last:'',streak:0};if(SAVE.crates==null)SAVE.crates=0;rwQuests();}
+function rwCanClaim(){rwInit();return SAVE.daily.last!==rwDay();}
+function rwNextStreak(){const y=new Date();y.setDate(y.getDate()-1);return SAVE.daily.last===rwDay(y)?(SAVE.daily.streak%7)+1:1;}
+function rwQuests(){const day=rwDay();if(SAVE.quests&&SAVE.quests.day===day)return SAVE.quests;
+  let seed=0;for(const ch of day)seed=(seed*31+ch.charCodeAt(0))>>>0;const R=brRand(seed+7);const pool=QUEST_POOL.slice();const list=[];
+  while(list.length<3){const k=Math.floor(R()*pool.length);const[id,goal,txt]=pool.splice(k,1)[0];list.push({id,goal,txt,n:0,done:false});}
+  SAVE.quests={day,list,bonus:false};return SAVE.quests;}
+// count quest progress from every badge event the game already sends
+function rwHook(){if(RW.hooked||typeof Jobs==='undefined')return;RW.hooked=true;const o=Jobs.add;Jobs.add=function(id,n){try{questHit(id,n||1);}catch(e){}return o.call(Jobs,id,n);};}
+function questHit(id,n){rwInit();const Q=rwQuests();let any=false;for(const q of Q.list){if(q.done||q.id!==id)continue;q.n=Math.min(q.goal,q.n+n);any=true;
+    if(q.n>=q.goal){q.done=true;SAVE.crates++;showMsg('QUEST DONE! +1 HOOD CRATE',3);play('levelup',0.6);feed('Quest done: '+q.txt+'. You got a Hood Crate! Open it in Rewards (L).','#ffd040');}
+    else if(q.goal<=8)feed('Quest: '+q.txt+' ('+q.n+'/'+q.goal+')','#e8d8a0');}
+  if(any&&!Q.bonus&&Q.list.every(q=>q.done)){Q.bonus=true;SAVE.crates++;setTimeout(()=>{showMsg('ALL QUESTS DONE! BONUS CRATE',3);play('win',0.6);},1600);}
+  if(any){save();rwBtn();}}
+
+// ---------- giving things ----------
+function rwWeapon(kind){sv();if(!SAVE.guns)SAVE.guns=['bat','pistol','grenade'];const left=WEAPONS.filter(w=>w.type!=='melee'&&!SAVE.guns.includes(w.id));if(!left.length)return null;
+  let w;if(kind==='rare'){left.sort((a,b)=>b.price-a.price);w=left[Math.floor(Math.random()*Math.min(3,left.length))];}
+  else{const tot=left.reduce((s,x)=>s+1/(x.price+300),0);let r=Math.random()*tot;w=left[left.length-1];for(const x of left){r-=1/(x.price+300);if(r<=0){w=x;break;}}}
+  SAVE.guns.push(w.id);save();return w;}
+function rwItems(list){const got=[];for(const[id,n]of list){const k=invAdd(id,n);if(k>0)got.push(k+' '+ITEMS[id].name+(k>1&&!/s$/.test(ITEMS[id].name)?'s':''));if(k<n)cash((n-k)*ITEMS[id].price);}return got;}
+function rwGive(g){const out=[];if(g.cash){cash(g.cash);out.push('$'+g.cash);}if(g.items)out.push(...rwItems(g.items));
+  if(g.weapon){const w=rwWeapon(g.weapon);if(w)out.push('NEW WEAPON: '+w.name);else{cash(2000);out.push('$2000 (you own every weapon!)');}}
+  if(g.crates){SAVE.crates+=g.crates;out.push(g.crates+' Hood Crate'+(g.crates>1?'s':''));}save();return out;}
+function rwClaim(){if(!rwCanClaim())return;const s=rwNextStreak();const D=DAILY[s-1];const out=rwGive(D.give);SAVE.daily={last:rwDay(),streak:s};save();
+  play('win',0.6);showMsg('DAILY REWARD: DAY '+s,3);feed('Daily reward: '+out.join(', ')+'. Come back tomorrow for Day '+(s%7+1)+'!','#ffd040');rwBtn();}
+// what is inside a Hood Crate
+function crateRoll(){const r=Math.random();
+  if(r<0.05){const w=rwWeapon('rare');cash(5000);return{k:'jackpot',t:'JACKPOT!',sub:'$5000'+(w?' + '+w.name:''),col:'#ff60c0'};}
+  if(r<0.30){const w=rwWeapon('any');if(w)return{k:'weapon',t:'NEW WEAPON!',sub:w.name+'. Press X to switch to it.',col:'#ffb020'};}
+  if(r<0.55){const c=pick([300,500,750,1000,1500]);cash(c);return{k:'cash',t:'CASH!',sub:'$'+c,col:'#5dff7d'};}
+  const tools=pick([[['repair',1],['nitro',1]],[['medkit',1],['energy',1]],[['smoke',1],['firework',3]],[['burger',3],['soda',2]],[['repair',1],['medkit',1]],[['energy',2],['nitro',2]]]);
+  const got=rwItems(tools);return{k:'tool',t:'TOOLS!',sub:got.length?got.join(' + '):'Your backpack was full, so you got cash',col:'#5fd8ff'};}
+
+// ---------- the Rewards panel ----------
+function rwCrateArt(sz){return '<div style="width:'+sz+'px;height:'+sz+'px;margin:auto;position:relative;background:#a8682a;border:5px solid #5a3510;box-shadow:inset 0 0 0 6px #c88a40;border-radius:6px"><div style="position:absolute;left:0;right:0;top:42%;height:16%;background:#ffd040;border-top:3px solid #5a3510;border-bottom:3px solid #5a3510"></div><div style="position:absolute;top:0;bottom:0;left:42%;width:16%;background:#ffd040;border-left:3px solid #5a3510;border-right:3px solid #5a3510"></div><div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:900 '+Math.round(sz/7)+'px Impact,Arial Black;color:#5a3510">HOOD</div></div>';}
+function rewardsPanel(){rwInit();panel('REWARDS',c=>{
+  // daily
+  const can=rwCanClaim(),nx=can?rwNextStreak():SAVE.daily.streak;let h='<div style="font-weight:900;margin:2px 0 6px">DAILY REWARD</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px">';
+  DAILY.forEach((d,i)=>{const day=i+1,got=can?day<nx:day<=nx,today=can&&day===nx;h+='<div style="flex:1;min-width:66px;padding:5px;border-radius:8px;font-size:11px;line-height:1.25;text-align:center;background:'+(today?'#ffd040':got?'#2f5a2f':'#2a2f3a')+';color:'+(today?'#222':'#eee')+';border:2px solid '+(day===7?'#ff60c0':'transparent')+'"><b>DAY '+day+'</b><br>'+d.t+(got?'<br>DONE':'')+'</div>';});
+  c.insertAdjacentHTML('beforeend',h+'</div>');
+  row(c,can?'Your Day '+nx+' reward is ready!':'Come back tomorrow',can?DAILY[nx-1].t:'Next: Day '+(nx%7+1)+' - '+DAILY[nx%7].t+'. Miss a day and the streak starts again.',can?'Claim':'Claimed','g',()=>{rwClaim();rewardsPanel();},!can);
+  // quests
+  const Q=rwQuests();c.insertAdjacentHTML('beforeend','<div style="font-weight:900;margin:12px 0 4px">TODAY\'S QUESTS <small style="opacity:.7;font-weight:400">(new quests every day, each gives a Hood Crate)</small></div>');
+  for(const q of Q.list){const p=Math.round(q.n/q.goal*100);const r=row(c,q.txt,q.done?'DONE - crate given':q.n+' / '+q.goal,null);r.insertAdjacentHTML('beforeend','<div style="width:110px;height:12px;border-radius:6px;background:#333;overflow:hidden;align-self:center"><div style="height:100%;width:'+p+'%;background:'+(q.done?'#5dff7d':'#ffd040')+'"></div></div>');}
+  c.insertAdjacentHTML('beforeend','<div style="font-size:12px;opacity:.8;margin:4px 0">Finish all 3 for a BONUS crate'+(Q.bonus?' (got it!)':'')+'.</div>');
+  // crates
+  c.insertAdjacentHTML('beforeend','<div style="font-weight:900;margin:12px 0 4px">HOOD CRATES</div>');
+  row(c,'You have '+SAVE.crates+' Hood Crate'+(SAVE.crates===1?'':'s'),'Inside: a tool, a NEW weapon, cash... or the JACKPOT.',SAVE.crates?'Open':'None','g',()=>crateOpen(),!SAVE.crates);});}
+function crateOpen(){rwInit();if(SAVE.crates<=0)return;SAVE.crates--;save();const res=crateRoll();save();
+  panel('HOOD CRATE',c=>{c.insertAdjacentHTML('beforeend','<div id="crBox" style="padding:18px 0 8px;text-align:center">'+rwCrateArt(130)+'</div><div id="crRes" style="text-align:center;min-height:90px"></div>');
+    const bx=$('crBox').firstChild;let t=0,lc=0;const t0=performance.now();play('wood',0.5);const iv=setInterval(()=>{t=Math.floor((performance.now()-t0)/70);if(!$('crBox')){clearInterval(iv);return;}bx.style.transform='rotate('+(Math.sin(t*1.7)*(4+t*0.6))+'deg) scale('+(1+t*0.012)+')';if(t>=lc+4){lc=t;play('click',0.4,1+t*0.02);}
+      if(t>=22){clearInterval(iv);bx.style.transform='scale(1.25)';bx.style.opacity='0.25';play(res.k==='jackpot'||res.k==='weapon'?'win':'coins',0.7);
+        $('crRes').innerHTML='<div style="font:900 34px Impact,Arial Black;color:'+res.col+';text-shadow:0 3px 0 #000">'+res.t+'</div><div style="font-size:18px;margin-top:6px">'+res.sub+'</div>';
+        if(SAVE.crates>0)row(c,'Crates left: '+SAVE.crates,'',"Open another",'g',()=>crateOpen());row(c,'','','Back to Rewards','b',()=>rewardsPanel());}},70);});}
+function rwBtn(){const b=$('bRew');if(!b)return;const n=(rwCanClaim()?1:0)+(SAVE.crates||0);b.textContent='Rewards'+(n?' ('+n+'!)':'')+' (L)';b.style.background=n?'#c89a10':'';}
+function rwTick(dt){rwHook();if(RW.tipT>0){RW.tipT-=dt;if(RW.tipT<=0){rwBtn();if(rwCanClaim()){showMsg('DAILY REWARD READY!',3);feed('Your daily reward is ready! Press L (or the Rewards button) to claim it. New daily quests too.','#ffd040');play('notify',0.5);}}}}
+
 // ===== Special hoodie details (2026-12-05): each secret hoodie gets its own look. Called after makePerson for the player. =====
 const HDECO_TEX={};
 function hdTex(key,w,h,fn){if(!HDECO_TEX[key])HDECO_TEX[key]=canvasTex(w,h,fn);return HDECO_TEX[key];}
@@ -7726,7 +7805,7 @@ let lastT=performance.now(),cleanupT=4;
 function cleanup(){const pl=G.car||player;for(let i=V.length-1;i>=0;i--){const v=V[i];if(v===G.car||v.owned||v.forSale||v.keep||v.type==='plane'||v.ai==='police')continue;const d=dist2(v.x,v.z,pl.x,pl.z);if((!v.ai&&d>250*250)||(v.ai==='traffic'&&v.broken&&d>150*150)){scene.remove(v.o);V.splice(i,1);const t=TRAFFIC.indexOf(v);if(t>=0)TRAFFIC.splice(t,1);}}}
 function loop(now){requestAnimationFrame(loop);let dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
   if(!G.paused&&G.started){G.t+=dt;G.bustNear=false;
-    if(pressed('KeyM'))return mapPanel();if(pressed('KeyI'))return invPanel();if(pressed('KeyO'))return phonePanel();if(pressed('KeyJ'))return jobsPanel();if(pressed('KeyP')||pressed('Escape'))return pausePanel();if(pressed('KeyR'))radioNext();
+    if(pressed('KeyM'))return mapPanel();if(pressed('KeyI'))return invPanel();if(pressed('KeyO'))return phonePanel();if(pressed('KeyL'))return rewardsPanel();if(pressed('KeyJ'))return jobsPanel();if(pressed('KeyP')||pressed('Escape'))return pausePanel();if(pressed('KeyR'))radioNext();
     playerTick(dt);wepTick(dt);playerDriveTick(dt);extrasTick(dt);trafficTick(dt);crashingPlaneTick(dt);
     for(const v of V){if(v===G.car||v.ai==='traffic'||v.ai==='police'||v.ai==='crashing'||v.ai==='racer'||v.ai==='event')continue;if(v.type==='plane'){if(v.broken)vehicleVisual(v,dt);continue;}driveVehicle(v,0,0,true,dt);}
     vehicleCollisions();policeTick(dt);pedsTick(dt);cowsTick(dt);deerTick(dt);dinoTick(dt);babyTick(dt);wantedTick(dt);interactTick(dt);cashTick(dt);cropsTick(dt);
@@ -7754,7 +7833,7 @@ function startGame(fresh){audioInit();if(AU.ctx&&AU.ctx.state==='suspended')AU.c
 function init(){load();loadRealDino();buildWorld();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
-  $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
+  $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
   if(SAVE.cash===200&&!Object.keys(SAVE.jobs).length)$('bPlay').textContent='Play';else $('bPlay').textContent='Continue';
   setInterval(()=>{if(G.started)save();},15000);
   requestAnimationFrame(loop);}
