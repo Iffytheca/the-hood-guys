@@ -6602,8 +6602,7 @@ const ITEM_CODES={
   PARTY:{give:[['firework',5]],txt:'5 Fireworks'},
   POOF:{give:[['smoke',1]],txt:'a Smoke Bomb'},
   MEDIC:{give:[['medkit',1]],txt:'a Medkit'},
-  BACKPACK:{bag:1,txt:'a School Backpack'},
-  KITTY:{hoodie:'meow',txt:'the Meow Hoodie'}};
+  BACKPACK:{bag:1,txt:'a School Backpack'}};
 const INV={energyT:0,fw:[]};
 function invInit(){if(!Array.isArray(SAVE.inv))SAVE.inv=[];if(SAVE.bag===undefined)SAVE.bag=0;if(!Array.isArray(SAVE.codes))SAVE.codes=[];}
 function invSlots(){invInit();return BAGS[SAVE.bag].slots;}
