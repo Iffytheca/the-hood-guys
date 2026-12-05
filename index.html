@@ -87,7 +87,7 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
   <div id="obj"></div>
   <div id="topbtns">
     <button class="btn s d" id="bMap">Map (M)</button>
-    <button class="btn s d" id="bJobs">Jobs (J)</button>
+    <button class="btn s d" id="bJobs">Badges (J)</button>
     <button class="btn s d" id="bBag">Bag (I)</button>
     <button class="btn s d" id="bPause">Pause (P)</button>
   </div>
@@ -5977,7 +5977,7 @@ function pizzaTick(dt){if(!PIZZA.on)return;PIZZA.t-=dt;PIZZA.beam.children[1].po
 const RIDE={on:false,kind:'',t:0,cab:0,u:0,spd:0};
 function rideStart(k){RIDE.on=true;RIDE.kind=k;RIDE.t=0;if(SK.on)skateOn(false);if(player.emote)emoteStop();
   if(k==='ferris'){let lo=0,ly=1e9;FUN.cabs.forEach((c,i)=>{if(c.position.y<ly){ly=c.position.y;lo=i;}});RIDE.cab=lo;feed('Up we go! Press E to get off.','#ffe9a8');}
-  else{RIDE.u=0;RIDE.spd=3;feed('Hold on tight!','#ffe9a8');}sv();SAVE.seen['r_'+k]=1;if(SAVE.seen.r_ferris&&SAVE.seen.r_coaster&&!SAVE.done.fun)Jobs.add('fun',2);}
+  else{RIDE.u=0;RIDE.spd=3;RIDE.want=G.wanted;feed(G.wanted?'Hold on tight! The cops cannot reach you up here...':'Hold on tight!','#ffe9a8');}sv();SAVE.seen['r_'+k]=1;if(SAVE.seen.r_ferris&&SAVE.seen.r_coaster&&!SAVE.done.fun)Jobs.add('fun',2);}
 function rideExit(){const k=RIDE.kind;RIDE.on=false;const P=player.P;P.legL.rotation.x=P.legR.rotation.x=0;P.body.position.y=0;player.vy=0;if(k==='train'||k==='lift'){ride2Exit(k);return;}
   if(k==='ferris'){player.x=FUN.wx;player.z=FUN.wz-6;}else{const s=FUN.curve.getPointAt(0);player.x=s.x+3;player.z=s.z-6.5;FUN.cu=0;}player.y=heightAt(player.x,player.z);}
 function funTick(dt){FUN.ang+=dt*0.14;FUN.wheel.rotation.z=FUN.ang;FUN.cabs.forEach((c,i)=>{const a=FUN.ang+i/10*Math.PI*2;c.position.set(FUN.wx-Math.sin(a)*FUN.wr,FUN.wy+Math.cos(a)*FUN.wr,FUN.wz);});
@@ -5985,7 +5985,7 @@ function funTick(dt){FUN.ang+=dt*0.14;FUN.wheel.rotation.z=FUN.ang;FUN.cabs.forE
 function rideTick(dt){if(RIDE.kind==='train'||RIDE.kind==='lift'){RIDE.t+=dt;ride2Tick(dt);return;}const P=player.P;RIDE.t+=dt;P.legL.rotation.x=P.legR.rotation.x=-1.4;
   if(RIDE.kind==='ferris'){const c=FUN.cabs[RIDE.cab];player.x=c.position.x;player.z=c.position.z;player.y=c.position.y-1.45;if(RIDE.t>45&&c.position.y<FUN.wy-FUN.wr+1){rideExit();showMsg('WHAT A VIEW!',2);}}
   else{const u=RIDE.u,p=FUN.curve.getPointAt(u),t=FUN.curve.getTangentAt(u);if(u<FUN.topU)RIDE.spd=lerp(RIDE.spd,6,dt*2);else RIDE.spd=Math.sqrt(Math.max(30,25+2*9.8*(FUN.topY-p.y)));
-    RIDE.u+=RIDE.spd*dt/FUN.len;if(RIDE.u>=1){RIDE.u=0;rideExit();showMsg('WHEEEE! AGAIN?',2);cash(5);return;}
+    G.bust=0;RIDE.u+=RIDE.spd*dt/FUN.len;if(RIDE.u>=1){RIDE.u=0;rideExit();if(RIDE.want>0){G.wanted=0;G.maxWant=0;G.escapeT=0;lostChase();showMsg('LUCKY ROLLER COASTER ESCAPE!',3);feed('The cops got dizzy watching you loop around and gave up!','#7dff7d');Jobs.add('coasterescape',1);}else{showMsg('WHEEEE! AGAIN?',2);cash(5);}RIDE.want=0;return;}
     FUN.cart.position.copy(p);FUN.cart.lookAt(p.x+t.x,p.y+t.y,p.z+t.z);player.x=p.x;player.z=p.z;player.y=p.y+0.05;player.h=Math.atan2(t.x,t.z);Cam.yaw+=angDiff(Cam.yaw,player.h)*clamp(dt*3,0,1);Cam.lastMove=G.t;
     if(t.y<-0.4&&Math.random()<dt*2)popText(pick(['WHEEE!','AAAH!','WOOO!']),p.x,p.y+3,p.z,'#fff',0.8);P.armL.rotation.x=P.armR.rotation.x=t.y<-0.3?-2.8:-0.4;}
   P.root.position.set(player.x,player.y,player.z);P.root.rotation.y=player.h;}
@@ -6033,14 +6033,14 @@ function copTick(dt){if(!COPM.on)return;COPM.t-=dt;G.wanted=0;G.maxWant=0;
   else if(COPM.t<=0){COPM.on=false;for(const p of COPM.robbers)removePed(p);COPM.robbers=[];showMsg('THE ROBBERS GOT AWAY',2.5);if(COPM.car)COPM.car.sirenOn=false;}}
 
 // ---------- house ----------
-function housePanel(){const H=HOUSE;if(!SAVE.house){panel('HOUSE FOR SALE',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">A cozy house by the highway. Comes with a garage for your cars, a trophy room for your jobs, a bed, and a yard for a dog.</div>');
-    row(c,'Buy the house','$15000 (you have $'+G.cash+')','Buy','g',()=>{if(G.cash<15000){feed('Not enough cash. Do jobs and heists to save up!');return;}cash(-15000);SAVE.house=true;Jobs.add('house',1);houseVisual();save();SFX.win();showMsg('YOU BOUGHT A HOUSE!',3);housePanel();});});return;}
+function housePanel(){const H=HOUSE;if(!SAVE.house){panel('HOUSE FOR SALE',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">A cozy house by the highway. Comes with a garage for your cars, a trophy room for your badges, a bed, and a yard for a dog.</div>');
+    row(c,'Buy the house','$15000 (you have $'+G.cash+')','Buy','g',()=>{if(G.cash<15000){feed('Not enough cash. Earn badges and do heists to save up!');return;}cash(-15000);SAVE.house=true;Jobs.add('house',1);houseVisual();save();SFX.win();showMsg('YOU BOUGHT A HOUSE!',3);housePanel();});});return;}
   panel('YOUR HOUSE',c=>{row(c,'Bed','Heal to full and skip to morning','Sleep','g',()=>{player.hp=100;G.time=8*60;G.day++;closePanels();feed('Good morning! Day '+G.day,'#ffe9a8');});
     row(c,'Save game','Cash $'+G.cash,'Save','',()=>{save();feed('Saved.','#7dff7d');});
     c.insertAdjacentHTML('beforeend','<h3 style="margin:10px 0 4px">Garage</h3>');if(!SAVE.cars.length)c.insertAdjacentHTML('beforeend','<div style="opacity:.7">No cars yet. Buy some at the Car Lot.</div>');
     for(const t of SAVE.cars)row(c,VSPEC[t].name,'Your car','Get it','b',()=>{const nv=makeVehicle(t,H.x+12,H.z-12,Math.PI);nv.owned=true;closePanels();feed('Your '+VSPEC[t].name+' is in the driveway.');});
     if(!SAVE.dog)row(c,'Adopt a dog','Buddy the puppy - $300','Adopt','g',()=>{if(G.cash<300){feed('Not enough cash.');return;}cash(-300);adoptDog();closePanels();});
-    const done=JOBS.filter(j=>SAVE.done[j.id]);c.insertAdjacentHTML('beforeend','<h3 style="margin:10px 0 4px">Trophy room ('+done.length+' of '+JOBS.length+')</h3>');
+    const done=JOBS.filter(j=>SAVE.done[j.id]);c.insertAdjacentHTML('beforeend','<h3 style="margin:10px 0 4px">Trophy room: badges ('+done.length+' of '+JOBS.length+')</h3>');
     const box2=document.createElement('div');box2.style.cssText='display:flex;flex-wrap:wrap;gap:6px';for(const j of JOBS){const d=document.createElement('div');const got=SAVE.done[j.id];d.style.cssText='padding:6px 8px;border-radius:8px;font-size:13px;'+(got?'background:#6a5410;color:#ffd21f;border:2px solid #ffd21f':'background:#333;color:#777;border:2px solid #444');d.textContent=got?'TROPHY: '+j.name:(j.secret?'???':j.name);box2.appendChild(d);}c.appendChild(box2);});}
 function houseVisual(){const H=HOUSE;if(!H.sale)return;H.sale.visible=!SAVE.house;H.home.visible=!!SAVE.house;const n=JOBS.filter(j=>SAVE.done[j.id]).length;H.cups.forEach((c,i)=>c.visible=!!SAVE.house&&i<Math.ceil(n/3));}
 
@@ -6731,7 +6731,7 @@ const JOBS=[
   {id:'arcade',name:'Arcade Champ',desc:'Win 3 big arcade prizes (strike, 3 for 3 hoops, or the claw).',goal:3,reward:300},
   {id:'mod',name:'Custom Ride',desc:'Buy 3 mods at Hood Mods (MO).',goal:3,reward:300},
   {id:'arena',name:'Arena Star',desc:'Score 1000 points in the Monster Arena challenge (MT).',goal:1,reward:600},
-  {id:'frosty',name:'Snow Day',desc:'Beat Frosty the Giant on Frosty Peak (SN).',goal:1,reward:800},{id:'redboss',name:'Cap Off',desc:'Clear the Red Caps turf (GA), then beat their leader Big Cap Rocco.',goal:1,reward:1000},
+  {id:'frosty',name:'Snow Day',desc:'Beat Frosty the Giant on Frosty Peak (SN).',goal:1,reward:800},{id:'coasterescape',name:'Lucky Roller Coaster Escape',desc:'Get on the roller coaster while the cops are chasing you and ride it to the end. They give up!',goal:1,reward:1500},{id:'redboss',name:'Cap Off',desc:'Clear the Red Caps turf (GA), then beat their leader Big Cap Rocco.',goal:1,reward:1000},
   {id:'gang',name:'Turf War',desc:'Clear the Red Caps off their turf (GA). Hire buddies at your Hideout to help.',goal:1,reward:600},
   {id:'casino',name:'High Roller',desc:'Pull off the casino heist and stash the money at your Hideout.',goal:1,reward:1500},
   {id:'trainrob',name:'Great Train Robbery',desc:'Rob the gold money car on the train and stash the cash.',goal:1,reward:1000},
@@ -6743,7 +6743,7 @@ const Stats={hit:0,bonks:0,crops:0,red:0,stolen:0,jumps:0,busted:0};
 const SAVE={cash:200,bats:['wood'],bat:'wood',hoodies:['black'],hoodie:'black',cars:[],jobs:{},done:{}};
 function save(){try{SAVE.cash=G.cash;localStorage.setItem('hoodGuys1',JSON.stringify(SAVE));}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem('hoodGuys1')||'null');if(s)Object.assign(SAVE,s);}catch(e){}G.cash=SAVE.cash;}
-const Jobs={add(id,n){const j=JOBS.find(x=>x.id===id);if(!j||SAVE.done[id])return;SAVE.jobs[id]=Math.min(j.goal,(SAVE.jobs[id]||0)+n);if(SAVE.jobs[id]>=j.goal){SAVE.done[id]=true;cash(j.reward);SFX.win();showMsg('JOB DONE: '+j.name.toUpperCase(),3);feed('Job reward +$'+j.reward,'#7dff7d');save();}}};
+const Jobs={add(id,n){const j=JOBS.find(x=>x.id===id);if(!j||SAVE.done[id])return;SAVE.jobs[id]=Math.min(j.goal,(SAVE.jobs[id]||0)+n);if(SAVE.jobs[id]>=j.goal){SAVE.done[id]=true;cash(j.reward);SFX.win();showMsg('BADGE EARNED: '+j.name.toUpperCase(),3);feed('New badge! Reward +$'+j.reward+'. Press J to see your badges.','#7dff7d');save();}}};
 G.cash=0;G.wanted=0;G.copsSee=false;G.escapeT=0;G.bust=0;G.bag=0;G.shake=0;G.swingT=0;G.maxWant=0;
 function cash(n,x,z){G.cash=Math.max(0,G.cash+n);if(n>0){SFX.cash();if(x!==undefined)popText('+$'+n,x,2.6,z,'#7dff7d',0.9);}}
 function shake(a){G.shake=Math.min(1,G.shake+a);}
@@ -6876,7 +6876,20 @@ function shopPanel(k){const re=()=>shopPanel(k);
     row(c,'Save game','Cash $'+G.cash,'Save','',()=>{save();feed('Saved.','#7dff7d');});});
   if(k==='carlot')panel('CAR LOT',c=>{c.insertAdjacentHTML('beforeend','<div style="opacity:.8;margin-bottom:6px">Cash: $'+G.cash+'. Bought cars wait for you on the lot and at your Hideout.</div>');for(const s of CARS_FOR_SALE){const own=SAVE.cars.includes(s.type);row(c,VSPEC[s.type].name,'Top speed '+VSPEC[s.type].max+(own?' - owned':' - $'+s.price),own?'Owned':'Buy','g',()=>{if(G.cash<s.price){feed('Not enough cash.');return;}cash(-s.price);SAVE.cars.push(s.type);for(const v of V)if(v.forSale&&v.type===s.type){v.owned=true;}save();re();},own);}});
 }
-function jobsPanel(){panel('JOBS',c=>{for(const j of JOBS){const p=SAVE.jobs[j.id]||0,done=SAVE.done[j.id];const sec=(j.id==='dino'&&!SAVE.dinoFound)||(j.secret&&!done&&!p);row(c,(done?'[DONE] ':'')+(sec?'??? SECRET':j.name),(sec?(j.hint||'Something huge sleeps in the woods far southwest of the city...'):j.desc)+' - Reward $'+j.reward,done?'Done':p+' / '+j.goal,done?'g':'d',()=>{},true);}const s=document.createElement('div');s.style.cssText='margin-top:10px;opacity:.75;font-size:13px';s.textContent='Bonks '+Stats.bonks+' - Crops '+Stats.crops+' - Red lights '+Stats.red+' - Cars stolen '+Stats.stolen+' - Jumps '+Stats.jumps+' - Busted '+Stats.busted;c.appendChild(s);});}
+function badgeIcon(name){return name.replace(/[^A-Za-z ]/g,'').split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();}
+function jobsPanel(){panel('BADGES',c=>{const got=JOBS.filter(j=>SAVE.done[j.id]).length;
+  c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px;opacity:.9">'+got+' of '+JOBS.length+' badges earned. Each badge also pays cash the first time.</div>');
+  const g=document.createElement('div');g.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px';c.appendChild(g);
+  const pal=['#e84a4a','#2f8fd8','#3aae5a','#d88a20','#a050d0','#20b0b0','#d04a90'];
+  JOBS.forEach((j,k)=>{const p=SAVE.jobs[j.id]||0,done=SAVE.done[j.id];const sec=(j.id==='dino'&&!SAVE.dinoFound)||(j.secret&&!done&&!p);const col=pal[k%pal.length];
+    const d=document.createElement('div');d.title=sec?(j.hint||'Something huge sleeps in the woods far southwest of the city...'):j.desc;d.style.cssText='text-align:center;padding:8px 4px;border-radius:12px;background:rgba(255,255,255,'+(done?0.1:0.04)+')';
+    const ring=done?'border:4px solid #ffd21f;background:radial-gradient(circle at 35% 30%,'+col+','+col+'99 70%,#111);box-shadow:0 0 12px #ffd21f88':'border:4px dashed #555;background:#262830;filter:grayscale(1);opacity:.75';
+    d.innerHTML='<div style="width:62px;height:62px;margin:0 auto 6px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 22px Impact,Arial;color:'+(done?'#fff':'#888')+';'+ring+'">'+(sec?'?':badgeIcon(j.name))+'</div>'
+      +'<div style="font-weight:800;font-size:13px;color:'+(done?'#ffd21f':'#ddd')+'">'+(sec?'??? SECRET':j.name)+'</div>'
+      +'<div style="font-size:11px;opacity:.7;line-height:1.25;margin-top:2px">'+(sec?(j.hint||'Something huge sleeps in the woods far southwest of the city...'):j.desc)+'</div>'
+      +(done?'<div style="font-size:11px;color:#7dff7d;margin-top:4px">EARNED</div>':'<div style="height:6px;background:#333;border-radius:3px;margin:6px 8px 0"><div style="height:6px;border-radius:3px;background:#ffd21f;width:'+Math.round(100*Math.min(1,p/j.goal))+'%"></div></div><div style="font-size:11px;opacity:.7;margin-top:2px">'+p+' / '+j.goal+' - $'+j.reward+'</div>');
+    g.appendChild(d);});
+  const s=document.createElement('div');s.style.cssText='margin-top:10px;opacity:.75;font-size:13px';s.textContent='Bonks '+Stats.bonks+' - Crops '+Stats.crops+' - Red lights '+Stats.red+' - Cars stolen '+Stats.stolen+' - Jumps '+Stats.jumps+' - Busted '+Stats.busted;c.appendChild(s);});}
 function pausePanel(){panel('PAUSED',c=>{row(c,'Resume','','Resume','g',closePanels);row(c,'Radio','Now: '+RADIO.names[RADIO.i],'Next station','b',()=>{radioNext();pausePanel();});row(c,'Sound','','Mute / Unmute','d',()=>{if(AU.master)AU.master.gain.value=AU.master.gain.value>0?0:0.5;});c.insertAdjacentHTML('beforeend','<div style="font-size:12px;opacity:.6;margin-top:8px">Credits: T-Rex 3D model from the BabylonJS Exporters samples (Apache License 2.0). Sound effects: "Oculus Audio Pack 01" by Oculus VR, LLC, CC BY 4.0.</div>');c.insertAdjacentHTML('beforeend','<div class="row"><div class="t">Secret code<small>Codes give you items for your backpack</small></div><input id="cheatIn" maxlength="12" style="width:130px;font:inherit;padding:6px;border-radius:8px;border:0;text-transform:uppercase"><button class="btn s b" id="cheatGo">Enter</button></div>');$('cheatGo').onclick=()=>{const v=$('cheatIn').value;closePanels();tryCheat(v);};$('cheatIn').addEventListener('keydown',e=>e.stopPropagation());
     row(c,'Main menu','Progress is saved','Menu','d',()=>{closePanels();save();G.paused=true;$('menu').classList.remove('hide');});});}
 
@@ -7010,7 +7023,7 @@ function startGame(fresh){audioInit();if(AU.ctx&&AU.ctx.state==='suspended')AU.c
   {const o=wepOwned();const i=o.findIndex(x=>x.id===SAVE.wep);WS.i=i<0?0:i;wepAttach();}if(!SAVE.tip20){SAVE.tip20=1;SAVE.tip10=1;setTimeout(()=>{feed('NEW: helicopter, train, beach, arcade, mod shop, monster arena, snow mountain, gangs and buddies, casino heist, city events... and something hidden behind City Hall. Press M!','#ffe9a8');},4500);}if(!SAVE.tip10){SAVE.tip10=1;setTimeout(()=>{feed('NEW: race track, fun park, lake with boats, skate park, pizza job, pet shop, a house, police mode, zombie night... and a hidden tank! Press M for the map.','#ffe9a8');},4500);}if(!SAVE.gunTip){SAVE.gunTip=1;setTimeout(()=>{feed('NEW: guns and bombs at the Bat Shop (B on the map). X switch weapon, G grenade, T emotes.','#ffe9a8');},1500);}
   $('menu').classList.add('hide');$('hud').classList.remove('hide');if(!G.started){G.started=true;const h=W.hideout;player.x=h.x;player.z=h.z+1;player.h=0;Cam.yaw=0;camPos.set(player.x,8,player.z+10);setupTouch();
     for(const t of SAVE.cars){const nv=makeVehicle(t,h.x+12+SAVE.cars.indexOf(t)*6,h.z+4.5,Math.PI/2);nv.owned=true;}
-    setTimeout(()=>{showMsg('WELCOME TO HOOD CITY',3);feed('Press J to see your jobs. The bank is in the middle of the city.','#ffe9a8');},300);}
+    setTimeout(()=>{showMsg('WELCOME TO HOOD CITY',3);feed('Press J to see your badges. The bank is in the middle of the city.','#ffe9a8');},300);}
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
