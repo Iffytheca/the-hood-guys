@@ -6601,7 +6601,8 @@ const ITEM_CODES={
   PARTY:{give:[['firework',5]],txt:'5 Fireworks'},
   POOF:{give:[['smoke',1]],txt:'a Smoke Bomb'},
   MEDIC:{give:[['medkit',1]],txt:'a Medkit'},
-  BACKPACK:{bag:1,txt:'a School Backpack'}};
+  BACKPACK:{bag:1,txt:'a School Backpack'},
+  KITTY:{hoodie:'meow',txt:'the Meow Hoodie'}};
 const INV={energyT:0,fw:[]};
 function invInit(){if(!Array.isArray(SAVE.inv))SAVE.inv=[];if(SAVE.bag===undefined)SAVE.bag=0;if(!Array.isArray(SAVE.codes))SAVE.codes=[];}
 function invSlots(){invInit();return BAGS[SAVE.bag].slots;}
@@ -6628,6 +6629,7 @@ function fireworkTick(dt){for(let i=INV.fw.length-1;i>=0;i--){const f=INV.fw[i];
       boom(0.35);play('boing',0.2,2);scene.remove(f.o);INV.fw.splice(i,1);}}}
 function giveCode(code){const C=ITEM_CODES[code];invInit();if(SAVE.codes.includes(code)){feed('You already used the code '+code+'.','#aaa');play('ui_err',0.5);return;}
   if(C.bag){if(SAVE.bag>=C.bag){feed('You already have a backpack this big.','#aaa');return;}SAVE.bag=C.bag;bagVisual();invHud();}
+  if(C.hoodie){if((SAVE.hoodies||[]).includes(C.hoodie)){feed('You already have the Meow Hoodie.','#aaa');return;}unlockHoodie(C.hoodie,'Meow Hoodie');meowSnd(0.4,1.1);SAVE.codes.push(code);save();showMsg('CODE: '+C.txt+'!',2.5);feed('Code worked! Wear the Meow Hoodie at the Hoodie Shop.','#ffb347');return;}
   if(C.give){let need=0;for(const[id,n]of C.give)need+=Math.ceil(n/ITEMS[id].stack);if(SAVE.inv.length+need>invSlots()&&!C.give.every(([id])=>invCount(id)>0)){feed('Your backpack is full! Use or drop something first.','#ff9');play('ui_err',0.5);return;}for(const[id,n]of C.give)invAdd(id,n);}
   SAVE.codes.push(code);save();showMsg('CODE: '+C.txt+'!',2.5);play(pk('powerup1','powerup2'),0.6);feed('Code worked! You got '+C.txt+'. Press I to open your backpack.','#9f9');}
 // backpack on the player's back
