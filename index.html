@@ -5976,14 +5976,14 @@ function pizzaTick(dt){if(!PIZZA.on)return;PIZZA.t-=dt;PIZZA.beam.children[1].po
 // ---------- fun park rides ----------
 const RIDE={on:false,kind:'',t:0,cab:0,u:0,spd:0};
 function rideStart(k){RIDE.on=true;RIDE.kind=k;RIDE.t=0;if(SK.on)skateOn(false);if(player.emote)emoteStop();
-  if(k==='ferris'){let lo=0,ly=1e9;FUN.cabs.forEach((c,i)=>{if(c.position.y<ly){ly=c.position.y;lo=i;}});RIDE.cab=lo;feed('Up we go! Press E to get off.','#ffe9a8');}
+  RIDE.want=G.wanted;if(k==='ferris'){let lo=0,ly=1e9;FUN.cabs.forEach((c,i)=>{if(c.position.y<ly){ly=c.position.y;lo=i;}});RIDE.cab=lo;feed('Up we go! Press E to get off.','#ffe9a8');}
   else{RIDE.u=0;RIDE.spd=3;RIDE.want=G.wanted;feed(G.wanted?'Hold on tight! The cops cannot reach you up here...':'Hold on tight!','#ffe9a8');}sv();SAVE.seen['r_'+k]=1;if(SAVE.seen.r_ferris&&SAVE.seen.r_coaster&&!SAVE.done.fun)Jobs.add('fun',2);}
 function rideExit(){const k=RIDE.kind;RIDE.on=false;const P=player.P;P.legL.rotation.x=P.legR.rotation.x=0;P.body.position.y=0;player.vy=0;if(k==='train'||k==='lift'){ride2Exit(k);return;}
   if(k==='ferris'){player.x=FUN.wx;player.z=FUN.wz-6;}else{const s=FUN.curve.getPointAt(0);player.x=s.x+3;player.z=s.z-6.5;FUN.cu=0;}player.y=heightAt(player.x,player.z);}
 function funTick(dt){FUN.ang+=dt*0.14;FUN.wheel.rotation.z=FUN.ang;FUN.cabs.forEach((c,i)=>{const a=FUN.ang+i/10*Math.PI*2;c.position.set(FUN.wx-Math.sin(a)*FUN.wr,FUN.wy+Math.cos(a)*FUN.wr,FUN.wz);});
   if(!(RIDE.on&&RIDE.kind==='coaster')){const p=FUN.curve.getPointAt(0),t=FUN.curve.getTangentAt(0);FUN.cart.position.copy(p);FUN.cart.lookAt(p.x+t.x,p.y+t.y,p.z+t.z);}}
 function rideTick(dt){if(RIDE.kind==='train'||RIDE.kind==='lift'){RIDE.t+=dt;ride2Tick(dt);return;}const P=player.P;RIDE.t+=dt;P.legL.rotation.x=P.legR.rotation.x=-1.4;
-  if(RIDE.kind==='ferris'){const c=FUN.cabs[RIDE.cab];player.x=c.position.x;player.z=c.position.z;player.y=c.position.y-1.45;if(RIDE.t>45&&c.position.y<FUN.wy-FUN.wr+1){rideExit();showMsg('WHAT A VIEW!',2);}}
+  if(RIDE.kind==='ferris'){const c=FUN.cabs[RIDE.cab];player.x=c.position.x;player.z=c.position.z;player.y=c.position.y-1.45;G.bust=0;if(RIDE.t>45&&c.position.y<FUN.wy-FUN.wr+1){rideExit();if(RIDE.want>0){G.wanted=0;G.maxWant=0;G.escapeT=0;lostChase();showMsg('LUCKY BIG WHEEL ESCAPE!',3);feed('The cops got bored waiting and left!','#7dff7d');}else showMsg('WHAT A VIEW!',2);RIDE.want=0;}}
   else{const u=RIDE.u,p=FUN.curve.getPointAt(u),t=FUN.curve.getTangentAt(u);if(u<FUN.topU)RIDE.spd=lerp(RIDE.spd,6,dt*2);else RIDE.spd=Math.sqrt(Math.max(30,25+2*9.8*(FUN.topY-p.y)));
     G.bust=0;RIDE.u+=RIDE.spd*dt/FUN.len;if(RIDE.u>=1){RIDE.u=0;rideExit();if(RIDE.want>0){G.wanted=0;G.maxWant=0;G.escapeT=0;lostChase();showMsg('LUCKY ROLLER COASTER ESCAPE!',3);feed('The cops got dizzy watching you loop around and gave up!','#7dff7d');Jobs.add('coasterescape',1);}else{showMsg('WHEEEE! AGAIN?',2);cash(5);}RIDE.want=0;return;}
     FUN.cart.position.copy(p);FUN.cart.lookAt(p.x+t.x,p.y+t.y,p.z+t.z);player.x=p.x;player.z=p.z;player.y=p.y+0.05;player.h=Math.atan2(t.x,t.z);Cam.yaw+=angDiff(Cam.yaw,player.h)*clamp(dt*3,0,1);Cam.lastMove=G.t;
