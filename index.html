@@ -7096,8 +7096,37 @@ function brSndTick(dt,near){const h=BR.hum;if(!h)return;const c=AU.ctx;h.g.gain.
     else if(k===1)play('door_close',0.14,0.6);else if(k===2)play(pk('metal1','metal2'),0.1,0.45);else if(k===3)play('creature',0.08,0.5);else{play('click',0.35,0.5);play('click',0.25,0.55,0.15);}}}
 
 // ---------- the Wanderer (faceless, harmless: it just sends you back to the start) ----------
-function brWanBuild(){const P=makePerson({shirt:0x1a1a1a,pants:0x1a1a1a,skin:0x2a2a2a,shoe:0x111111});P.root.scale.setScalar(1.3);const em=new THREE.MeshBasicMaterial({color:0xffffff});box(0.12,0.08,0.05,em,-0.15,0.1,0.42,P.head);box(0.12,0.08,0.05,em,0.15,0.1,0.42,P.head);scene.add(P.root);P.root.visible=false;
-  BR.wan={P,x:0,z:0,h:0,ph:0,on:false,path:null,pT:0,next:null};}
+function brWanBuild(){const root=new THREE.Group();const dk=new THREE.MeshLambertMaterial({color:0x0e0e12}),dk2=new THREE.MeshLambertMaterial({color:0x1a1a22});
+  const cyl=(r0,r1,h,m)=>{const g=new THREE.CylinderGeometry(r0,r1,h,8);g.translate(0,-h/2,0);return new THREE.Mesh(g,m);};
+  const body=new THREE.Group();body.position.y=1.55;root.add(body);
+  const torso=cyl(0.22,0.3,1.25,dk);torso.geometry.translate(0,1.25,0);torso.scale.z=0.7;body.add(torso);
+  const ribs=cyl(0.26,0.26,0.5,dk2);ribs.position.y=1.05;ribs.scale.z=0.72;body.add(ribs);
+  // hunched neck + long smooth head
+  const neck=new THREE.Group();neck.position.set(0,1.25,0.05);neck.rotation.x=0.45;body.add(neck);const nk=cyl(0.07,0.09,0.35,dk);nk.geometry.translate(0,0.35,0);neck.add(nk);
+  const head=new THREE.Group();head.position.set(0,0.35,0.02);neck.add(head);const hd=new THREE.Mesh(new THREE.SphereGeometry(0.26,14,12),dk);hd.scale.set(0.95,1.45,1);hd.position.y=0.3;head.add(hd);
+  const eyeM=new THREE.MeshBasicMaterial({color:0xffffff});const eyes=[];for(const sx of[-0.09,0.09]){const e=new THREE.Mesh(new THREE.SphereGeometry(0.045,8,6),eyeM);e.position.set(sx,0.36,0.24);e.scale.y=0.6;head.add(e);eyes.push(e);}
+  const glow=canvasTex(64,64,(g)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,240,1)');r.addColorStop(0.3,'rgba(255,255,200,.45)');r.addColorStop(1,'rgba(255,255,200,0)');g.fillStyle=r;g.fillRect(0,0,64,64);});
+  const glowS=[];for(const sx of[-0.09,0.09]){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));sp.scale.set(0.35,0.35,1);sp.position.set(sx,0.36,0.28);head.add(sp);glowS.push(sp);}
+  // long dangling arms with long fingers
+  const arm=(sx)=>{const sh=new THREE.Group();sh.position.set(sx*0.32,1.15,0);body.add(sh);const up=cyl(0.06,0.05,0.85,dk);sh.add(up);const el=new THREE.Group();el.position.y=-0.85;sh.add(el);const lo=cyl(0.05,0.04,0.85,dk);el.add(lo);
+    for(let k=-1;k<=1;k++){const f=cyl(0.015,0.008,0.38,dk2);f.position.set(k*0.035,-0.85,0);f.rotation.z=k*0.12;el.add(f);}sh.rotation.z=sx*0.08;return{sh,el};};
+  const aL=arm(-1),aR=arm(1);
+  // thin legs
+  const leg=(sx)=>{const hp=new THREE.Group();hp.position.set(sx*0.13,1.55,0);root.add(hp);const th=cyl(0.08,0.06,0.8,dk);hp.add(th);const kn=new THREE.Group();kn.position.y=-0.8;hp.add(kn);const sh=cyl(0.06,0.04,0.75,dk);kn.add(sh);return{hp,kn};};
+  const lL=leg(-1),lR=leg(1);
+  // shadow blob on the floor
+  const sh=new THREE.Mesh(new THREE.CircleGeometry(0.8,16),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.35,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=0.03;root.add(sh);
+  root.visible=false;scene.add(root);BR.wan={P:{root},body,neck,head,aL,aR,lL,lR,eyes,glowS,x:0,z:0,h:0,ph:0,on:false,path:null,pT:0,next:null,glT:2,tw:0};}
+function brWanAnim(w,dt,mv){const ph=w.ph,s=mv?1:0;
+  w.lL.hp.rotation.x=Math.sin(ph)*0.45*s;w.lR.hp.rotation.x=-Math.sin(ph)*0.45*s;w.lL.kn.rotation.x=Math.max(0,-Math.sin(ph))*0.6*s;w.lR.kn.rotation.x=Math.max(0,Math.sin(ph))*0.6*s;
+  w.aL.sh.rotation.x=-Math.sin(ph)*0.25*s+Math.sin(G.t*1.3)*0.05;w.aR.sh.rotation.x=Math.sin(ph)*0.25*s+Math.sin(G.t*1.1)*0.05;w.aL.el.rotation.x=-0.15;w.aR.el.rotation.x=-0.15;
+  w.body.rotation.x=0.18+Math.sin(ph*2)*0.03*s;w.body.rotation.z=Math.sin(ph)*0.06*s;w.body.position.y=1.55+Math.abs(Math.sin(ph))*0.05*s;
+  // twitchy head
+  w.tw-=dt;if(w.tw<=0){w.tw=rnd(0.6,2.5);w.hx=rnd(-0.5,0.5);w.hz=rnd(-0.35,0.35);}w.head.rotation.y=lerp(w.head.rotation.y,w.hx||0,clamp(dt*25,0,1));w.head.rotation.z=lerp(w.head.rotation.z,w.hz||0,clamp(dt*25,0,1));
+  const gl=0.3+Math.sin(G.t*6)*0.06;for(const g of w.glowS)g.scale.set(gl,gl,1);
+  // glitch: jumps and flickers now and then
+  w.glT-=dt;const R=w.P.root;R.scale.set(1,1,1);if(w.glT<=0){w.glT=rnd(1.5,4);w.gl=0.18;}if(w.gl>0){w.gl-=dt;R.position.x+=rnd(-0.25,0.25);R.position.z+=rnd(-0.25,0.25);R.scale.set(rnd(0.85,1.15),rnd(0.95,1.08),1);R.visible=Math.random()<0.7;}else R.visible=true;
+  if(Math.random()<dt*3)puff(w.x+rnd(-0.4,0.4),rnd(0.3,2.6),w.z+rnd(-0.4,0.4),0x050507,0.15,0.4,0.2,0.4);}
 function brNext(ci,cj,ti,tj){const N=BR.N,E=BR.E,S=BR.S;const prev=new Map(),k=(i,j)=>i*N+j;const q=[[ci,cj]];prev.set(k(ci,cj),null);
   while(q.length){const[i,j]=q.shift();if(i===ti&&j===tj)break;const nb=[];if(i<N-1&&!E[i][j])nb.push([i+1,j]);if(i>0&&!E[i-1][j])nb.push([i-1,j]);if(j<N-1&&!S[i][j])nb.push([i,j+1]);if(j>0&&!S[i][j-1])nb.push([i,j-1]);for(const n of nb){const kk=k(n[0],n[1]);if(!prev.has(kk)){prev.set(kk,[i,j]);q.push(n);}}}
   let c=[ti,tj];if(!prev.has(k(ti,tj)))return null;while(true){const p=prev.get(k(c[0],c[1]));if(!p||(p[0]===ci&&p[1]===cj))return c;c=p;}}
@@ -7115,8 +7144,8 @@ function brTick(dt){
   if(!W)brWanBuild();const w=BR.wan;if(!w.on&&BR.t>10){w.on=true;const[x,z]=brCell(BR.N-3,2);w.x=x;w.z=z;w.P.root.visible=true;}
   if(w.on){w.pT-=dt;const[ci,cj]=brCellOf(w.x,w.z),[ti,tj]=brCellOf(pl.x,pl.z);if(w.pT<=0){w.pT=0.4;w.next=(ci===ti&&cj===tj)?null:brNext(ci,cj,ti,tj);}
     let tx=pl.x,tz=pl.z;if(w.next){const c=brCell(w.next[0],w.next[1]);tx=c[0];tz=c[1];}const dx=tx-w.x,dz=tz-w.z,d=Math.hypot(dx,dz);const spd=3.4;
-    if(d>0.1){w.h+=angDiff(w.h,Math.atan2(dx,dz))*clamp(dt*6,0,1);w.x+=dx/d*Math.min(spd*dt,d);w.z+=dz/d*Math.min(spd*dt,d);w.ph+=dt*spd*1.6;animPerson(w.P,w.ph,0.35,dt,false);}
-    w.P.root.position.set(w.x,0,w.z);w.P.root.rotation.y=w.h;
+    if(d>0.1){w.h+=angDiff(w.h,Math.atan2(dx,dz))*clamp(dt*6,0,1);w.x+=dx/d*Math.min(spd*dt,d);w.z+=dz/d*Math.min(spd*dt,d);w.ph+=dt*spd*1.3;w.mv=true;}else w.mv=false;
+    w.P.root.position.set(w.x,0,w.z);w.P.root.rotation.y=w.h;brWanAnim(w,dt,w.mv);
     if(near<1.3&&pl.state==='foot'){play('laser',0.5,0.25);brGlitch(true);setTimeout(()=>brGlitch(false),500);const[x,z]=brCell(0,0);pl.x=x;pl.z=z;const[a,b]=brCell(BR.N-3,2);w.x=a;w.z=b;feed('The Wanderer caught you... and you glitched back to the start!','#e8d78a');}}}
 function brSky(){if(!BR.in)return;_sky.setHex(0xbfae6a);scene.background=_sky;scene.fog.color.copy(_sky);scene.fog.near=3;scene.fog.far=36;}
 function brCam(){if(!BR.in)return;const t=new THREE.Vector3(player.x,player.y+1.6,player.z);const d=camera.position.clone();d.y=Math.min(d.y,BR.H-0.35);
