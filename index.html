@@ -6487,7 +6487,7 @@ function sCD(k,t){const n=G.t;if((S2.cd[k]||-99)>n)return false;S2.cd[k]=n+t;ret
 // what is under the player's feet
 function surfKind(x,z,y){
   if(MECH.in)return 'metal';
-  if(BR.in)return 'dirt';
+  if(BR.in||BC.in)return 'dirt';
   if(dist2(x,z,SNOW.x,SNOW.z)<SNOW.R*SNOW.R)return 'snow';
   if(inLake(x,z,1))return 'water';
   if(Math.abs(x-BEACH.x)<18&&Math.abs(z-BEACH.z)<36)return 'sand';
@@ -6547,7 +6547,7 @@ function voiceHurt(x,z,fem,vol){if(!sCD('vh',0.12))return;play3(fem?pk('hurtf1',
 
 // per-frame: ambience beds, trains, mech machines, heli rotor, events, extra life sounds
 function snd2Tick(dt){if(!AU.ctx||!sndLoad.done)return;const pl=G.car||player;const hr=G.time/60,night=hr>=20||hr<5;
-  const inB=MECH.in||BR.in;const mute=inB?0:1;
+  const inB=MECH.in||BR.in||BC.in;const mute=inB?0:1;
   if(inB){loopSet('amb_city',0);loopSet('amb_farm',0);loopSet('amb_forest',0);}
   loopSet('amb_bunker',inB?0.35:0);
   const ld=Math.hypot(pl.x-LAKE.x,pl.z-LAKE.z)-LAKE.R;loopSet('amb_lake',mute*clamp(1-ld/70,0,1)*0.35);
@@ -6704,7 +6704,7 @@ const MANS=[];
 const WX={k:null,t:0,dur:1,next:rnd(240,420),x:0,z:0,h:0,o:null,segs:[],deb:[],water:null,lvl:0,slow:1,hitCD:0,sndT:0,inCity:false};
 const PH={m:null};
 const ALLY={P:null,x:0,z:0,y:0,h:0,t:0,ph:0,talkT:0};
-function inZone3(x,z){return inZoneBR(x,z)||Math.abs(x-JAIL.x)<JAIL.S+16&&Math.abs(z-JAIL.z)<JAIL.S+16;}
+function inZone3(x,z){return inZoneBR(x,z)||inZoneBC(x,z)||Math.abs(x-JAIL.x)<JAIL.S+16&&Math.abs(z-JAIL.z)<JAIL.S+16;}
 
 // ---------- build ----------
 function buildExtras3(){const J=JAIL,S=J.S,x=J.x,z=J.z,H=5;
@@ -6736,13 +6736,13 @@ function buildExtras3(){const J=JAIL,S=J.S,x=J.x,z=J.z,H=5;
   const grate=canvasTex(64,64,(g)=>{g.fillStyle='#3a3a3a';g.fillRect(0,0,64,64);g.strokeStyle='#1c1c1c';g.lineWidth=4;for(let i=10;i<64;i+=11){g.beginPath();g.moveTo(i,4);g.lineTo(i,60);g.stroke();}g.beginPath();g.arc(32,32,30,0,7);g.stroke();});
   const gm=new THREE.MeshLambertMaterial({map:grate});const cg=new THREE.CylinderGeometry(1,1,0.08,18);
   for(const[i,j,n]of[[1,1,'Northwest'],[6,1,'Northeast'],[1,6,'Southwest'],[6,6,'Southeast'],[3,4,'Downtown'],[5,3,'Uptown'],[2,3,'Old Town']]){const mx=RC[i]+4,mz=RC[j]+4;const o=new THREE.Mesh(cg,gm);o.position.set(mx,0.05,mz);scene.add(o);MANS.push({x:mx,z:mz,name:n});addPlace('manhole',mx,mz,2.2,n);}
-  addPlace('rccfly',W.airport.x+18,W.airport.z+6,3,'Flights');{const fx=W.airport.x+18,fz=W.airport.z+9;box(4,2.6,2,0xc81818,fx,1.3,fz);box(4.4,0.25,2.4,0x8a1010,fx,2.72,fz);addSolid(fx-2,fz-1,fx+2,fz+1,2.6,'kiosk');const s=makeSign('FLIGHTS','#c81818','#fff',3.6,0.9);s.position.set(fx,3.4,fz-1.05);s.rotation.y=Math.PI;const s2=makeSign('FLIGHTS','#c81818','#fff',3.6,0.9);s2.position.set(fx,3.4,fz+1.05);}buildRCC();buildBR();catsBuild();
+  addPlace('rccfly',W.airport.x+18,W.airport.z+6,3,'Flights');{const fx=W.airport.x+18,fz=W.airport.z+9;box(4,2.6,2,0xc81818,fx,1.3,fz);box(4.4,0.25,2.4,0x8a1010,fx,2.72,fz);addSolid(fx-2,fz-1,fx+2,fz+1,2.6,'kiosk');const s=makeSign('FLIGHTS','#c81818','#fff',3.6,0.9);s.position.set(fx,3.4,fz-1.05);s.rotation.y=Math.PI;const s2=makeSign('FLIGHTS','#c81818','#fff',3.6,0.9);s2.position.set(fx,3.4,fz+1.05);}buildRCC();buildBR();buildBC();catsBuild();
 }
 
 // ---------- Rocco joins the Hood Guys ----------
 function roccoJoinCheck(){sv();if((SAVE.roccoWins||0)>=3&&!SAVE.rocco){SAVE.rocco=true;SAVE.roccoOff=false;save();Jobs.add('roccoally',1);
   cutscene('ROCCO SWITCHES SIDES','Rocco sits down on the curb and takes off his red cap.<br><br>"Three times, kid. Three times you beat me, and you never called the cops on me once."<br><br>"Goldman never even paid me the full bounty. He lies to me like he lies to the whole city. I am done being his guard dog."<br><br>He pulls on a big grey hoodie. "From now on, Big Cap Rocco rolls with the <b>Hood Guys</b>."<br><br>Rocco now follows you and fights for you. Cops have a harder time busting you when he is close. Call him on your <b>Phone (O)</b>.',null,'Welcome to the crew');}}
-function allyTick(dt){const show=SAVE.rocco&&!SAVE.roccoOff&&!MECH.in&&!JAIL.in&&!BR.in;if(!show){if(ALLY.P)ALLY.P.root.visible=false;return;}
+function allyTick(dt){const show=SAVE.rocco&&!SAVE.roccoOff&&!MECH.in&&!JAIL.in&&!BR.in&&!BC.in;if(!show){if(ALLY.P)ALLY.P.root.visible=false;return;}
   const pl=player;if(!ALLY.P){const P=makePerson({hood:true,shirt:0x8a8f98,pants:0x222222,skin:0xc8906a,shoe:0xffffff});P.root.scale.setScalar(1.45);
     const ch=new THREE.Mesh(new THREE.TorusGeometry(0.26,0.05,6,14),mat(0xffd21f));ch.rotation.x=Math.PI/2.4;ch.position.set(0,1.32,0.2);P.body.add(ch);scene.add(P.root);ALLY.P=P;ALLY.x=pl.x+3;ALLY.z=pl.z+3;}
   const A=ALLY,P=A.P;if(G.car){P.root.visible=false;A.x=pl.x;A.z=pl.z;return;}if(!P.root.visible){P.root.visible=true;A.x=pl.x-2.5;A.z=pl.z-2.5;}
@@ -6798,8 +6798,8 @@ function wxStart(k){wxBuild();WX.k=k;const pl=player;
     showMsg('TORNADO WARNING!',3);feed('A twister is spinning through town! Stay away... or ride it?','#ff8080');SEC.rainT=Math.max(SEC.rainT,60);play('whoosh2',0.6,0.6);}
   else{WX.dur=WX.t=80;WX.lvl=0;WX.water.visible=true;WX.inCity=false;showMsg('FLOOD!',3);feed('The river overflowed! The streets are full of water. Everything is slow and splashy.','#9cf');SEC.rainT=Math.max(SEC.rainT,70);play('splash',0.6,0.7);}}
 function wxEnd(){if(WX.k==='flood'){WX.water.visible=false;if(WX.inCity)Jobs.add('flood',1);feed('The water is gone. The streets are dry again.','#9cf');}else{WX.o.visible=false;feed('The tornado is gone.','#9cf');}WX.k=null;WX.slow=1;WX.lvl=0;WX.next=rnd(320,560);}
-function wxTick(dt){if(!WX.k){if(BR.in||rccIn()||MECH.in||JAIL.in||RIDE.on||ARN.on)return;WX.next-=dt;if(WX.next<=0)wxStart(Math.random()<0.5?'tornado':'flood');return;}
-  if(rccIn()||BR.in){wxEnd();return;}WX.t-=dt;if(WX.k==='tornado')torTick(dt);else floodTick(dt);if(WX.t<=0)wxEnd();}
+function wxTick(dt){if(!WX.k){if(BR.in||BC.in||rccIn()||MECH.in||JAIL.in||RIDE.on||ARN.on)return;WX.next-=dt;if(WX.next<=0)wxStart(Math.random()<0.5?'tornado':'flood');return;}
+  if(rccIn()||BR.in||BC.in){wxEnd();return;}WX.t-=dt;if(WX.k==='tornado')torTick(dt);else floodTick(dt);if(WX.t<=0)wxEnd();}
 function torTick(dt){const pl=G.car||player;const want=Math.atan2(pl.x-WX.x,pl.z-WX.z)+Math.sin(G.t*0.4)*1.1;WX.h+=angDiff(WX.h,want)*clamp(dt*0.5,0,1);
   WX.x+=Math.sin(WX.h)*7*dt;WX.z+=Math.cos(WX.h)*7*dt;WX.x=clamp(WX.x,-650,650);WX.z=clamp(WX.z,-650,650);
   const fade=clamp(Math.min(WX.dur-WX.t,WX.t)/4,0,1);WX.o.position.set(WX.x,0,WX.z);WX.o.scale.set(fade,1,fade);
@@ -6820,7 +6820,7 @@ function floodTick(dt){const up=clamp((WX.dur-WX.t)/10,0,1),down=clamp(WX.t/10,0
     if(inC&&!G.car&&player.state==='foot'&&Math.random()<dt*2.5&&(K.KeyW||K.KeyA||K.KeyS||K.KeyD||Touch.act)){puff(pl.x,0.5,pl.z,0xcfe6ff,0.5,0.4,0.4,0.5);if(Math.random()<0.3)play('splash',0.15,rnd(1.2,1.6));}}}
 
 // ---------- phone ----------
-function phonePanel(){if(BR.in){panel('PHONE',c=>c.insertAdjacentHTML('beforeend','<div style="line-height:1.6">NO SIGNAL<br>Just a buzzing sound...</div>'));return;}panel('PHONE',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px;opacity:.85">Contacts'+(JAIL.in?' (no signal in jail)':'')+'</div>');
+function phonePanel(){if(BR.in||BC.in){panel('PHONE',c=>c.insertAdjacentHTML('beforeend','<div style="line-height:1.6">NO SIGNAL<br>Just a buzzing sound...</div>'));return;}panel('PHONE',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px;opacity:.85">Contacts'+(JAIL.in?' (no signal in jail)':'')+'</div>');
   if(PH.m)row(c,'Tony the Fixer','Job: '+PH.m.name,'Quit job','d',()=>{phEnd(false,'You quit the job. Tony: "Fine, kid. Call me later."');closePanels();});
   else row(c,'Tony the Fixer','Quick jobs for cash. Jobs done: '+(SAVE.tony||0),'Get a job','g',()=>{closePanels();phStart();},JAIL.in||MECH.in||rccIn());
   row(c,'Hood Taxi',rccIn()?'No Hood Taxis in Red Cap City':G.car?'Get out of the car first':(G.wanted>0?'Taxis do not pick up wanted people':'Fast ride across town'),'$50','b',()=>taxiPanel(),rccIn()||JAIL.in||MECH.in||G.wanted>0||!!G.car);
@@ -6848,10 +6848,10 @@ function phTick(dt){const m=PH.m;if(!m)return;m.t-=dt;const pl=G.car||player;
   if(m.t<=0)phEnd(false,'Too slow! Tony: "Next time, kid."');}
 
 // ---------- hooks (called from extras2.js) ----------
-function extrasTick3(dt){meowTick(dt);brTick(dt);rccTick(dt);allyTick(dt);jailTick(dt);wxTick(dt);phTick(dt);}
-function extraLabel3(d){const k=d.kind;{const c=catLabel(d);if(c)return c;}{const b=brLabel(d);if(b)return b;}{const r=rccLabel(d);if(r)return r;}if(k==='bail')return JAIL.in?'Press E: Bail booth':'The bail booth is closed.';if(k==='crack')return JAIL.in?(JAIL.open?'The wall is open! RUN!':'Press E again and again: dig through the crack ('+JAIL.dig+'/12)'):'A cracked wall...';if(k==='manhole')return 'Press E: Climb into the sewer';return null;}
-function extraPlace3(d){const k=d.kind;if(catPlace(d))return true;if(brPlace(d))return true;if(rccPlace(d))return true;if(k==='bail'){if(JAIL.in)bailPanel();return true;}if(k==='crack'){jailDig();return true;}if(k==='manhole'){const m=MANS.find(q=>q.name===d.name);sewerPanel(m);return true;}return false;}
-function missionText3(){if(BR.in)return brMission();{const r=rccMission();if(r)return r;}if(JAIL.in)return JAIL.open?'The wall is open! Get out!':'You are in JAIL. Pay bail, sleep, or dig out.';const m=PH.m;if(m){const t=Math.max(0,Math.ceil(m.t));if(m.k==='deliver')return 'TONY: deliver the package to the green beam '+t+'s';if(m.k==='bags')return 'TONY: find the cash bags '+m.got+'/6  '+t+'s';return 'TONY: drive through the rings '+m.i+'/5  '+t+'s';}
+function extrasTick3(dt){meowTick(dt);brTick(dt);bcTick(dt);rccTick(dt);allyTick(dt);jailTick(dt);wxTick(dt);phTick(dt);}
+function extraLabel3(d){const k=d.kind;{const c=catLabel(d);if(c)return c;}{const q=bcLabel(d);if(q)return q;}{const b=brLabel(d);if(b)return b;}{const r=rccLabel(d);if(r)return r;}if(k==='bail')return JAIL.in?'Press E: Bail booth':'The bail booth is closed.';if(k==='crack')return JAIL.in?(JAIL.open?'The wall is open! RUN!':'Press E again and again: dig through the crack ('+JAIL.dig+'/12)'):'A cracked wall...';if(k==='manhole')return 'Press E: Climb into the sewer';return null;}
+function extraPlace3(d){const k=d.kind;if(catPlace(d))return true;if(bcPlace(d))return true;if(brPlace(d))return true;if(rccPlace(d))return true;if(k==='bail'){if(JAIL.in)bailPanel();return true;}if(k==='crack'){jailDig();return true;}if(k==='manhole'){const m=MANS.find(q=>q.name===d.name);sewerPanel(m);return true;}return false;}
+function missionText3(){if(BR.in)return brMission();if(BC.in)return bcMission();{const r=rccMission();if(r)return r;}if(JAIL.in)return JAIL.open?'The wall is open! Get out!':'You are in JAIL. Pay bail, sleep, or dig out.';const m=PH.m;if(m){const t=Math.max(0,Math.ceil(m.t));if(m.k==='deliver')return 'TONY: deliver the package to the green beam '+t+'s';if(m.k==='bags')return 'TONY: find the cash bags '+m.got+'/6  '+t+'s';return 'TONY: drive through the rings '+m.i+'/5  '+t+'s';}
   if(WX.k==='tornado')return 'TORNADO! '+Math.ceil(WX.t)+'s';if(WX.k==='flood')return 'FLOOD! '+Math.ceil(WX.t)+'s';return '';}
 function extraIcons3(l){l.push([JAIL.x,JAIL.z,'JL','#bbb']);if(SAVE.rcc)l.push([W.airport.x+18,W.airport.z+6,'FL','#f55']);for(const m of MANS)l.push([m.x,m.z,'MH','#9c9']);}
 function extraMarks3(g,tp){const m=PH.m;if(m){m.pts.forEach((p,i)=>{if(m.k==='bags'&&!m.objs[i].visible)return;if(m.k==='rings'&&i<m.i)return;const[a,b]=tp(p[0],p[1]);g.fillStyle=m.k==='deliver'?'#4f6':m.k==='bags'?'#7dff7d':(i===m.i?'#fd2':'#a90');g.beginPath();g.arc(a,b,m.k==='deliver'?6+Math.sin(G.t*6)*1.5:4,0,7);g.fill();});}
@@ -7150,7 +7150,7 @@ function brTick(dt){
     w.P.root.position.set(w.x,0,w.z);w.P.root.rotation.y=w.h;brWanAnim(w,dt,w.mv);
     if(near<1.3&&pl.state==='foot'){play('laser',0.5,0.25);brGlitch(true);setTimeout(()=>brGlitch(false),500);const[x,z]=brCell(0,0);pl.x=x;pl.z=z;const[a,b]=brCell(BR.N-3,2);w.x=a;w.z=b;feed('The Wanderer caught you... and you glitched back to the start!','#e8d78a');}}}
 function brSky(){if(!BR.in)return;_sky.setHex(0xbfae6a);scene.background=_sky;scene.fog.color.copy(_sky);scene.fog.near=3;scene.fog.far=36;}
-function brCam(){if(!BR.in)return;const t=new THREE.Vector3(player.x,player.y+1.6,player.z);const d=camera.position.clone();d.y=Math.min(d.y,BR.H-0.35);
+function brCam(){bcCam();if(!BR.in)return;const t=new THREE.Vector3(player.x,player.y+1.6,player.z);const d=camera.position.clone();d.y=Math.min(d.y,BR.H-0.35);
   for(let i=1;i<=12;i++){const p=t.clone().lerp(d,i/12);if(solidHeightAt(p.x,p.z)>2){d.copy(t.clone().lerp(d,Math.max(0.08,(i-1.5)/12)));break;}}camera.position.copy(d);camera.lookAt(t);}
 function brMini(c,g,R){g.save();g.clearRect(0,0,c.width,c.height);g.beginPath();g.arc(R,R,R,0,7);g.clip();g.fillStyle='#bfae6a';g.fillRect(0,0,c.width,c.height);for(let i=0;i<300;i++){g.fillStyle=Math.random()<0.5?'#00000033':'#ffffff33';g.fillRect(Math.random()*c.width,Math.random()*c.height,3,3);}
   g.fillStyle='#3a2f10';g.font='bold 16px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('NO SIGNAL',R,R);g.restore();}
@@ -7158,6 +7158,166 @@ function brLabel(d){if(d.kind==='brexit')return 'Press E: Open the EXIT door';re
 function brPlace(d){if(d.kind!=='brexit')return false;if(!BR.in)return true;play('door_open',0.6);fadeDo(()=>{brLeave();sv();const first=!SAVE.done.backrooms;Jobs.add('backrooms',1);unlockHoodie('backrooms','Backrooms Hoodie');showMsg('YOU ESCAPED THE BACKROOMS',3);
   feed(first?'You stumble out onto the grass. Was that real?':'Back in the real world.','#e8d78a');});return true;}
 function brMission(){return BR.in?'THE BACKROOMS: find the EXIT':'';}
+
+// ===== SECRET: THE BOB CAVE (2026-12-05). A cave hidden at the foot of a boundary mountain far north-west.
+// Inside live the Bobs and King Bob (they look exactly like the Bobs from Deep Chaos Diggers). King Bob gives the Bob Hoodie. =====
+const BC={X:0,Z:-2600,R:32,in:false,cool:0,bobs:[],king:null,fire:null,light:null,talkT:0,sT:0};
+const BCM={x:-880,z:-860};                 // the mountain
+const BCE=(()=>{const d=Math.hypot(BCM.x,BCM.z),ux=-BCM.x/d,uz=-BCM.z/d;return{x:BCM.x+ux*130,z:BCM.z+uz*130,ux,uz,h:Math.atan2(ux,uz)};})(); // the cave mouth
+function inZoneBC(x,z){return dist2(x,z,BCE.x,BCE.z)<22*22;}
+
+// ---------- a Bob, built like buildBob() in Deep Chaos Diggers ----------
+function bcBob(o){o=o||{};const g=new THREE.Group(),body=new THREE.Group();g.add(body);
+  const shirt=o.shirt!=null?o.shirt:pick([0x3a6ad0,0x3ab04a,0xe0a020,0xb040c0,0xe05050]),PA=o.pants!=null?o.pants:0x2a3a6a,SK=0xf0c8a0;
+  const bx=(w,h,d,col,x,y,z,p)=>{const m=new THREE.Mesh(BOX,mat(col));m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=true;(p||body).add(m);return m;};
+  const legL=new THREE.Group(),legR=new THREE.Group();legL.position.set(-.12,.6,0);legR.position.set(.12,.6,0);body.add(legL,legR);bx(.18,.6,.18,PA,0,-.3,0,legL);bx(.18,.6,.18,PA,0,-.3,0,legR);
+  bx(.5,.6,.3,shirt,0,.9,0);
+  const armL=new THREE.Group(),armR=new THREE.Group();armL.position.set(-.33,1.18,0);armR.position.set(.33,1.18,0);body.add(armL,armR);bx(.14,.55,.14,shirt,0,-.26,0,armL);bx(.14,.55,.14,shirt,0,-.26,0,armR);bx(.13,.1,.13,SK,0,-.56,0,armL);bx(.13,.1,.13,SK,0,-.56,0,armR);
+  const head=new THREE.Group();head.position.y=1.42;body.add(head);bx(.42,.42,.4,SK,0,0,0,head);
+  bx(.1,.1,.02,0xffffff,-.1,.05,.21,head);bx(.1,.1,.02,0xffffff,.1,.05,.21,head);bx(.05,.05,.02,0x111111,-.08,.04,.225,head);bx(.05,.05,.02,0x111111,.12,.06,.225,head); // derpy eyes
+  bx(.2,.04,.02,0x8a3020,0,-.12,.21,head);
+  let prop=null;
+  if(o.king){bx(.44,.12,.42,0xffd040,0,.28,0,head);for(const x of[-.15,0,.15])bx(.06,x?.14:.16,.06,0xffd040,x,.4,0,head);bx(.08,.08,.03,0xe02020,0,.3,.22,head);
+    bx(.5,.8,.04,0xc02020,0,.9,-.2);bx(.3,.04,.04,0xffffff,0,1.12,.17);bx(.54,.06,.34,0xffd040,0,.62,0);}
+  else{bx(.44,.1,.42,o.hat!=null?o.hat:0xe03c3c,0,.26,0,head);bx(.06,.12,.06,0x222222,0,.36,0,head);prop=bx(.6,.03,.08,0xffd030,0,.43,0,head);}
+  const s=o.size||1;g.scale.setScalar(s);
+  const tg=textSprite(o.name||'Bob',o.king?'#ffd040':'#ffffff',0.55);tg.position.y=2.15;g.add(tg);
+  return{g,body,legL,legR,armL,armR,head,prop,ph:Math.random()*6,s};}
+function bcAnim(b,dt,mv){b.ph+=dt*(mv?9:2);const a=mv?Math.sin(b.ph)*0.6:0;b.legL.rotation.x=a;b.legR.rotation.x=-a;b.armL.rotation.x=-a*0.8;b.armR.rotation.x=a*0.8;b.body.position.y=mv?Math.abs(Math.sin(b.ph))*0.06:0;
+  b.head.rotation.z=Math.sin(b.ph*0.5)*0.12;if(b.prop)b.prop.rotation.y+=dt*14;}
+
+function buildBC(){
+  // --- outside: the mountain with a dark cave mouth at its foot, half hidden by boulders and pines ---
+  const rock=mat(0x6d7f8f),rock2=mat(0x5d6c79),dark=new THREE.MeshBasicMaterial({color:0x050404});
+  const mt=new THREE.Mesh(new THREE.ConeGeometry(130,280,9),rock);mt.position.set(BCM.x,135,BCM.z);scene.add(mt);
+  const mt2=new THREE.Mesh(new THREE.ConeGeometry(80,170,7),rock2);mt2.position.set(BCM.x+90,80,BCM.z-40);scene.add(mt2);
+  addSolid(BCM.x-80,BCM.z-80,BCM.x+80,BCM.z+80,200,'bcmountain');
+  const g=new THREE.Group();g.position.set(BCE.x,0,BCE.z);g.rotation.y=BCE.h;scene.add(g);
+  const r=(w,h,d,m,x,y,z,ry)=>{const o=new THREE.Mesh(BOX,m);o.scale.set(w,h,d);o.position.set(x,y,z);o.rotation.y=ry||0;o.castShadow=o.receiveShadow=true;g.add(o);return o;};
+  r(16,14,10,rock2,-11,7,-6);r(16,14,10,rock2,11,7,-6);r(14,9,10,rock,0,12.5,-6);r(30,6,12,rock,0,17,-8);   // cliff face around the mouth
+  const hole=new THREE.Mesh(new THREE.PlaneGeometry(6,8),dark);hole.position.set(0,4,-0.9);g.add(hole);
+  const arch=new THREE.Mesh(new THREE.CircleGeometry(3,16,0,Math.PI),dark);arch.position.set(0,8,-0.9);g.add(arch);
+  r(3,3.5,6,dark,0,1.75,-3.5);
+  for(const[x,z,s]of[[-5,4,3],[4.5,5,3.6],[-1,8,2.4],[7,1,2.2],[-8,0,2.6]]){const b=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),rock2);b.position.set(x,s*0.6,z);b.rotation.set(x,z,s);b.castShadow=true;g.add(b);}
+  // a tiny clue: a red propeller cap left on a rock
+  const cap=new THREE.Group();cap.position.set(4.5,7.4,5);g.add(cap);const c1=new THREE.Mesh(BOX,mat(0xe03c3c));c1.scale.set(.44,.1,.42);cap.add(c1);const c2=new THREE.Mesh(BOX,mat(0x222222));c2.scale.set(.06,.12,.06);c2.position.y=.1;cap.add(c2);const c3=new THREE.Mesh(BOX,mat(0xffd030));c3.scale.set(.6,.03,.08);c3.position.y=.17;cap.add(c3);BC.capProp=c3;
+  for(const[x,z]of[[-14,6],[14,8],[-18,14],[18,16],[-9,14],[10,14]]){const wx=BCE.x+Math.cos(BCE.h)*x+Math.sin(BCE.h)*z,wz=BCE.z-Math.sin(BCE.h)*x+Math.cos(BCE.h)*z;tree(wx,wz,rnd(1.4,1.9));}
+  addPlace('bcin',BCE.x+BCE.ux*1.5,BCE.z+BCE.uz*1.5,3.2,'Cave');
+
+  // --- inside: the Bob Cave ---
+  const X=BC.X,Z=BC.Z,R=BC.R;
+  const rt=canvasTex(128,128,(q)=>{q.fillStyle='#4a3a2c';q.fillRect(0,0,128,128);for(let i=0;i<900;i++){q.fillStyle=pick(['#3e3024','#56463a','#2f251c','#625040']);q.fillRect(Math.random()*128,Math.random()*128,rnd(2,7),rnd(2,6));}},true);rt.repeat.set(8,2);
+  const wallM=new THREE.MeshLambertMaterial({map:rt,side:THREE.BackSide});
+  const wall=new THREE.Mesh(new THREE.CylinderGeometry(R+2,R+4,16,28,1,true),wallM);wall.position.set(X,8,Z);scene.add(wall);
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(R+2,28,10,0,Math.PI*2,0,Math.PI/2),wallM);dome.scale.y=0.45;dome.position.set(X,16,Z);scene.add(dome);
+  const ft=canvasTex(128,128,(q)=>{q.fillStyle='#5a4a38';q.fillRect(0,0,128,128);for(let i=0;i<2500;i++){q.fillStyle=pick(['#4e3f30','#665442','#52432f']);q.fillRect(Math.random()*128,Math.random()*128,2,2);}},true);ft.repeat.set(10,10);
+  const fl=new THREE.Mesh(new THREE.CircleGeometry(R+4,32),new THREE.MeshLambertMaterial({map:ft}));fl.rotation.x=-Math.PI/2;fl.position.set(X,0.01,Z);fl.receiveShadow=true;scene.add(fl);
+  const sm=mat(0x54443a);
+  for(let k=0;k<34;k++){const a=rnd(0,6.28),d=rnd(4,R-2),h=rnd(1.5,4.5);const c=new THREE.Mesh(new THREE.ConeGeometry(rnd(0.3,0.8),h,6),sm);c.rotation.x=Math.PI;c.position.set(X+Math.cos(a)*d,16+ (1-d/R)*6-h/2,Z+Math.sin(a)*d);scene.add(c);}
+  for(let k=0;k<16;k++){const a=rnd(0,6.28),d=rnd(R-6,R-1),h=rnd(1,3);const c=new THREE.Mesh(new THREE.ConeGeometry(rnd(0.4,0.9),h,6),sm);c.position.set(X+Math.cos(a)*d,h/2,Z+Math.sin(a)*d);scene.add(c);}
+  // glowing crystals on the walls
+  for(let k=0;k<22;k++){const a=k/22*6.28+rnd(-0.1,0.1),d=R-0.6;const col=pick([0x5fd8ff,0xb07bff,0x7dffb0]);const c=new THREE.Mesh(new THREE.OctahedronGeometry(rnd(0.4,0.9),0),new THREE.MeshBasicMaterial({color:col}));c.scale.y=2;c.position.set(X+Math.cos(a)*d,rnd(0.6,5),Z+Math.sin(a)*d);c.rotation.set(rnd(-0.4,0.4),rnd(0,3),rnd(-0.4,0.4));scene.add(c);}
+  // Bob huts (round mud huts with a red Bob cap on top)
+  const hm=mat(0x7a5a3a);
+  for(const[a,d]of[[0.6,18],[2.1,19],[3.7,17],[4.4,20]]){const hx=X+Math.cos(a)*d,hz=Z+Math.sin(a)*d;const hu=new THREE.Mesh(new THREE.SphereGeometry(3.2,12,8,0,Math.PI*2,0,Math.PI/2),hm);hu.position.set(hx,0,hz);hu.castShadow=true;scene.add(hu);
+    const dr=new THREE.Mesh(new THREE.PlaneGeometry(1.4,1.9),new THREE.MeshBasicMaterial({color:0x140c06}));const ta=Math.atan2(X-hx,Z-hz);dr.position.set(hx+Math.sin(ta)*3.05,0.95,hz+Math.cos(ta)*3.05);dr.rotation.y=ta;scene.add(dr);
+    box(1.6,0.35,1.6,0xe03c3c,hx,3.3,hz);box(2.6,0.08,0.3,0xffd030,hx,3.62,hz);addSolid(hx-2.4,hz-2.4,hx+2.4,hz+2.4,3,'bchut');}
+  // campfire in the middle
+  const fx=X+6,fz=Z+4;for(let k=0;k<6;k++){const l=new THREE.Mesh(BOX,mat(0x5a3a1a));l.scale.set(0.2,0.2,1.4);l.position.set(fx,0.15,fz);l.rotation.y=k/6*3.14;scene.add(l);}
+  const fire=[];for(const[s,c,h]of[[0.7,0xff5a10,1.6],[0.45,0xffb020,1.2],[0.25,0xfff0a0,0.8]]){const f=new THREE.Mesh(new THREE.ConeGeometry(s,h,7),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0.9}));f.position.set(fx,h/2+0.15,fz);scene.add(f);fire.push(f);}BC.fire=fire;BC.fx=fx;BC.fz=fz;
+  const pl=new THREE.PointLight(0xffa050,1.6,46,1.4);pl.position.set(fx,3,fz);scene.add(pl);BC.light=pl;
+  // King Bob's throne at the back
+  const tx=X,tz=Z-R+6;box(4,0.6,3,0xb08a30,tx,0.3,tz);box(3,1.2,2.2,0x8a1a1a,tx,1.2,tz);box(3.4,4.5,0.6,0xb08a30,tx,2.6,tz-1.2);box(1.2,1.2,0.62,0xffd040,tx,4.6,tz-1.2);
+  for(const x of[-1.7,1.7])box(0.5,2,2.4,0xb08a30,tx+x,1.5,tz);
+  const ban=makeSign('KING BOB','#8a1a1a','#ffd040',5,1.2);ban.position.set(tx,8,tz-1.6);
+  addSolid(tx-2.2,tz-1.8,tx+2.2,tz+1.4,2,'throne');
+  const kb=bcBob({king:true,name:'King Bob',shirt:0x2a4ad0,size:2.1});kb.g.position.set(tx,1.0,tz+0.3);scene.add(kb.g);BC.king=kb;addPlace('bcking',tx,tz+3.2,3.6,'King Bob');
+  // the Bobs
+  const hats=[0xe03c3c,0xe03c3c,0xe03c3c,0x3ab04a,0xe03c3c,0xffd030,0xe03c3c,0xe03c3c];
+  for(let k=0;k<8;k++){const b=bcBob({hat:hats[k],name:'Bob'});const a=k/8*6.28;b.x=X+Math.cos(a)*11;b.z=Z+Math.sin(a)*11;b.h=rnd(0,6);b.wt=rnd(0,3);b.tx=b.x;b.tz=b.z;b.g.position.set(b.x,0,b.z);scene.add(b.g);BC.bobs.push(b);}
+  // the way out
+  const ex=new THREE.Mesh(new THREE.PlaneGeometry(4,5.5),new THREE.MeshBasicMaterial({color:0xb89a60}));ex.position.set(X,2.75,Z+R+1.2);ex.rotation.y=Math.PI;scene.add(ex);
+  addPlace('bcout',X,Z+R-2,3.2,'Way out');
+}
+
+// ---------- in / out ----------
+function bcEnter(){BC.in=true;if(G.wanted){G.wanted=0;G.maxWant=0;lostChase();}player.x=BC.X;player.z=BC.Z+BC.R-4;player.y=0;player.vy=0;player.h=Math.PI;
+  sv();const first=!SAVE.bcSeen;SAVE.bcSeen=1;save();showMsg(first?'THE BOB CAVE':'BOB CAVE',3);
+  feed(first?'A secret cave full of... Bobs? They live here! Go and say hi to King Bob on his throne.':'Back in the Bob Cave. Bob!','#ffd040');play('whoosh2',0.5,0.7);setTimeout(()=>bcSay(BC.bobs[0],'BOB!'),900);}
+function bcLeave(){BC.in=false;BC.cool=3;scene.fog.near=120;scene.fog.far=520;player.x=BCE.x+BCE.ux*6;player.z=BCE.z+BCE.uz*6;player.y=0;player.h=BCE.h;}
+function bcSay(b,t){if(!b)return;const y=b===BC.king?5.4:2.6;popText(t,b.g.position.x,y,b.g.position.z,b===BC.king?'#ffd040':'#ffffff',b===BC.king?1.1:0.8);
+  if(b===BC.king)play(pk('ogrelaugh','giant_effort'),0.5,0.9);else play(pk('laughm1','laughm2','grun1','grun2','grun3'),0.35,rnd(1.35,1.6));}
+const BOB_LINES=['Bob.','Bob bob?','BOB!','I am Bob.','Have you seen Bob? Oh wait. I am Bob.','Bob bob bob bob.','Nice hoodie. Very Bob.','Shhh. The King is thinking.','Bob likes rocks.','Is that a Hood Guy? Bob is scared. And excited.','Every Bob is called Bob. Easy.'];
+const KING_LINES=['BOB! (That means hello.)','Welcome back, Honorary Bob.','Bob bob, BOB. (The cave is safe. Bob is happy.)','A king must sit. Bob sits very well.','Wear the hoodie with pride. Bob.'];
+
+function bcTick(dt){
+  if(BC.capProp)BC.capProp.rotation.y+=dt*1.5;
+  // spinning propeller on the Bob Hoodie
+  if(player.P&&player.P.bobProp)player.P.bobProp.rotation.y+=dt*(G.car?6:12);
+  if(!BC.in){if(BC.cool>0)BC.cool-=dt;return;}
+  const pl=player,dx=pl.x-BC.X,dz=pl.z-BC.Z,d=Math.hypot(dx,dz),L=BC.R-1.2;if(d>L){pl.x=BC.X+dx/d*L;pl.z=BC.Z+dz/d*L;}
+  // fire flicker
+  BC.fire.forEach((f,i)=>{f.scale.set(1+Math.sin(G.t*13+i)*0.12,1+Math.sin(G.t*9+i*2)*0.2,1+Math.cos(G.t*11+i)*0.12);});BC.light.intensity=1.5+Math.sin(G.t*17)*0.15+Math.random()*0.15;
+  if(Math.random()<dt*4)puff(BC.fx+rnd(-0.3,0.3),2,BC.fz+rnd(-0.3,0.3),0x555555,0.3,1.4,1.5,0.35);
+  // Bobs wander, then stop and look at you
+  for(const b of BC.bobs){b.wt-=dt;const pd=Math.hypot(pl.x-b.x,pl.z-b.z);
+    if(b.wt<=0){b.wt=rnd(2,5);if(Math.random()<0.6){const a=rnd(0,6.28),r=rnd(5,22);b.tx=BC.X+Math.cos(a)*r;b.tz=BC.Z+Math.sin(a)*r*0.8;}else{b.tx=b.x;b.tz=b.z;}}
+    let mx=b.tx-b.x,mz=b.tz-b.z,md=Math.hypot(mx,mz),mv=md>0.3&&pd>2.2;
+    if(mv){const sp=2.2;b.x+=mx/md*sp*dt;b.z+=mz/md*sp*dt;b.h+=angDiff(b.h,Math.atan2(mx,mz))*clamp(dt*6,0,1);}
+    else if(pd<9)b.h+=angDiff(b.h,Math.atan2(pl.x-b.x,pl.z-b.z))*clamp(dt*4,0,1);
+    if(solidHeightAt(b.x,b.z)>0.5){b.x-=mx/(md||1)*2.2*dt*2;b.z-=mz/(md||1)*2.2*dt*2;b.tx=b.x;b.tz=b.z;}
+    b.g.position.set(b.x,0,b.z);b.g.rotation.y=b.h;bcAnim(b,dt,mv);
+    if(!mv&&pd<3&&Math.random()<dt*0.25)bcSay(b,pick(['Bob?','BOB!','Bob.']));}
+  // the King waves his arms now and then
+  const k=BC.king;if(k){k.armR.rotation.x=-1.2+Math.sin(G.t*2)*0.3;k.armL.rotation.x=Math.sin(G.t*1.3)*0.1;k.head.rotation.y=clamp(angDiff(0,Math.atan2(pl.x-k.g.position.x,pl.z-k.g.position.z)),-0.7,0.7);}
+  // cave sounds: drips and far-away Bobs
+  BC.sT-=dt;if(BC.sT<=0){BC.sT=rnd(3,7);if(Math.random()<0.6)play(pk('bottle','click'),0.15,rnd(1.6,2.2));else play(pk('laughm1','laughm2'),0.12,rnd(1.4,1.7));}}
+function bcSky(){if(!BC.in)return;_sky.setHex(0x120c08);scene.background=_sky;scene.fog.color.copy(_sky);scene.fog.near=10;scene.fog.far=70;sun.intensity=0.2;hemi.intensity=0.4;}
+function bcCam(){if(!BC.in)return;const c=camera.position,dx=c.x-BC.X,dz=c.z-BC.Z,d=Math.hypot(dx,dz),L=BC.R-0.8;if(d>L){c.x=BC.X+dx/d*L;c.z=BC.Z+dz/d*L;}c.y=clamp(c.y,0.6,13);camera.lookAt(player.x,player.y+1.4,player.z);}
+function bcMini(c,g,R){g.save();g.clearRect(0,0,c.width,c.height);g.beginPath();g.arc(R,R,R,0,7);g.clip();g.fillStyle='#3a2c20';g.fillRect(0,0,c.width,c.height);
+  g.fillStyle='#ffd040';g.font='bold 15px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('BOB CAVE',R,R-8);g.fillStyle='#e8d8b0';g.font='12px Arial';g.fillText('no map down here',R,R+10);g.restore();}
+function bcLabel(d){if(d.kind==='bcin')return G.car?'Get out to go into the cave':'Press E: Go into the dark cave';if(d.kind==='bcout')return BC.in?'Press E: Leave the Bob Cave':null;if(d.kind==='bcking')return BC.in?'Press E: Talk to King Bob':null;
+  if(BC.in){const b=bcNear();if(b)return 'Press E: Talk to Bob';}return null;}
+function bcNear(){let best=null,bd=2.6;for(const b of BC.bobs){const dd=Math.hypot(player.x-b.x,player.z-b.z);if(dd<bd){bd=dd;best=b;}}return best;}
+function bcPlace(d){
+  if(d.kind==='bcin'){if(G.car||BC.in||BC.cool>0)return true;play('cloth',0.5);fadeDo(bcEnter);return true;}
+  if(d.kind==='bcout'){if(!BC.in)return true;play('whoosh1',0.4);fadeDo(()=>{bcLeave();feed('You squeeze out of the cave into the daylight. Bob.','#ffd040');});return true;}
+  if(d.kind==='bcking'){if(!BC.in)return true;sv();if(!(SAVE.hoodies||[]).includes('bob')){bcSay(BC.king,'BOB!');for(const b of BC.bobs)setTimeout(()=>bcSay(b,'BOB!'),rnd(200,900));
+      cutscene('KING BOB','"Bob! BOB BOB!"<br><br>(The Bobs whisper: "He says hello.")<br><br>"Nobody has found the Bob Cave in a hundred years. You are brave. You are smart. You are almost a Bob. From today you are an HONORARY BOB! Take the royal Bob Hoodie and wear it with pride. Bob."',()=>{unlockHoodie('bob','Bob Hoodie');Jobs.add('bobcave',1);showMsg('BOB HOODIE UNLOCKED!',3);play('win',0.6);},'Bob!');}
+    else bcSay(BC.king,pick(KING_LINES));return true;}
+  if(BC.in){const b=bcNear();if(b){bcSay(b,pick(BOB_LINES));b.wt=3;return true;}}
+  return false;}
+function bcMission(){return BC.in?'THE BOB CAVE: talk to King Bob':'';}
+
+// ---------- the Bob Hoodie: Bob in a hoodie holding a BOB sign ----------
+function bobPicTex(){return hdTex('bobpic',128,128,(g)=>{
+  // hoodie body
+  g.fillStyle='#1e2a44';g.fillRect(30,70,68,58);g.fillRect(18,78,14,40);g.fillRect(96,78,14,40);
+  // hood around the head
+  g.fillStyle='#1e2a44';g.fillRect(34,14,60,60);
+  // Bob's face
+  g.fillStyle='#f0c8a0';g.fillRect(42,26,44,42);
+  g.fillStyle='#fff';g.fillRect(48,36,11,11);g.fillRect(69,36,11,11);g.fillStyle='#111';g.fillRect(50,37,5,5);g.fillRect(73,39,5,5);
+  g.fillStyle='#8a3020';g.fillRect(53,56,22,4);
+  // red cap + propeller on top of the hood
+  g.fillStyle='#e03c3c';g.fillRect(36,8,56,10);g.fillStyle='#222';g.fillRect(61,2,6,8);g.fillStyle='#ffd030';g.fillRect(44,0,40,3);
+  // hands holding the sign
+  g.fillStyle='#f0c8a0';g.fillRect(20,96,10,10);g.fillRect(98,96,10,10);
+  // the BOB sign
+  g.fillStyle='#fff6d0';g.fillRect(14,84,100,30);g.strokeStyle='#6a4a20';g.lineWidth=4;g.strokeRect(14,84,100,30);
+  g.fillStyle='#d02020';g.font='900 26px Impact,Arial Black,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('BOB',64,100);
+  g.fillStyle='#6a4a20';g.fillRect(60,114,8,14);});}
+function bobBackTex(){return hdTex('bobback',128,128,(g)=>{g.fillStyle='#ffd030';g.font='900 58px Impact,Arial Black,sans-serif';g.textAlign='center';g.textBaseline='middle';g.strokeStyle='#1e2a44';g.lineWidth=8;g.strokeText('BOB',64,44);g.fillText('BOB',64,44);
+  g.fillStyle='#fff';g.font='900 13px Arial Black,sans-serif';g.fillText('HONORARY BOB',64,92);g.fillStyle='#e03c3c';g.fillRect(24,106,80,6);});}
+function bobDeco(P){const B=P.body,H=P.head,AL=P.armL,AR=P.armR,F=0.183,BK=-0.183;
+  // the picture of Bob in a hoodie holding a BOB sign, on the front
+  box(0.48,0.48,0.02,0xfff6d0,0,1.22,F+0.04,B);hdDecal(bobPicTex(),0.44,0.44,0,1.22,F+0.052,B);
+  hdDecal(bobBackTex(),0.5,0.5,0,1.25,BK-0.006,B,Math.PI);
+  // red and yellow Bob stripes on the sleeves + cuffs
+  for(const a of[AL,AR]){box(0.19,0.05,0.21,0xe03c3c,0,-0.12,0,a);box(0.19,0.05,0.21,0xffd030,0,-0.2,0,a);box(0.2,0.08,0.22,0xe03c3c,0,-0.55,0,a);}
+  box(0.64,0.08,0.38,0xe03c3c,0,0.94,0,B);
+  // Bob's red cap with a spinning propeller on top of the hood
+  box(0.46,0.1,0.44,0xe03c3c,0,0.62,0,H);box(0.06,0.12,0.06,0x222222,0,0.72,0,H);const pr=box(0.62,0.03,0.08,0xffd030,0,0.79,0,H);P.bobProp=pr;}
 
 // ===== Special hoodie details (2026-12-05): each secret hoodie gets its own look. Called after makePerson for the player. =====
 const HDECO_TEX={};
@@ -7199,7 +7359,7 @@ function hoodieDeco(P,id){const B=P.body,H=P.head,AL=P.armL,AR=P.armR;const F=0.
     box(0.46,0.14,0.05,0x7a1a1a,0,0.1,0.22,H);for(let i=0;i<5;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(0.012,4,3),mat(0xffffff));d.position.set(-0.16+i*0.08,0.1,0.25);H.add(d);}
     box(0.12,0.12,0.02,0x2a2a2a,-0.18,1.05,F+0.01,B);box(0.2,0.06,0.21,0x7dff7d,0,-0.4,0,AL);
     hdDecal(hdTex('fist',96,96,(g)=>{g.fillStyle='#7dff7d';g.fillRect(28,30,40,50);for(let i=0;i<4;i++)g.fillRect(28+i*10,18,9,16);g.fillRect(18,44,12,22);}),0.3,0.3,0,1.3,BK-0.002,B,Math.PI);}
-  else if(id==='meow'){meowDeco(P);}
+  else if(id==='meow'){meowDeco(P);}else if(id==='bob'){bobDeco(P);}
   else if(id==='backrooms'){const wp=hdTex('wp',64,64,(g)=>{g.fillStyle='#d9c77a';g.fillRect(0,0,64,64);for(let x=0;x<64;x+=12){g.fillStyle='#b8a45a';g.fillRect(x,0,4,64);}for(let y=6;y<64;y+=16)for(let x=6;x<64;x+=12){g.fillStyle='#a8945a';g.fillRect(x,y,3,3);}});
     const wm=new THREE.MeshLambertMaterial({map:wp});P.torso.material=wm;for(const a of[AL,AR])a.children[0].material=wm;
     box(0.4,0.05,0.05,hdGlow(0xfffff0),0,0.53,0.23,H);
@@ -7257,7 +7417,7 @@ function catLabel(d){if(d.kind!=='lostcat')return null;const c=MEOW.cats[+d.name
 function catPlace(d){if(d.kind!=='lostcat')return false;const c=MEOW.cats[+d.name.split(' ')[1]];if(c&&!c.found)petCat(c);return true;}
 
 // ===== game: player, crimes, shops, jobs, camera, HUD, loop =====
-const HOODIES=[{id:'black',name:'Black Hoodie',col:0x262626,price:0},{id:'red',name:'Red Hoodie',col:0xc02828,price:50},{id:'blue',name:'Blue Hoodie',col:0x2a5ab8,price:50},{id:'green',name:'Green Hoodie',col:0x2f8a3a,price:50},{id:'purple',name:'Purple Hoodie',col:0x6a2a9a,price:80},{id:'orange',name:'Orange Hoodie',col:0xe0701a,price:80},{id:'white',name:'White Hoodie',col:0xeeeeee,price:120},{id:'yellow',name:'Yellow Hoodie',col:0xe8c020,price:120},{id:'pink',name:'Pink Hoodie',col:0xe070b0,price:150},{id:'gold',name:'Gold Hoodie',col:0xc8a020,price:2500},{id:'alien',name:'Alien Hoodie',col:0x50ff70,price:0,secret:true},{id:'bigfoot',name:'Bigfoot Hoodie',col:0x5a3a22,price:0,secret:true},{id:'arcade',name:'Arcade Hoodie',col:0xff40c0,price:0,secret:true},{id:'snow',name:'Snow Hoodie',col:0xe8f4ff,price:0,secret:true},{id:'mech',name:'Hoodbuster Hoodie',col:0x606a78,price:0,secret:true},{id:'redcap',name:'Red Cap Hoodie',col:0xc81818,price:0,secret:true},{id:'rebel',name:'Rebel Hoodie',col:0x4a4f58,price:0,secret:true},{id:'backrooms',name:'Backrooms Hoodie',col:0xd9c77a,price:0,secret:true},{id:'meow',name:'Meow Hoodie',col:0xe8761e,price:0,secret:true}];
+const HOODIES=[{id:'black',name:'Black Hoodie',col:0x262626,price:0},{id:'red',name:'Red Hoodie',col:0xc02828,price:50},{id:'blue',name:'Blue Hoodie',col:0x2a5ab8,price:50},{id:'green',name:'Green Hoodie',col:0x2f8a3a,price:50},{id:'purple',name:'Purple Hoodie',col:0x6a2a9a,price:80},{id:'orange',name:'Orange Hoodie',col:0xe0701a,price:80},{id:'white',name:'White Hoodie',col:0xeeeeee,price:120},{id:'yellow',name:'Yellow Hoodie',col:0xe8c020,price:120},{id:'pink',name:'Pink Hoodie',col:0xe070b0,price:150},{id:'gold',name:'Gold Hoodie',col:0xc8a020,price:2500},{id:'alien',name:'Alien Hoodie',col:0x50ff70,price:0,secret:true},{id:'bigfoot',name:'Bigfoot Hoodie',col:0x5a3a22,price:0,secret:true},{id:'arcade',name:'Arcade Hoodie',col:0xff40c0,price:0,secret:true},{id:'snow',name:'Snow Hoodie',col:0xe8f4ff,price:0,secret:true},{id:'mech',name:'Hoodbuster Hoodie',col:0x606a78,price:0,secret:true},{id:'redcap',name:'Red Cap Hoodie',col:0xc81818,price:0,secret:true},{id:'rebel',name:'Rebel Hoodie',col:0x4a4f58,price:0,secret:true},{id:'backrooms',name:'Backrooms Hoodie',col:0xd9c77a,price:0,secret:true},{id:'meow',name:'Meow Hoodie',col:0xe8761e,price:0,secret:true},{id:'bob',name:'Bob Hoodie',col:0x3a6ad0,price:0,secret:true}];
 const CARS_FOR_SALE=[{type:'buggy',price:1000},{type:'muscle',price:1500},{type:'sports',price:2000},{type:'monster',price:4000}];
 const JOBS=[
   {id:'bank',name:'The Bank Job',desc:'Rob the City Bank and bring the money bag to your Hideout.',goal:1,reward:1000},
@@ -7295,7 +7455,7 @@ const JOBS=[
   {id:'arcade',name:'Arcade Champ',desc:'Win 3 big arcade prizes (strike, 3 for 3 hoops, or the claw).',goal:3,reward:300},
   {id:'mod',name:'Custom Ride',desc:'Buy 3 mods at Hood Mods (MO).',goal:3,reward:300},
   {id:'arena',name:'Arena Star',desc:'Score 1000 points in the Monster Arena challenge (MT).',goal:1,reward:600},
-  {id:'frosty',name:'Snow Day',desc:'Beat Frosty the Giant on Frosty Peak (SN).',goal:1,reward:800},{id:'roccoally',name:'Big Cap Buddy',desc:'Beat Big Cap Rocco 3 times. He switches sides and joins you.',goal:1,reward:2000},{id:'jailbreak',name:'Jail Break',desc:'Get busted, then dig through the cracked wall of Hoodville Jail and get out.',goal:1,reward:1000},{id:'sewer',name:'Sewer Rat',desc:'Travel through the sewer tunnels 5 times (MH on the map).',goal:5,reward:600},{id:'twister',name:'Twister Ride',desc:'Get picked up by a tornado.',goal:1,reward:800},{id:'flood',name:'Splash Day',desc:'Stay in the city during a flood.',goal:1,reward:500},{id:'phonejobs',name:'Tony\'s Favorite',desc:'Finish 5 jobs for Tony the Fixer on your Phone (O).',goal:5,reward:1500},{id:'rcc',name:'Welcome to Red Cap City',desc:'Escape Hoodville in a plane and land in Red Cap City (Hood Guys 2).',goal:1,reward:500},{id:'rebels',name:'Hood Rebels',desc:'Free all 6 Hood Rebels from their cages in Red Cap City.',goal:6,reward:1500},{id:'tags',name:'Poster Bomber',desc:'Spray Hood Guys tags on all 8 Snapback posters in Red Cap City.',goal:8,reward:1000},{id:'snapback',name:'Cap Tower Down',desc:'Beat General Snapback on the roof of Cap Tower.',goal:1,reward:3000},{id:'meow',name:'Cat Whisperer',desc:'???',goal:1,reward:1000},{id:'backrooms',name:'No-Clip',desc:'???',goal:1,reward:1500},{id:'coasterescape',name:'Lucky Roller Coaster Escape',desc:'Get on the roller coaster while the cops are chasing you and ride it to the end. They give up!',goal:1,reward:1500},{id:'redboss',name:'Cap Off',desc:'Clear the Red Caps turf (GA), then beat their leader Big Cap Rocco.',goal:1,reward:1000},
+  {id:'frosty',name:'Snow Day',desc:'Beat Frosty the Giant on Frosty Peak (SN).',goal:1,reward:800},{id:'roccoally',name:'Big Cap Buddy',desc:'Beat Big Cap Rocco 3 times. He switches sides and joins you.',goal:1,reward:2000},{id:'jailbreak',name:'Jail Break',desc:'Get busted, then dig through the cracked wall of Hoodville Jail and get out.',goal:1,reward:1000},{id:'sewer',name:'Sewer Rat',desc:'Travel through the sewer tunnels 5 times (MH on the map).',goal:5,reward:600},{id:'twister',name:'Twister Ride',desc:'Get picked up by a tornado.',goal:1,reward:800},{id:'flood',name:'Splash Day',desc:'Stay in the city during a flood.',goal:1,reward:500},{id:'phonejobs',name:'Tony\'s Favorite',desc:'Finish 5 jobs for Tony the Fixer on your Phone (O).',goal:5,reward:1500},{id:'rcc',name:'Welcome to Red Cap City',desc:'Escape Hoodville in a plane and land in Red Cap City (Hood Guys 2).',goal:1,reward:500},{id:'rebels',name:'Hood Rebels',desc:'Free all 6 Hood Rebels from their cages in Red Cap City.',goal:6,reward:1500},{id:'tags',name:'Poster Bomber',desc:'Spray Hood Guys tags on all 8 Snapback posters in Red Cap City.',goal:8,reward:1000},{id:'snapback',name:'Cap Tower Down',desc:'Beat General Snapback on the roof of Cap Tower.',goal:1,reward:3000},{id:'meow',name:'Cat Whisperer',desc:'???',goal:1,reward:1000},{id:'bobcave',name:'Honorary Bob',desc:'???',goal:1,reward:1000},{id:'backrooms',name:'No-Clip',desc:'???',goal:1,reward:1500},{id:'coasterescape',name:'Lucky Roller Coaster Escape',desc:'Get on the roller coaster while the cops are chasing you and ride it to the end. They give up!',goal:1,reward:1500},{id:'redboss',name:'Cap Off',desc:'Clear the Red Caps turf (GA), then beat their leader Big Cap Rocco.',goal:1,reward:1000},
   {id:'gang',name:'Turf War',desc:'Clear the Red Caps off their turf (GA). Hire buddies at your Hideout to help.',goal:1,reward:600},
   {id:'casino',name:'High Roller',desc:'Pull off the casino heist and stash the money at your Hideout.',goal:1,reward:1500},
   {id:'trainrob',name:'Great Train Robbery',desc:'Rob the gold money car on the train and stash the cash.',goal:1,reward:1000},
@@ -7376,8 +7536,8 @@ function playerTick(dt){const P=player.P;
 // ---------------- crimes / wanted ----------------
 function copsNear(r){const pl=G.car||player;for(const v of COPS)if(!v.broken&&dist2(v.x,v.z,pl.x,pl.z)<r*r&&!lineBlocked(v.x,v.z,pl.x,pl.z))return true;for(const p of PEDS)if(p.kind==='cop'&&p.state!=='down'&&p.state!=='fly'&&dist2(p.x,p.z,pl.x,pl.z)<r*r)return true;return false;}
 function witness(n,msg){if(COPM.on)return;if(G.wanted>0||copsNear(60))addWanted(n,msg,true);}
-function addWanted(n,msg,force){if(COPM.on||rccIn()||BR.in)return;const old=G.wanted;G.wanted=clamp(G.wanted+n,0,5);G.escapeT=0;if(G.wanted>old){SFX.alarm();if(msg)feed(msg+' Wanted level up!','#ff8080');G.maxWant=Math.max(G.maxWant,G.wanted);if(G.wanted>=5)Jobs.add('five',1);}}
-function setWantedAtLeast(n,msg){if(COPM.on||rccIn()||BR.in)return;if(G.wanted<n){G.wanted=n;G.escapeT=0;SFX.alarm();if(msg)feed(msg,'#ff8080');G.maxWant=Math.max(G.maxWant,n);if(n>=5)Jobs.add('five',1);}else addWanted(0);}
+function addWanted(n,msg,force){if(COPM.on||rccIn()||BR.in||BC.in)return;const old=G.wanted;G.wanted=clamp(G.wanted+n,0,5);G.escapeT=0;if(G.wanted>old){SFX.alarm();if(msg)feed(msg+' Wanted level up!','#ff8080');G.maxWant=Math.max(G.maxWant,G.wanted);if(G.wanted>=5)Jobs.add('five',1);}}
+function setWantedAtLeast(n,msg){if(COPM.on||rccIn()||BR.in||BC.in)return;if(G.wanted<n){G.wanted=n;G.escapeT=0;SFX.alarm();if(msg)feed(msg,'#ff8080');G.maxWant=Math.max(G.maxWant,n);if(n>=5)Jobs.add('five',1);}else addWanted(0);}
 function wantedTick(dt){G.bust=G.bustNear?G.bust+dt:Math.max(0,G.bust-dt*1.5);
   $('busted').classList.toggle('hide',G.bust<=0.05);$('busted').firstChild.style.width=clamp(G.bust/2.2*100,0,100)+'%';
   if(G.bust>2.2){busted();return;}
@@ -7466,7 +7626,7 @@ function drawMapBase(){const g=MAPC.getContext('2d');const X=v=>(v+1000)*MS;g.fi
   g.fillStyle='#7a5a36';for(const f of W.crops)g.fillRect(X(f.x0),X(f.z0),(f.x1-f.x0)*MS,(f.z1-f.z0)*MS);
   drawExtrasMap(g,X);g.fillStyle='#222';g.fillRect(X(-280),X(-438),560*MS,36*MS);g.fillStyle='#555';g.fillRect(X(-100),X(-390),200*MS,60*MS);}
 const ICONS=()=>{const l=[];for(const d of W.interact){const m={bank:['$','#3f3'],mart:['M','#fff'],bats:['B','#fb4'],hoodie:['C','#c8f'],clinic:['+','#f55'],hideout:['H','#7f7'],police:['P','#58f'],carlot:['V','#fd0'],paint:['S','#f55'],gas:['G','#f84']}[d.kind];if(m)l.push([d.x,d.z,m[0],m[1]]);}l.push([0,-400,'A','#9cf'],[430,0,'F','#fc6']);extraIcons(l);return l;};
-function drawMini(){const c=$('mini'),g=c.getContext('2d'),R=c.width/2;const pl=G.car||player;const sc=G.car&&G.car.type==='plane'?0.35:0.75;if(BR.in){brMini(c,g,R);return;}if(rccIn()){rccMini(c,g,R,pl,sc);return;}
+function drawMini(){const c=$('mini'),g=c.getContext('2d'),R=c.width/2;const pl=G.car||player;const sc=G.car&&G.car.type==='plane'?0.35:0.75;if(BR.in){brMini(c,g,R);return;}if(BC.in){bcMini(c,g,R);return;}if(rccIn()){rccMini(c,g,R,pl,sc);return;}
   g.save();g.clearRect(0,0,c.width,c.height);g.beginPath();g.arc(R,R,R,0,7);g.clip();g.fillStyle='#2b4f6a';g.fillRect(0,0,c.width,c.height);
   g.translate(R,R);g.rotate(Cam.yaw+Math.PI);g.scale(sc/MS,sc/MS);g.translate(-(pl.x+1000)*MS,-(pl.z+1000)*MS);g.drawImage(MAPC,0,0);g.restore();
   const tp=(x,z)=>{const dx=(x-pl.x)*sc,dz=(z-pl.z)*sc;const a=Cam.yaw+Math.PI;const rx=dx*Math.cos(a)-dz*Math.sin(a),ry=dx*Math.sin(a)+dz*Math.cos(a);const d=Math.hypot(rx,ry);const m=R-10;return d>m?[R+rx/d*m,R+ry/d*m]:[R+rx,R+ry];};
@@ -7479,7 +7639,7 @@ function drawMini(){const c=$('mini'),g=c.getContext('2d'),R=c.width/2;const pl=
   for(const p of PEDS)if(p.kind==='cop'){const[a,b]=tp(p.x,p.z);g.fillStyle='#69f';g.fillRect(a-2,b-2,4,4);}
   // player arrow
   {const hh=G.car?G.car.h:player.h,aa=Cam.yaw+Math.PI,dx=Math.sin(hh),dz=Math.cos(hh);const rx=dx*Math.cos(aa)-dz*Math.sin(aa),ry=dx*Math.sin(aa)+dz*Math.cos(aa);g.save();g.translate(R,R);g.rotate(Math.atan2(rx,-ry));}g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.moveTo(0,-9);g.lineTo(6,7);g.lineTo(0,3);g.lineTo(-6,7);g.closePath();g.fill();g.stroke();g.restore();}
-function mapPanel(){if(BR.in)return panel('MAP',c=>c.insertAdjacentHTML('beforeend','<div style="line-height:1.6">NO SIGNAL. The map is just... yellow.</div>'));if(rccIn())return rccMapPanel();panel('MAP OF HOOD CITY',c=>{const cv=document.createElement('canvas');cv.id='bigmap';cv.width=cv.height=800;c.appendChild(cv);const g=cv.getContext('2d');g.drawImage(MAPC,0,0,800,800);const k=800/1024*MS;const X=v=>(v+1000)*k;
+function mapPanel(){if(BR.in||BC.in)return panel('MAP',c=>c.insertAdjacentHTML('beforeend','<div style="line-height:1.6">'+(BC.in?'No map in the Bob Cave. Only Bobs.':'NO SIGNAL. The map is just... yellow.')+'</div>'));if(rccIn())return rccMapPanel();panel('MAP OF HOOD CITY',c=>{const cv=document.createElement('canvas');cv.id='bigmap';cv.width=cv.height=800;c.appendChild(cv);const g=cv.getContext('2d');g.drawImage(MAPC,0,0,800,800);const k=800/1024*MS;const X=v=>(v+1000)*k;
   g.font='bold 15px Arial';g.textAlign='center';g.textBaseline='middle';for(const[x,z,t,col]of ICONS()){g.fillStyle='#000c';g.beginPath();g.arc(X(x),X(z),t.length>1?12:10,0,7);g.fill();g.fillStyle=col;g.font=t.length>1?'bold 11px Arial':'bold 15px Arial';g.fillText(t,X(x),X(z)+1);}
   const pl=G.car||player;g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.arc(X(pl.x),X(pl.z),7,0,7);g.fill();g.stroke();
   c.insertAdjacentHTML('beforeend','<div style="font-size:13px;line-height:1.8;margin-top:8px">$ Bank &nbsp; M Mini Mart &nbsp; B Bat and Gun Shop &nbsp; C Hoodie Shop &nbsp; + Clinic &nbsp; H Hideout &nbsp; P Police &nbsp; V Car Lot &nbsp; S Paint Shop &nbsp; G Gas &nbsp; A Airport &nbsp; F Farm &nbsp; PZ Pizza &nbsp; DG Pet Shop &nbsp; RC Race Track &nbsp; FP Fun Park &nbsp; BT Boats &nbsp; HM House &nbsp; SK Skate Park &nbsp; HE Helipad &nbsp; TR Train &nbsp; SU Beach &nbsp; AR Arcade &nbsp; MO Mod Shop &nbsp; MT Monster Arena &nbsp; SN Snow Mountain &nbsp; GA Gang Turf &nbsp; CA Casino &nbsp; CH City Hall &nbsp; JL Jail &nbsp; MH Manhole (sewer) &nbsp; FL Flights to Red Cap City. White dot is you. Fly past the edge of the land in a plane to escape the city.</div>');});}
@@ -7573,7 +7733,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(0.05,(now-lastT)/
     for(const v of V){if(v.type==='plane'&&!v.broken)continue;vehicleVisual(v,dt);}
     if(G.car&&G.car.broken&&G.car.type==='plane'&&G.car.y<=0.1){}
     if(player.hp<=0){player.hp=1;knockedOut();}
-    trafficLightsTick();dayTick(dt);brSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
+    trafficLightsTick();dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
     // engine + siren audio
     if(AU.ctx){const v=G.car;AU.engG.gain.setTargetAtTime(v?0.05+Math.min(0.06,Math.abs(v.spd)*0.002):0,AU.ctx.currentTime,0.1);if(v)AU.eng.frequency.setTargetAtTime(v.type==='plane'?60+v.throttle*80:40+Math.abs(v.spd)*3,AU.ctx.currentTime,0.1);
       let near=1e9;for(const c of COPS)near=Math.min(near,dist2(c.x,c.z,player.x,player.z));const sv=G.wanted>0&&near<150*150?0.06*(1-Math.sqrt(near)/150):0;AU.sirG.gain.setTargetAtTime(sv,AU.ctx.currentTime,0.2);AU.sir.frequency.setTargetAtTime(Math.floor(G.t*1.5)%2?950:700,AU.ctx.currentTime,0.05);sndTick(dt);radioTick();AU.radioGain.gain.value=G.car?0.35:0.12;}
