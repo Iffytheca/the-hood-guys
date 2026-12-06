@@ -6897,7 +6897,7 @@ function buildRCC(){const OX=RCC.OX,H=RCC.H;
   box(22,0.08,220,0x55585e,OX-300,0.04,0).castShadow=false;for(let k=-100;k<=100;k+=14)box(0.6,0.03,7,0xffffff,OX-300,0.09,k).castShadow=false;
   box(14,6,10,0xb0b0b8,OX-275,3,-20);addSolid(OX-282,-25,OX-268,-15,6,'rcc');const af=makeSign('AIRFIELD','#2a4a8a','#fff',8,1.6);af.position.set(OX-275,7,-14.9);
   // decor plane
-  const pg=new THREE.Group();box(2.2,2.2,12,0xeeeeee,0,0,0,pg);box(14,0.3,2.6,0xeeeeee,0,0.2,0.5,pg);box(5,0.25,1.6,0xeeeeee,0,0.6,-5.4,pg);box(0.3,2.2,1.8,0xd82020,0,1.6,-5.4,pg);pg.position.set(OX-300,1.6,40);scene.add(pg);addSolid(OX-307,34,OX-293,46,3,'rcc');
+  const pg=new THREE.Group();box(2.2,2.2,12,0xeeeeee,0,0,0,pg);box(14,0.3,2.6,0xeeeeee,0,0.2,0.5,pg);box(5,0.25,1.6,0xeeeeee,0,0.6,-5.4,pg);box(0.3,2.2,1.8,0xd82020,0,1.6,-5.4,pg);pg.position.set(OX-300,1.6,40);scene.add(pg);addSolid(OX-301.1,34,OX-298.9,46,3,'rcc');addSolid(OX-307,39.2,OX-293,41.8,2.2,'rcc');
   addPlace('rcchome',OX-268,-8,4,'Airfield');addPlace('capdoor',CT.x,CT.z+CT.r+2,3,'Cap Tower');addPlace('capdown',CT.x,CT.z+9.5,2.5,'Elevator');
   // trees around the city
   for(let k=0;k<160;k++){const a=rnd(0,6.28),r=rnd(215,470);const x=OX+Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x-(OX-300))<30&&Math.abs(z)<130)continue;if(Math.abs(x-(OX-275))<25&&Math.abs(z+20)<20)continue;if(Math.abs(z)<12&&x<OX-H)continue;tree(x,z,rnd(1,1.7));}
