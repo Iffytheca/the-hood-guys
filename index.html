@@ -5251,7 +5251,7 @@ function realAnim(P,dt,state,speed,t){if(!P||!P.real)return;const dur=P.act.getC
   for(const[b,r]of P.rest)b.rotation.copy(r);
   const moving=speed>0.5&&state!=='roar'&&state!=='intro'&&state!=='dizzy'&&state!=='down'&&state!=='stomp'&&state!=='whip';
   if(moving){P.ct+=dt*clamp(speed/(5*P.sc/1.8),0.3,4.2);}
-  else{const tgt=REX_STANCE+(P.ct>REX_STANCE+dur/2?dur:0);const c=((P.ct%dur)+dur)%dur;const goal=c<REX_STANCE?REX_STANCE:(c<REX_STANCE+dur/2?REX_STANCE+dur/2:dur+REX_STANCE);P.ct=c+Math.min(goal-c,dt*4);}
+  else{const c=((P.ct%dur)+dur)%dur;let goal=c,best=1e9;for(const g of[REX_STANCE-dur/2,REX_STANCE,REX_STANCE+dur/2,REX_STANCE+dur]){const dd=Math.abs(g-c);if(dd<best){best=dd;goal=g;}}const step=dt*3;P.ct=Math.abs(goal-c)<=step?goal:c+Math.sign(goal-c)*step;}  // settle on the NEAREST standing pose and stay there (it used to walk on to the next one forever)
   P.mixer.setTime(((P.ct%dur)+dur)%dur);
   // target pose for this move
   let T={neck:0,spine:0,jaw:0.05,yaw:0,tail:Math.sin(G.t*1.6)*0.18,tailUp:0,arms:0};const k=G.t;
@@ -8920,7 +8920,7 @@ babyTick=function(dt){if(!BABY)return;const B=BABY,P=B.P;const tgt=G.car||player
   else if(a==='flip'){const k=Math.min(1,t/0.7);rx=-k*Math.PI*2;lift=Math.sin(k*Math.PI)*1.6;if(t>0.9)PET.act=null;}
   else if(a==='roar'){st='roar';if(t>1.6)PET.act=null;}
   else if(a==='dig'){st='idle';rx=0.35;if(Math.random()<dt*10)puff(B.x+Math.sin(B.h)*0.8,0.3,B.z+Math.cos(B.h)*0.8,0x8a6a40,0.35,0.7,2,0.8);if(sCD('pdig',0.35))try{play(pk('dirt1','dirt2','dirt3'),0.4);}catch(e){}if(t>2.6){PET.act=null;petDigFind();}}
-  if(st==='idle'&&!a&&PET.sit)lift=-0.05;
+  if(!a&&PET.sit&&!PET.moving){lift=-0.32;rx=-0.32;}  // sitting back on its tail
   if(P.real)realAnim(P,dt,st==='chase'&&spd<0.5?'idle':st,spd*1.8,a==='roar'?t:G.t);
   else{B.walk=(B.walk||0)+dt*spd*1.5;const s=Math.sin(B.walk)*clamp(spd/5,0,0.7);P.legL.th.rotation.x=s;P.legR.th.rotation.x=-s;}
   P.root.position.set(B.x,heightAt(B.x,B.z)+lift,B.z);P.root.rotation.set(rx,B.h+ry,rz);
