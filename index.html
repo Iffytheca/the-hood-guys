@@ -8229,8 +8229,8 @@ function modeHoodieDeco2(P,id){const B=P.body,H=P.head,AL=P.armL,AR=P.armR,F=0.1
 // ===== STORY MODE + MAYOR GOLDMAN FINAL BOSS (2026-12-06). Follows CANON.md. Cartoon only: bonks, stars, no blood =====
 (function(){const m=MODES.find(x=>x.id==='story');if(m){Object.assign(m,{soon:false,hoodie:'legend',goal:'Beat Mayor Goldman',desc:'The whole story of Dex and Grandpa\'s grey hoodie, chapter by chapter, all the way to Mayor Goldman.'});}if(MODE.id==='story')Object.assign(MODE,m);})();
 const STORY=[
-  {id:'escape',title:'Chapter 1: Outlaw',goal:'Get 3 wanted stars, then lose the cops',
-   text:'Mayor Grant Goldman passed the <b>No Hoodies Act</b>. Wearing a hoodie in public is now against the law.<br><br>Dex "Hood" Rivera will never take off his late grandpa\'s grey hoodie. That makes him an outlaw... a <b>Hood Guy</b>.<br><br>Show the cops they can not catch you: get <b>3 wanted stars</b> and then <b>lose them</b>.'},
+  {id:'escape',title:'Chapter 1: Outlaw',goal:'Get a wanted star, then hide until the cops give up',
+   text:'Mayor Grant Goldman passed the <b>No Hoodies Act</b>. Wearing a hoodie in public is now against the law.<br><br>Dex "Hood" Rivera will never take off his late grandpa\'s grey hoodie. That makes him an outlaw... a <b>Hood Guy</b>.<br><br>Show the cops they can not catch you: get <b>1 wanted star</b> (bonk someone or smash a car), then run and hide where the cops can not see you until the stars stop flashing.<br><br><i>Tip: do not bonk the cops, that makes the stars go up!</i>'},
   {id:'bank',title:'Chapter 2: Take It Back',goal:'Rob the City Bank and bring the money bag to your Hideout',at:()=>W.bank,
    text:'Goldman moved all of the city\'s money into his bank. That money belongs to the people of Hoodville.<br><br>Rob the <b>City Bank</b> and bring the money bag back to your <b>Hideout</b>.'},
   {id:'gang',title:'Chapter 3: Red Cap Turf',goal:'Bonk 6 Red Caps on their turf (red square on the map)',at:()=>TURF,
@@ -8251,7 +8251,7 @@ const STY={beam:null,shown:-1};
 function storyStart(fresh){if(MODE.id!=='story')return;sv();if(fresh||SAVE.st==null){SAVE.st=0;}
   setTimeout(()=>{STY.shown=-1;STY.ready=1;},1300);}
 function storyCh(){return STORY[Math.min(SAVE.st|0,STORY.length-1)];}
-function storyCheck(force){if(MODE.id!=='story')return;let moved=false;while((SAVE.st|0)<STORY.length-1&&SAVE.done[STORY[SAVE.st|0].id]){SAVE.st=(SAVE.st|0)+1;moved=true;}
+function storyCheck(force){if(MODE.id!=='story')return;let moved=false;while((SAVE.st|0)<STORY.length-1&&(SAVE.done[STORY[SAVE.st|0].id]||(STORY[SAVE.st|0].id==='escape'&&SAVE.stEsc))){SAVE.st=(SAVE.st|0)+1;moved=true;}
   if(moved){save();try{SFX.win();}catch(e){}}
   if(STY.ready&&!SAVE.stWon&&STY.shown!==SAVE.st&&!G.paused&&!GM.on){const c=storyCh();STY.shown=SAVE.st;cutscene(c.title.toUpperCase(),c.text+'<br><br><span style="color:#ffd21f">Goal: '+c.goal+'</span>',null,'Let\'s go');}}
 function storyBeam(){if(STY.beam)return STY.beam;const g=new THREE.Group();const m=new THREE.MeshBasicMaterial({color:0xffd21f,transparent:true,opacity:0.5,depthWrite:false,fog:false});
@@ -8569,7 +8569,7 @@ function wantedTick(dt){G.bust=G.bustNear?G.bust+dt:Math.max(0,G.bust-dt*1.5);
   $('busted').classList.toggle('hide',G.bust<=0.05);$('busted').firstChild.style.width=clamp(G.bust/2.2*100,0,100)+'%';
   if(G.bust>2.2){busted();return;}
   if(G.wanted>0){if(G.copsSee)G.escapeT=0;else G.escapeT+=dt;const need=6+G.wanted*4;$('stars').classList.toggle('flash',G.escapeT>1);
-    if(G.escapeT>need){if(G.maxWant>=3)Jobs.add('escape',1);G.wanted=0;G.maxWant=0;showMsg('YOU LOST THE COPS!',2.5);SFX.win();}}
+    if(G.escapeT>need){if(G.maxWant>=3)Jobs.add('escape',1);if(MODE.id==='story'){sv();SAVE.stEsc=1;}G.wanted=0;G.maxWant=0;showMsg('YOU LOST THE COPS!',2.5);SFX.win();}}
   else $('stars').classList.remove('flash');}
 function lostChase(){for(const p of PEDS.slice())if(p.kind==='cop')removePed(p);}
 function busted(){G.bust=0;endRagdoll(player.P);player.state='foot';player.P.dizzy.visible=false;Stats.busted++;const lose=Math.floor(G.cash*0.25);SFX.busted();if(G.car)exitVehicle(true);G.cash-=lose;const bag=G.bag;G.bag=0;G.wanted=0;G.maxWant=0;lostChase();
