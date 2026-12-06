@@ -8509,12 +8509,316 @@ function lwDecoTick(dt){const D=LW.deco;if(!D||!D.P||!D.P.root.parent){return;}c
   const a=-T*2.3;D.cow.position.set(Math.cos(a)*0.7,2.45+Math.sin(T*4)*0.12,Math.sin(a)*0.7);D.cow.rotation.set(Math.sin(T*3)*0.4,-a,T*2);
   if(Math.random()<dt*1.5)popText(LW_WORD.substr(Math.floor(Math.random()*990),rint(3,7)),player.x+rnd(-1,1),2.8,player.z+rnd(-1,1),pick(['#ff4fa0','#ffd21f','#7dff7d','#2fb0ff']),0.5);}
 
+// ===== TRAIN TRIPS + THE SECRET LAND (2026-12-06, Irfan): the train goes places now. Hood City, Red Cap City, Snow Mountain, the Beach...
+// ...and, with the Golden Cheese Ticket, somewhere nobody expects: FRREECHEESEHEARTCOWSPACKCHICKENMONKEYDINOSAURDIRTROCKPLANTIA.
+// Train easter eggs (6) -> Conductor Hoodie. Land easter eggs (6) -> badge. 3 bosses (Big Cheese, King Chimpo, Dino-Chicken) -> the Plantia Heart -> land hoodie. =====
+const FC_NAME='Frreecheeseheartcowspackchickenmonkeydinosaurdirtrockplantia';
+const FC={X:1300,Z:-2600,R:95,in:false,cows:[],chicks:[],monks:[],dinos:[],heart:null,stX:1300,stZ:-2600+80,sT:0,proj:[],eggT:0};
+const TT={on:false,ticket:null,tk:null};
+const TT_EGGS=[['rex','Rex running next to the train'],['cow','A cow in the seat across from you'],['bob','Bob the conductor'],['ghost','A ghost passenger'],['ufo','A UFO outside the window'],['loop','The train did a loop']];
+const FC_EGGS=[['rock','Talk to Dirt Rock'],['bob','Find the hiding Bob'],['mouse','The mouse who loves cheese'],['sign','Read the welcome sign'],['shades','The cow with sunglasses'],['cheese','Grab some free cheese']];
+const TT_JOBS=[{id:'traintrip',name:'Next Stop',desc:'Take a train trip to another place.',goal:1,reward:200},
+  {id:'traineggs',name:'Train Spotter',desc:'See all 6 strange things on train trips.',goal:6,reward:1500,secret:true},
+  {id:'fcland',name:'Cheese Ticket',desc:'Take the train to the secret land.',goal:1,reward:1000,secret:true},
+  {id:'fceggs',name:'Weird Land Explorer',desc:'Find all 6 easter eggs in the secret land.',goal:6,reward:1500,secret:true},
+  {id:'bigcheese',name:'Cheese Grater',desc:'Beat THE BIG CHEESE.',goal:1,reward:2000,secret:true},
+  {id:'chimpo',name:'Banana Dodger',desc:'Beat KING CHIMPO.',goal:1,reward:2500,secret:true},
+  {id:'dinochicken',name:'Which Came First',desc:'Beat the DINO-CHICKEN.',goal:1,reward:3000,secret:true},
+  {id:'plantia',name:'Heart of Plantia',desc:'Beat all 3 bosses and touch the Plantia Heart.',goal:1,reward:5000,secret:true}];
+const GOLD_TICKET={x:-500,z:-176};   // hidden in the middle of the race track oval, under a little rock pile
+
+function ttSv(){sv();SAVE.tt=SAVE.tt||{eggs:[],fcEggs:[],boss:{},ticket:0,trips:0};return SAVE.tt;}
+function ttDests(){const s=TR.stations;return[
+  {id:'hood',name:'Hood City Station',sub:'Home sweet home',price:25,go:()=>{const st=s[1]||s[0];const side=st.x>0?1:-1;ttPut(st.x+side*4,st.z,side>0?-Math.PI/2:Math.PI/2);}},
+  {id:'rcc',name:'Red Cap City',sub:'Hood Guys 2. Wear a disguise!',price:50,go:()=>{rccArriveTrain();}},
+  {id:'snow',name:'Snow Mountain',sub:'Ski lift and snowboards',price:25,go:()=>ttPut(SKI.x0-6,SKI.z+6,Math.PI/2)},
+  {id:'beach',name:'The Beach',sub:'Surf and sun',price:25,go:()=>ttPut(BEACH.x+6,BEACH.z-20,0)},
+  {id:'fc',name:'???',sub:'',price:0,secret:true,go:()=>fcEnter()}];}
+function ttPut(x,z,h){if(FC.in)fcLeaveRaw();player.x=x;player.z=z;player.y=heightAt(x,z);player.vy=0;player.h=h||0;Cam.yaw=player.h;player.state='foot';}
+function rccArriveTrain(){if(FC.in)fcLeaveRaw();player.x=RCC.OX-262;player.z=4;player.y=0;player.h=Math.PI/2;player.state='foot';G.wanted=0;G.maxWant=0;lostChase();sv();SAVE.rcc=1;showMsg('RED CAP CITY',3);feed('You came by train. Hide your hoodie... or wear a Red Cap Hoodie!','#ff8080');}
+
+// ---------- the ticket board ----------
+function ttPanel(here){const T=ttSv();panel('TRAIN TICKETS',c=>{
+  c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px;line-height:1.5">The ticket guy yawns: "Where to?"</div>');
+  if(here==='hood'&&TR.stop>0)row(c,'Ride around Hood City','The train is here now. Hop on!','Ride','g',()=>{closePanels();trainBoard();});
+  for(const d of ttDests()){if(d.id===here)continue;
+    if(d.secret){if(T.ticket)row(c,'<span style="overflow-wrap:anywhere;color:#ffd21f">'+FC_NAME+'</span>','Golden Cheese Ticket: free ride. Nobody knows what is there.','Go','g',()=>{closePanels();ttTrip(d,true);});
+      else row(c,'???','"That line is closed. Unless you have a <b>Golden Cheese Ticket</b>. Ha! Nobody has one. I heard it smells like cheese near the race track..."','Locked','',null,true);continue;}
+    row(c,d.name,d.sub+' ($'+d.price+')','Buy','g',()=>{if(G.cash<d.price){feed('Not enough cash for a ticket.','#f88');return;}G.cash-=d.price;closePanels();ttTrip(d,false);},G.cash<d.price);}
+  const left=TT_EGGS.filter(e=>!T.eggs.includes(e[0])).length;c.insertAdjacentHTML('beforeend','<div style="margin-top:8px;color:#aaa;font-size:13px">Strange things seen on trains: '+(6-left)+'/6</div>');});}
+
+// ---------- the trip: a view out of the train window (with easter eggs) ----------
+function ttTrip(d,secret){if(TT.on)return;const T=ttSv();TT.on=true;G.paused=true;if(G.car)exitVehicle(true);if(RIDE.on)rideExit();
+  let egg=null;if(!secret&&Math.random()<0.75){const un=TT_EGGS.filter(e=>!T.eggs.includes(e[0]));egg=(un.length&&Math.random()<0.8?pick(un):pick(TT_EGGS))[0];}
+  if(secret)egg='wormhole';
+  const wrap=document.createElement('div');wrap.style.cssText='position:fixed;inset:0;z-index:70;background:#000;display:flex;align-items:center;justify-content:center';
+  const cv=document.createElement('canvas');cv.width=960;cv.height=540;cv.style.cssText='width:100vw;height:56.25vw;max-height:100vh;max-width:177.8vh';wrap.appendChild(cv);document.body.appendChild(wrap);
+  const g=cv.getContext('2d'),t0=performance.now(),DUR=secret?8000:6500;let done=false,said={};
+  try{play('train_dclose',0.5);setTimeout(()=>{try{hornPlay('train');}catch(e){}},500);}catch(e){}
+  const hills=[];for(let i=0;i<3;i++)hills.push({o:Math.random()*1000,a:30+i*18,f:0.004+i*0.003,c:['#6aa84f','#4f8f3a','#3c7530'][i],y:250+i*30,s:0.3+i*0.5});
+  const say=(k,txt,col)=>{if(!said[k]){said[k]=1;feed(txt,col||'#ffe9a8');}};
+  function frame(){if(done)return;const ms=performance.now()-t0,t=ms/1000,k=ms/DUR;g.save();
+    if(egg==='loop'&&t>2.4&&t<3.9){const a=(t-2.4)/1.5*Math.PI*2;g.translate(480,270);g.rotate(a);g.translate(-480,-270);}
+    // outside
+    if(secret&&t>2.2){const s=t-2.2;g.fillStyle='#ffe066';g.fillRect(0,0,960,540);for(let i=12;i>0;i--){g.fillStyle=i%3===0?'#ff6fae':i%3===1?'#ffd21f':'#7dff7d';g.beginPath();g.ellipse(480+Math.sin(s*2+i)*30,220,i*40+((s*120)%40),i*24+((s*70)%24),s+i*0.3,0,7);g.fill();}
+      g.fillStyle='rgba(120,60,0,.35)';for(let i=0;i<14;i++){g.beginPath();g.arc((i*137+s*400)%960,(i*71)%420,8+i%4*6,0,7);g.fill();}
+      g.font='bold 34px Arial';g.textAlign='center';g.fillStyle='#fff';for(let i=0;i<6;i++){const w=['MOO','CLUCK','OOK','RAWR','CHEESE','<3','DIRT','ROCK'][i%8];g.save();g.translate(480+Math.cos(s*1.5+i)*240,220+Math.sin(s*1.9+i)*120);g.rotate(s+i);g.fillText(w,0,0);g.restore();}}
+    else{const sky=g.createLinearGradient(0,0,0,360);sky.addColorStop(0,'#5aa8e8');sky.addColorStop(1,'#cfe8ff');g.fillStyle=sky;g.fillRect(0,0,960,540);
+      g.fillStyle='#fff';for(let i=0;i<5;i++){const x=((i*240-t*25)%1200+1200)%1200-120;g.beginPath();g.ellipse(x,60+i*17,50,16,0,0,7);g.fill();}
+      for(const h of hills){g.fillStyle=h.c;g.beginPath();g.moveTo(0,540);for(let x=0;x<=960;x+=16)g.lineTo(x,h.y-h.a*Math.sin((x+t*400*h.s+h.o)*h.f));g.lineTo(960,540);g.fill();}
+      if(egg==='ufo'&&t>1.5&&t<5){const x=1000-(t-1.5)*330,y=110+Math.sin(t*4)*10;g.fillStyle='rgba(160,255,160,.35)';g.beginPath();g.moveTo(x-20,y+10);g.lineTo(x+20,y+10);g.lineTo(x+60,330);g.lineTo(x-60,330);g.fill();g.fillStyle='#9aa';g.beginPath();g.ellipse(x,y,60,16,0,0,7);g.fill();g.fillStyle='#7df';g.beginPath();g.ellipse(x,y-12,26,18,0,Math.PI,0);g.fill();say('u','A UFO flew past the window!','#9f9');}
+      if(egg==='rex'&&t>1.2&&t<5.4){const x=200+Math.sin(t*0.8)*60,y=300-Math.abs(Math.sin(t*9))*14;g.fillStyle='#4d7a32';g.fillRect(x,y-60,90,50);g.fillRect(x+70,y-100,60,50);g.fillRect(x-60,y-50,70,22);g.fillRect(x+20,y-12,18,40);g.fillRect(x+55,y-12,18,40);g.fillStyle='#fff';g.fillRect(x+110,y-92,10,10);g.fillStyle='#111';g.fillRect(x+114,y-90,5,6);g.fillStyle='#fff';for(let i=0;i<4;i++)g.fillRect(x+90+i*10,y-60,6,8);
+        g.fillStyle='#4d7a32';g.save();g.translate(x+95,y-40);g.rotate(Math.sin(t*10)*0.6-0.8);g.fillRect(0,0,24,8);g.restore();g.font='bold 22px Arial';g.fillStyle='#fff';g.fillText('RAWR! (that means hi)',x+20,y-120);say('r','Rex is running next to the train! He waves with his tiny arm.','#ff8040');}
+      // poles flying past
+      g.fillStyle='#555';for(let i=0;i<4;i++){const x=((i*300-t*1100)%1200+1200)%1200-120;g.fillRect(x,120,10,240);g.fillRect(x-30,130,70,6);}}
+    // inside the train
+    g.fillStyle='#6a3a24';g.fillRect(0,0,960,70);g.fillRect(0,360,960,180);g.fillRect(0,0,110,540);g.fillRect(850,0,110,540);g.fillStyle='#8a4a2a';g.fillRect(470,70,20,290);
+    g.strokeStyle='#2a1a10';g.lineWidth=10;g.strokeRect(110,70,740,290);
+    g.fillStyle='#b03030';g.fillRect(60,400,260,140);g.fillRect(640,400,260,140);g.fillStyle='#d04040';g.fillRect(60,380,260,40);g.fillRect(640,380,260,40);
+    if(egg==='cow'){const x=700;g.fillStyle='#f4f4f4';g.fillRect(x,300,150,110);g.fillStyle='#222';g.fillRect(x+20,320,40,30);g.fillRect(x+100,360,30,30);g.fillStyle='#f4f4f4';g.fillRect(x+30,220,90,90);g.fillStyle='#f0a0b0';g.fillRect(x+40,275,70,30);g.fillStyle='#111';g.fillRect(x+48,245,10,12);g.fillRect(x+92,245,10,12);g.fillStyle='#ddd';g.fillRect(x+20,215,16,18);g.fillRect(x+114,215,16,18);
+      g.fillStyle='#fff';g.font='bold 24px Arial';g.fillText(t>2?'Moo.':'...',x+60,200);if(t>2&&!said.c){try{lwMoo(0.5);}catch(e){}}say('c','A cow is sitting across from you. It has a ticket.','#fff');}
+    if(egg==='ghost'){const a=0.25+0.35*Math.abs(Math.sin(t*1.3));g.fillStyle='rgba(240,240,255,'+a+')';g.beginPath();g.arc(140+60,300,55,Math.PI,0);g.lineTo(255,400);for(let i=0;i<5;i++)g.lineTo(255-i*22-11,385+(i%2)*15);g.lineTo(145,400);g.fill();g.fillStyle='rgba(20,20,40,'+a+')';g.fillRect(180,285,12,18);g.fillRect(212,285,12,18);
+      if(t>2.5){g.fillStyle='rgba(255,255,255,'+a+')';g.font='bold 22px Arial';g.fillText('booo... is this seat taken?',120,240);}say('g','Wait. Who is sitting there? A ghost passenger!','#c8c8ff');}
+    if(egg==='bob'){const x=980-Math.min(1,t/2.5)*560,y=300;g.fillStyle='#2a3a6a';g.fillRect(x,y+60,24,80);g.fillRect(x+30,y+60,24,80);g.fillStyle='#e03c3c';g.fillRect(x-6,y-10,66,80);g.fillStyle='#f0c8a0';g.fillRect(x+2,y-62,52,52);g.fillStyle='#fff';g.fillRect(x+10,y-50,12,12);g.fillRect(x+32,y-50,12,12);g.fillStyle='#111';g.fillRect(x+13,y-48,5,5);g.fillRect(x+37,y-46,5,5);
+      g.fillStyle='#1e2a50';g.fillRect(x,y-78,56,18);g.fillStyle='#ffd030';g.fillRect(x+20,y-74,16,8);if(t>2.6){g.fillStyle='#fff';g.font='bold 24px Arial';g.fillText('Ticket? ...Bob.',x-40,y-100);}say('b','The conductor is... Bob? "Ticket? Bob."','#ffd040');}
+    if(egg==='loop'&&t>2.4&&t<3.9)say('l','THE TRACK DID A LOOP?!','#ff9');
+    g.restore();
+    if(egg==='loop'&&t>2.4&&t<4.4){g.fillStyle='#ff9';g.font='900 40px Arial';g.textAlign='center';g.fillText('THE TRACK DID A LOOP?!',480,520);g.textAlign='left';}
+    g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,0,960,46);g.fillStyle='#ffd21f';g.font='bold 24px Arial';g.textAlign='center';
+    g.fillText(secret?(t<2.2?'Next stop: ...wait. This is not the normal track.':'Next stop: '+FC_NAME.slice(0,Math.min(FC_NAME.length,Math.floor((t-2.2)*14)))):'Next stop: '+d.name,480,31,930);g.textAlign='left';
+    g.fillStyle='#ffd21f';g.fillRect(0,536,960*k,4);
+    if(ms<DUR)requestAnimationFrame(frame);else finish();}
+  function finish(){done=true;wrap.remove();TT.on=false;G.paused=false;const T2=ttSv();T2.trips=(T2.trips||0)+1;
+    if(egg&&egg!=='wormhole'&&!T2.eggs.includes(egg)){T2.eggs.push(egg);Jobs.add('traineggs',1);feed('Strange train thing found: '+T2.eggs.length+'/6','#ffd21f');if(T2.eggs.length>=6){unlockHoodie('conductor','Conductor Hoodie');showMsg('CONDUCTOR HOODIE UNLOCKED!',3);}}
+    Jobs.add('traintrip',1);try{play('train_dopen',0.5);}catch(e){}d.go();save();}
+  requestAnimationFrame(frame);}
+
+// ---------- the Golden Cheese Ticket ----------
+function ttBuildTicket(){const g=new THREE.Group();g.position.set(GOLD_TICKET.x,0,GOLD_TICKET.z);scene.add(g);
+  for(const[x,z,s]of[[-1.6,0.4,1],[1.4,-0.8,0.9],[0.3,1.6,0.8],[-0.4,-1.7,1.1]]){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),mat(0x8a8478));r.position.set(x,s*0.5,z);r.rotation.set(x,z,s);g.add(r);}
+  const tk=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:0xffd21f}));tk.scale.set(0.9,0.05,0.45);tk.position.y=0.45;g.add(tk);
+  const ch=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,0.25,3),mat(0xffcc33));ch.position.set(0,0.7,0);g.add(ch);TT.tk=g;TT.tkSpin=tk;
+  addPlace('goldticket',GOLD_TICKET.x,GOLD_TICKET.z,2.6,'Golden Ticket');if(ttSv().ticket)g.visible=false;}
+
+// ---------- the secret land ----------
+function fcBuild(){const X=FC.X,Z=FC.Z,R=FC.R;
+  const gt=canvasTex(256,256,(q)=>{q.fillStyle='#ffd34a';q.fillRect(0,0,256,256);for(let i=0;i<40;i++){q.fillStyle=pick(['#e8b830','#f0c040','#d8a420']);q.beginPath();q.arc(Math.random()*256,Math.random()*256,rnd(3,12),0,7);q.fill();}
+    for(let i=0;i<10;i++){q.fillStyle='#8a5a30';q.beginPath();q.ellipse(Math.random()*256,Math.random()*256,rnd(10,26),rnd(6,16),rnd(0,3),0,7);q.fill();}for(let i=0;i<70;i++){q.fillStyle=pick(['#5ab84a','#7dd060']);q.fillRect(Math.random()*256,Math.random()*256,2,rnd(4,8));}},true);gt.repeat.set(14,14);
+  const fl=new THREE.Mesh(new THREE.CircleGeometry(R+4,48),new THREE.MeshLambertMaterial({map:gt}));fl.rotation.x=-Math.PI/2;fl.position.set(X,0.02,Z);fl.receiveShadow=true;scene.add(fl);
+  const sea=new THREE.Mesh(new THREE.RingGeometry(R+4,R+400,48),new THREE.MeshBasicMaterial({color:0xfff6e8}));sea.rotation.x=-Math.PI/2;sea.position.set(X,-0.2,Z);scene.add(sea);  // a sea of milk
+  for(let i=0;i<10;i++){const a=i/10*6.28,d=R+60;const m=new THREE.Mesh(new THREE.CylinderGeometry(0,rnd(30,55),rnd(60,120),5),mat(pick([0xffcc33,0xff8fc0,0x8a5a30])));m.position.set(X+Math.cos(a)*d,30,Z+Math.sin(a)*d);scene.add(m);}  // far-away cheese and dirt mountains
+  // welcome sign with the full name
+  const st=canvasTex(1024,256,(q)=>{q.fillStyle='#ff6fae';q.fillRect(0,0,1024,256);q.strokeStyle='#ffd21f';q.lineWidth=14;q.strokeRect(8,8,1008,240);q.fillStyle='#fff';q.font='900 40px Arial';q.textAlign='center';q.fillText('WELCOME TO',512,60);q.fillStyle='#ffd21f';q.font='900 44px Arial';q.fillText(FC_NAME.slice(0,31),512,130);q.fillText(FC_NAME.slice(31),512,185);q.fillStyle='#fff';q.font='bold 28px Arial';q.fillText('Population: everything',512,232);});
+  const sg=new THREE.Mesh(new THREE.PlaneGeometry(14,3.5),new THREE.MeshBasicMaterial({map:st,side:THREE.DoubleSide}));sg.position.set(X,5.2,FC.stZ-10);scene.add(sg);fcTwo(sg);for(const x of[-6.5,6.5])box(0.4,5,0.4,0x8a5a30,X+x,2.5,FC.stZ-10);addPlace('fcsign',X,FC.stZ-12,3,'Sign');
+  // train station
+  box(16,1,5,0xb8b0a0,X,0.5,FC.stZ+3);box(17,0.3,6,0xff6fae,X,4.6,FC.stZ+3);for(const x of[-7,7])box(0.3,4,0.3,0x666666,X+x,2.6,FC.stZ+3);addSolid(X-8,FC.stZ+0.5,X+8,FC.stZ+5.5,1,'platform');
+  for(let i=-30;i<=30;i+=2.2)box(2.8,0.12,0.4,0x5a4030,X+i,0.06,FC.stZ+7.5);for(const s of[-0.75,0.75])box(62,0.14,0.12,0x9a9aa2,X,0.16,FC.stZ+7.5+s);
+  const tn=makeSign('CHEESE STATION','#ffd21f','#a03060',6,1.3);tn.position.set(X,5.5,FC.stZ+5.6);fcTwo(tn);addPlace('fctrain',X,FC.stZ,4,'Train');
+  // cheese trees (pink trunks, cheese-wedge tops) and giant plants
+  const trees=[];for(let i=0;i<34;i++){const a=rnd(0,6.28),d=rnd(20,R-6);const x=X+Math.cos(a)*d,z=Z+Math.sin(a)*d;if(Math.abs(x-X)<12&&z>FC.stZ-16)continue;trees.push([x,z]);
+    const h=rnd(4,7);box(0.7,h,0.7,0xd88aa0,x,h/2,z);const w=new THREE.Mesh(new THREE.CylinderGeometry(rnd(2.2,3.2),rnd(2.2,3.2),1.8,3),mat(0xffcc33));w.position.set(x,h+0.6,z);w.rotation.y=rnd(0,3);w.castShadow=true;scene.add(w);addSolid(x-0.5,z-0.5,x+0.5,z+0.5,6,'fctree');}
+  FC.trees=trees;
+  for(let i=0;i<26;i++){const a=rnd(0,6.28),d=rnd(12,R-4);const x=X+Math.cos(a)*d,z=Z+Math.sin(a)*d;const col=pick([0xff4f9a,0x9a4fff,0x4fd0ff,0xff8a2a]);const h=rnd(1.5,3.5);
+    box(0.18,h,0.18,0x3a9a3a,x,h/2,z);const f=new THREE.Mesh(new THREE.SphereGeometry(rnd(0.6,1.1),8,6),mat(col));f.position.set(x,h+0.3,z);scene.add(f);const c=new THREE.Mesh(new THREE.SphereGeometry(0.3,6,4),mat(0xffe040));c.position.set(x,h+0.3,z+0.6);scene.add(c);}
+  // dirt rocks
+  for(let i=0;i<18;i++){const a=rnd(0,6.28),d=rnd(15,R-5);const x=X+Math.cos(a)*d,z=Z+Math.sin(a)*d;const s=rnd(0.8,2);const r=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),mat(pick([0x8a5a30,0x7a6a5a])));r.position.set(x,s*0.5,z);r.rotation.set(a,d,s);r.castShadow=true;scene.add(r);addSolid(x-s*0.7,z-s*0.7,x+s*0.7,z+s*0.7,s,'fcrock');}
+  // DIRT ROCK (talks)
+  {const x=X-30,z=Z+30;const r=new THREE.Mesh(new THREE.DodecahedronGeometry(2.2,0),mat(0x8a5a30));r.position.set(x,1.4,z);r.castShadow=true;scene.add(r);for(const s of[-1,1]){box(0.5,0.5,0.1,0xffffff,x+s*0.6,1.9,z+2.05);box(0.22,0.22,0.12,0x111111,x+s*0.6,1.85,z+2.08);}box(0.9,0.12,0.12,0x3a2010,x,1.2,z+2.06);addSolid(x-1.8,z-1.8,x+1.8,z+1.8,3,'fcrock');FC.rock={x,z};addPlace('fcrock',x,z+3,3,'Dirt Rock');}
+  // the hiding Bob behind a giant flower
+  {const x=X+52,z=Z-38;const f=new THREE.Mesh(new THREE.SphereGeometry(2.4,10,8),mat(0xff4f9a));f.position.set(x,5,z);scene.add(f);box(0.4,5,0.4,0x3a9a3a,x,2.5,z);const b=bcBob({name:'Bob?',size:0.9});b.g.position.set(x+1.2,0,z-1.6);b.g.rotation.y=Math.PI;scene.add(b.g);FC.bob=b;addPlace('fcbob',x+1.2,z-1.6,2.5,'Bob?');}
+  // the mouse who loves cheese
+  {const x=X+34,z=Z+46;const ch=new THREE.Mesh(new THREE.CylinderGeometry(3,3,2.4,3),mat(0xffcc33));ch.position.set(x,1.2,z);ch.castShadow=true;scene.add(ch);addSolid(x-2.4,z-2.4,x+2.4,z+2.4,2.4,'fcch');
+    const m=new THREE.Group();m.position.set(x,0,z+4);scene.add(m);box(0.6,0.5,0.9,0x9a9aa6,0,0.35,0,m);box(0.45,0.4,0.4,0x9a9aa6,0,0.6,-0.55,m);for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.CircleGeometry(0.22,10),mat(0xf0a0b0,{side:THREE.DoubleSide}));e.position.set(s*0.22,0.95,-0.5);m.add(e);}box(0.06,0.06,0.9,0xf0a0b0,0,0.3,0.8,m);m.rotation.y=Math.PI;FC.mouse=m;addPlace('fcmouse',x,z+5.5,2.5,'Mouse');}
+  // the cow with sunglasses
+  {const c=makeCow();c.scale.setScalar(1.2);c.position.set(X-48,0,Z-30);c.rotation.y=0.6;c.traverse(o=>{if(o.isMesh&&o.material&&o.material.color){o.material=o.material.clone();o.material.color.offsetHSL(0.8,0.5,0);}});box(1.4,0.25,0.08,0x111111,1.4,2.05,0.32,c);scene.add(c);FC.shades=c;addPlace('fcshades',X-48,Z-30,3.5,'Cool Cow');}
+  // free cheese stand
+  {const x=X+18,z=FC.stZ-22;box(4,1.2,1.6,0xffd21f,x,0.6,z);box(4.4,0.2,2,0xff6fae,x,3,z);for(const s of[-2,2])box(0.2,1.8,0.2,0x8a5a30,x+s,2,z);const s=makeSign('FREE CHEESE','#ffd21f','#a03060',4,0.9);s.position.set(x,3.6,z+0.2);fcTwo(s);
+    for(let i=0;i<4;i++){const w=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,0.3,3),mat(0xffcc33));w.position.set(x-1.4+i*0.9,1.35,z);scene.add(w);}addSolid(x-2,z-0.8,x+2,z+0.8,1.2,'fcstand');addPlace('fccheese',x,z-1.8,2.5,'Free Cheese');}
+  // animals: a pack of cows (with backpacks!), chickens, monkeys in the trees, little dinosaurs
+  for(let i=0;i<7;i++){const c=makeCow();box(0.7,0.7,0.9,pick([0xd03030,0x3060d0,0x30a050]),-0.2,2.1,0,c);const o={o:c,x:X-20+i*3,z:Z-10+rnd(-4,4),h:rnd(0,6),t:rnd(0,3)};c.position.set(o.x,0,o.z);scene.add(c);FC.cows.push(o);}
+  for(let i=0;i<10;i++){const c=makeChicken(0.45);const o={o:c,x:X+rnd(-50,50),z:Z+rnd(-50,40),h:rnd(0,6),t:rnd(0,2)};c.position.set(o.x,0,o.z);scene.add(c);FC.chicks.push(o);}
+  for(let i=0;i<6;i++){const tr=trees[i*3%trees.length];const m=fcMonkey(0.8);m.g.position.set(tr[0],5.5,tr[1]);scene.add(m.g);FC.monks.push({m,x:tr[0],z:tr[1],ph:rnd(0,6)});}
+  for(let i=0;i<4;i++){const d=fcDino(i===0?0.5:0.8,i===0?0x3a8a3a:pick([0x6a9a3a,0x3a7a8a,0x9a6a3a]));const o={d,x:X+rnd(-40,40),z:Z+rnd(-40,20),h:rnd(0,6),t:0};d.g.position.set(o.x,0,o.z);scene.add(d.g);FC.dinos.push(o);}
+  // boss spots
+  FC.spots={cheese:{x:X-40,z:Z-55,name:'THE BIG CHEESE'},chimpo:{x:X,z:Z-75,name:'KING CHIMPO'},chicken:{x:X+42,z:Z-55,name:'THE DINO-CHICKEN'}};
+  {const s=FC.spots.cheese;const t=new THREE.Mesh(new THREE.CylinderGeometry(4,4.5,1,24),mat(0xe8b830));t.position.set(s.x,0.5,s.z);scene.add(t);const sg2=makeSign('CHEESE THRONE','#ffd21f','#a03060',5,1.1);sg2.position.set(s.x,4,s.z+5.5);fcTwo(sg2);addPlace('fcboss_cheese',s.x,s.z+5,4,'Cheese Throne');}
+  {const s=FC.spots.chimpo;const h=14;box(2.2,h,2.2,0x8a5a30,s.x,h/2,s.z-4);const top=new THREE.Mesh(new THREE.SphereGeometry(7,10,8),mat(0x3a9a3a));top.position.set(s.x,h+3,s.z-4);scene.add(top);for(let i=0;i<5;i++){const b=new THREE.Mesh(BOX,mat(0xffe040));b.scale.set(0.3,1.2,0.3);b.position.set(s.x+Math.cos(i)*5,h+0.5,s.z-4+Math.sin(i)*5);b.rotation.z=0.5;scene.add(b);}addSolid(s.x-1.2,s.z-5.2,s.x+1.2,s.z-2.8,h,'fctree');
+    const sg2=makeSign('BANANA TREE. DO NOT SHAKE.','#3a9a3a','#fff',7,1.1);sg2.position.set(s.x,3,s.z+1);fcTwo(sg2);addPlace('fcboss_chimpo',s.x,s.z+3,4,'Banana Tree');}
+  {const s=FC.spots.chicken;const n=new THREE.Mesh(new THREE.TorusGeometry(4,1.2,6,18),mat(0xa08050));n.rotation.x=-Math.PI/2;n.position.set(s.x,0.8,s.z);scene.add(n);for(let i=0;i<3;i++){const e=new THREE.Mesh(new THREE.SphereGeometry(0.9,10,8),mat(0xf8f0e0));e.scale.y=1.3;e.position.set(s.x-1.2+i*1.2,1,s.z+rnd(-0.6,0.6));scene.add(e);}
+    const sg2=makeSign('GIANT NEST','#a08050','#fff',4,1);sg2.position.set(s.x,3.6,s.z+5.5);fcTwo(sg2);addPlace('fcboss_chicken',s.x,s.z+5,4,'Giant Nest');}
+  // the Plantia Heart in the middle
+  {const hs=new THREE.Shape();hs.moveTo(0,-1.2);hs.bezierCurveTo(-1.6,0,-1.4,1.4,0,0.8);hs.bezierCurveTo(1.4,1.4,1.6,0,0,-1.2);
+    const hm=new THREE.Mesh(new THREE.ExtrudeGeometry(hs,{depth:0.6,bevelEnabled:true,bevelSize:0.15,bevelThickness:0.15,bevelSegments:2}),new THREE.MeshLambertMaterial({color:0xff3d7f,emissive:0x601030}));hm.scale.setScalar(2);hm.position.set(X,6,Z);scene.add(hm);FC.heart=hm;
+    box(3,2,3,0x8a5a30,X,1,Z);for(let i=0;i<8;i++){const a=i/8*6.28;const v=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.25,5,5),mat(0x3a9a3a));v.position.set(X+Math.cos(a)*1.6,3,Z+Math.sin(a)*1.6);v.rotation.set(Math.sin(a)*0.4,0,Math.cos(a)*0.4);scene.add(v);}
+    addSolid(X-1.5,Z-1.5,X+1.5,Z+1.5,2,'fcheart');addPlace('fcheart',X,Z+3,3.2,'Plantia Heart');}
+  const pl=new THREE.PointLight(0xff6fae,1.2,40,1.5);pl.position.set(X,8,Z);scene.add(pl);
+}
+function fcTwo(o){o.material=o.material.clone();o.material.side=THREE.FrontSide;const c=o.clone();c.rotation.y=o.rotation.y+Math.PI;(o.parent||scene).add(c);return c;}
+function fcMonkey(s){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const br=mat(0x6a4020),sk=mat(0xd8a878);box(0.6,0.7,0.45,br,0,0.9,0,b);const head=new THREE.Group();head.position.y=1.5;b.add(head);box(0.5,0.45,0.45,br,0,0,0,head);box(0.36,0.25,0.06,sk,0,-0.05,0.23,head);for(const x of[-0.3,0.3])box(0.12,0.2,0.1,sk,x,0.05,0,head);
+  box(0.07,0.07,0.04,0x111111,-0.1,0.07,0.24,head);box(0.07,0.07,0.04,0x111111,0.1,0.07,0.24,head);
+  const aL=new THREE.Group(),aR=new THREE.Group();aL.position.set(-0.38,1.2,0);aR.position.set(0.38,1.2,0);b.add(aL,aR);box(0.16,0.75,0.16,br,0,-0.35,0,aL);box(0.16,0.75,0.16,br,0,-0.35,0,aR);
+  for(const x of[-0.15,0.15])box(0.18,0.5,0.18,br,x,0.35,0,b);const tail=box(0.08,0.08,0.8,br,0,0.7,-0.5,b);tail.rotation.x=0.6;g.scale.setScalar(s);return{g,b,head,aL,aR};}
+function fcDino(s,col){const g=new THREE.Group(),m=mat(col);box(1.4,1,0.9,m,0,1.3,0,g);const head=box(0.8,0.7,0.7,m,0,2.1,0.75,g);box(0.7,0.25,0.6,m,0,1.85,1.15,g);box(0.12,0.12,0.04,0xffffff,0.25,2.25,1.1,g);box(0.12,0.12,0.04,0xffffff,-0.25,2.25,1.1,g);
+  const tail=box(0.5,0.45,1.6,m,0,1.3,-1.2,g);const lL=box(0.3,0.9,0.35,m,-0.35,0.45,0,g),lR=box(0.3,0.9,0.35,m,0.35,0.45,0,g);box(0.12,0.3,0.12,m,0.4,1.4,0.55,g);box(0.12,0.3,0.12,m,-0.4,1.4,0.55,g);g.scale.setScalar(s);return{g,head,tail,lL,lR};}
+
+function fcEnter(){FC.in=true;if(G.wanted){G.wanted=0;G.maxWant=0;lostChase();}if(typeof WX!=='undefined'&&WX.k)wxEnd();player.x=FC.X;player.z=FC.stZ-9;player.y=0;player.vy=0;player.h=Math.PI;Cam.yaw=Math.PI;player.state='foot';
+  const T=ttSv();const first=!T.fcSeen;T.fcSeen=1;Jobs.add('fcland',1);save();showMsg(first?'?!?!?!':'CHEESE STATION',3);
+  if(first)setTimeout(()=>cutscene('...WHERE ARE WE?','The train stops. The air smells like cheese. The ground IS cheese. A cow with a backpack walks past. A monkey throws a banana at a dinosaur. A rock looks at you.<br><br>You have arrived in<br><b style="overflow-wrap:anywhere;color:#ffd21f">'+FC_NAME+'</b>.<br><br>Three bosses rule this land: <b>THE BIG CHEESE</b>, <b>KING CHIMPO</b> and <b>THE DINO-CHICKEN</b>. Beat them all and the Plantia Heart in the middle will open...',null,'Uh... okay'),400);
+  else feed('Back in the weirdest land in the world. It still smells like cheese.','#ffd21f');}
+function fcLeaveRaw(){FC.in=false;fcBossEnd(false,true);modeHud('');scene.fog.near=120;scene.fog.far=520;}
+function fcBack(){ttPanel('fc');}
+
+// ---------- labels / E key ----------
+function fcLabel(d){const k=d.kind;
+  if(k==='goldticket')return ttSv().ticket?null:'Press E: Something shiny under the rocks...';
+  if(k==='train')return 'Press E: Train tickets';
+  if(k==='rcctrain')return 'Press E: Train tickets (back to Hoodville)';
+  if(!FC.in)return null;
+  if(k==='fctrain')return 'Press E: Train tickets';if(k==='fcsign')return 'Press E: Read the sign';if(k==='fcrock')return 'Press E: Talk to Dirt Rock';if(k==='fcbob')return 'Press E: Is that... Bob?';if(k==='fcmouse')return 'Press E: Talk to the mouse';if(k==='fcshades')return 'Press E: Talk to the cool cow';if(k==='fccheese')return 'Press E: Take free cheese';
+  if(k==='fcheart'){const b=ttSv().boss;const n=['cheese','chimpo','chicken'].filter(x=>b[x]).length;return n>=3?'Press E: Touch the Plantia Heart':'The Plantia Heart is locked. Bosses beaten: '+n+'/3';}
+  if(k.startsWith('fcboss_')){const id=k.slice(7);if(FB.on)return null;return 'Press E: Fight '+FC.spots[id].name+(ttSv().boss[id]?' again ($300)':'');}
+  return null;}
+const ROCK_LINES=['I am Dirt Rock. I am a rock. Made of dirt.','Do not tell the plants. They think I am a potato.','I have been sitting here for 1000 years. Good chair.','The cheese is not for eating. Okay, it is. Go ahead.','Once a dinosaur sat on me. Rude.'];
+function fcEgg(id,txt){const T=ttSv();if(!T.fcEggs.includes(id)){T.fcEggs.push(id);Jobs.add('fceggs',1);feed('Easter egg '+T.fcEggs.length+'/6 found!','#ffd21f');play('magic',0.5);save();}if(txt)showMsg(txt,3);}
+function fcPlace(d){const k=d.kind;
+  if(k==='goldticket'){const T=ttSv();if(T.ticket)return true;T.ticket=1;TT.tk.visible=false;save();play('powerup2',0.6);cutscene('GOLDEN CHEESE TICKET','Under the rocks you find a shiny golden ticket. It smells like cheese. Very strong cheese.<br><br>It says: <b>"ONE FREE RIDE TO THE SECRET STOP. DO NOT TELL ANYONE. MOO."</b><br><br>Go to any train station and show it to the ticket guy.',null,'Smells weird. Nice.');return true;}
+  if(k==='train'){if(G.car){hint('Get out of the car first.');return true;}ttPanel('hood');return true;}
+  if(k==='rcctrain'){ttPanel('rcc');return true;}
+  if(!FC.in)return false;
+  if(k==='fctrain'){if(FB.on){feed('Finish the boss fight first!','#f88');return true;}ttPanel('fc');return true;}
+  if(k==='fcsign'){fcEgg('sign','POPULATION: EVERYTHING');return true;}
+  if(k==='fcrock'){popText(pick(ROCK_LINES),FC.rock.x,4,FC.rock.z,'#ffe0b0',0.8);play('grun2',0.4,0.6);fcEgg('rock');return true;}
+  if(k==='fcbob'){bcSay(FC.bob,pick(['Bob? No. I am not Bob. I am a plant.','Shhh! Bob is hiding. Bob is a flower now.','Bob took the wrong train. Bob likes it here.']));fcEgg('bob');return true;}
+  if(k==='fcmouse'){popText(pick(['This is MY cheese. I love it. I married it.','Squeak. (That means: back off.)','Biggest cheese in the world. Mine.']),FC.mouse.position.x,2,FC.mouse.position.z,'#ddd',0.8);play('click',0.5,2);fcEgg('mouse');return true;}
+  if(k==='fcshades'){popText('Moo. You again? Nice hoodie.',FC.shades.position.x,4,FC.shades.position.z,'#ff80ff',0.9);lwMoo(0.5,0.75);fcEgg('shades','THE WEIRD COW LIVES HERE NOW');return true;}
+  if(k==='fccheese'){player.hp=Math.max(player.hp,100);popText('FREE CHEESE! +HEALTH',player.x,3,player.z,'#ffd21f',0.9);play('burp',0.5);fcEgg('cheese');return true;}
+  if(k==='fcheart'){const T=ttSv();const n=['cheese','chimpo','chicken'].filter(x=>T.boss[x]).length;if(n<3){feed('The heart is locked. Beat the 3 bosses first. ('+n+'/3)','#f8a');return true;}
+    if((SAVE.hoodies||[]).includes('fcland')){popText('<3',FC.X,9,FC.Z,'#ff6fae',1.4);play('magic',0.5);return true;}
+    cutscene('THE PLANTIA HEART','The heart glows. The cows moo. The chickens cluck. The monkeys go OOK. The dinosaurs go RAWR. Dirt Rock says nothing (it is a rock).<br><br>The heart opens and inside is a hoodie made of cheese, hearts, cow spots, feathers, monkey fur, dino scales, dirt, rock and plants.<br><br>Everything. All at once.',()=>{unlockHoodie('fcland','Everything Hoodie');Jobs.add('plantia',1);showMsg('EVERYTHING HOODIE UNLOCKED!',3);play('win',0.6);},'Put it on later');return true;}
+  if(k.startsWith('fcboss_')){if(FB.on)return true;const id=k.slice(7);if(ttSv().boss[id]){if(G.cash<300){feed('A rematch costs $300.','#f88');return true;}G.cash-=300;}fcBossStart(id);return true;}
+  return false;}
+
+// ---------- bosses ----------
+const FB={on:false,id:null,hp:0,max:0,x:0,z:0,y:0,h:0,st:'intro',t:0,o:null,parts:null,vul:false,peckCd:0,dz:null};
+function fcHurt(n,x,z){if(player.state==='down'||!FC.in)return;player.hp-=n;knockPlayer(1,x,z);play(pk('hurtm1','hurtm2','hurtm3'),0.5);}
+function fcBossStart(id){const s=FC.spots[id];FB.on=true;FB.id=id;FB.st='intro';FB.t=0;FB.x=s.x;FB.z=s.z;FB.y=0;FB.h=Math.atan2(player.x-s.x,player.z-s.z);FB.max=FB.hp={cheese:150,chimpo:180,chicken:220}[id];FB.vul=false;
+  let o;if(id==='cheese'){o=new THREE.Group();const w=new THREE.Group();o.add(w);const ch=new THREE.Mesh(new THREE.CylinderGeometry(3,3,1.8,24),mat(0xffcc33));ch.rotation.z=Math.PI/2;w.add(ch);
+      for(let i=0;i<9;i++){const a=i/9*6.28,r=i%3?1.9:0.9;for(const sx of[-0.91,0.91]){const hh=new THREE.Mesh(new THREE.CircleGeometry(rnd(0.25,0.45),10),mat(0xd8a020,{side:THREE.DoubleSide}));hh.position.set(sx,Math.sin(a)*r,Math.cos(a)*r);hh.rotation.y=Math.PI/2;w.add(hh);}}
+      const face=new THREE.Group();face.position.set(0,0,3.02);o.add(face);for(const s2 of[-1,1]){box(0.7,0.7,0.1,0xffffff,s2*0.7,0.6,0,face);box(0.3,0.3,0.12,0x111111,s2*0.6,0.5,0.02,face);const br=box(0.9,0.2,0.1,0x5a3a10,s2*0.7,1.15,0.02,face);br.rotation.z=-s2*0.4;}box(1.6,0.3,0.1,0x6a1010,0,-0.6,0.02,face);
+      o.position.y=3;FB.parts={w,face};}
+  else if(id==='chimpo'){const m=fcMonkey(3.2);o=m.g;box(0.6,0.25,0.6,0xffd040,0,0.32,0,m.head);for(const x of[-0.22,0,0.22])box(0.1,0.22,0.1,0xffd040,x,0.52,0,m.head);FB.parts=m;}
+  else{const c=makeChicken(2.8);o=c;const sc=mat(0x3a8a3a);const tail=box(0.6,0.6,2.2,sc,0,1.2,-1.6,c);tail.rotation.x=-0.3;for(let i=0;i<4;i++)box(0.15,0.4,0.15,0x2a6a2a,0,1.7-i*0.08,-0.8-i*0.5,c);box(0.15,0.4,0.15,0x3a8a3a,0.42,1.1,0.6,c);box(0.15,0.4,0.15,0x3a8a3a,-0.42,1.1,0.6,c);for(let i=0;i<4;i++)box(0.08,0.15,0.05,0xffffff,-0.15+i*0.1,1.55,0.88,c);FB.parts={tail};}
+  o.position.set(FB.x,o.position.y,FB.z);scene.add(o);FB.o=o;
+  const tag=textSprite(FC.spots[id].name,'#ffd21f',0.9);tag.position.y=id==='cheese'?4:id==='chimpo'?2.6:3.2;o.add(tag);
+  showMsg(FC.spots[id].name+'!',2.5);play(id==='chicken'?'chicken':id==='chimpo'?'ogrelaugh':'giant_effort',0.8,id==='chimpo'?1.3:0.8);shake(0.5);
+  FB.xt={get on(){return FB.on&&FB.st!=='intro';},get x(){return FB.x;},get y(){return FB.y+(FB.id==='cheese'?3:2);},get z(){return FB.z;},get r(){return FB.id==='cheese'?3.2:2.2;},hh:3.2,hit(n){fcBossHit(n);}};XT.push(FB.xt);}
+function fcBossHit(n){if(!FB.on)return;const d=n*(FB.vul?2.5:0.6);FB.hp-=d;popText(FB.vul?'-'+Math.round(d)+'!':'-'+Math.round(d),FB.x+rnd(-1,1),FB.y+(FB.id==='cheese'?6.5:5),FB.z,FB.vul?'#ffd21f':'#fff',FB.vul?0.9:0.6);
+  play(FB.id==='chicken'?'chicken':pk('ogrehurt1','ogrehurt2'),0.5,FB.id==='chimpo'?1.4:FB.id==='chicken'?rnd(0.7,0.9):0.6);if(FB.hp<=0)fcBossWin();}
+function fcBossEnd(won,silent){if(!FB.o)return;scene.remove(FB.o);const i=XT.indexOf(FB.xt);if(i>=0)XT.splice(i,1);FB.on=false;FB.o=null;for(const p of FC.proj){scene.remove(p.o);if(p.mk)scene.remove(p.mk);}FC.proj=[];modeHud('');}
+function fcBossWin(){const id=FB.id,x=FB.x,z=FB.z;for(let i=0;i<30;i++)puff(x+rnd(-3,3),rnd(0.5,5),z+rnd(-3,3),pick([0xffd21f,0xff6fae,0xffffff,0x7dff7d]),rnd(0.6,1.4),1.4,3,0.8);fcBossEnd(true);
+  const T=ttSv();const first=!T.boss[id];T.boss[id]=1;save();SFX.win();
+  if(first){Jobs.add({cheese:'bigcheese',chimpo:'chimpo',chicken:'dinochicken'}[id],1);const n=['cheese','chimpo','chicken'].filter(k=>T.boss[k]).length;
+    const txt={cheese:'THE BIG CHEESE is grated! It rolls away into the milk sea, crying cheesy tears.',chimpo:'KING CHIMPO falls out of his royal banana mood. He drops his crown and says: "Ook. You win."',chicken:'The DINO-CHICKEN lays one last egg... it is a golden egg. It runs away clucking and roaring at the same time.'}[id];
+    cutscene('BOSS DOWN!',txt+'<br><br>Bosses beaten: <b>'+n+'/3</b>'+(n>=3?'<br><br>The ground shakes. The <b>Plantia Heart</b> in the middle is glowing...':''),null,'Yes!');}
+  else{cash(300,x,z);showMsg('REMATCH WON!',2.5);}}
+function fcProj(kind,sx,sy,sz,tx,tz,dur,dmg,r){let o;if(kind==='banana'){o=new THREE.Mesh(new THREE.TorusGeometry(0.5,0.16,6,10,Math.PI),mat(0xffe040));}else if(kind==='egg'){o=new THREE.Mesh(new THREE.SphereGeometry(0.7,10,8),mat(0xf8f0e0));o.scale.y=1.3;}else{o=new THREE.Mesh(new THREE.SphereGeometry(0.8,10,8),mat(0xffcc33));}
+  scene.add(o);const mk=new THREE.Mesh(new THREE.RingGeometry(r*0.8,r,20),new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:0.7,side:THREE.DoubleSide,fog:false}));mk.rotation.x=-Math.PI/2;mk.position.set(tx,0.08,tz);scene.add(mk);
+  FC.proj.push({kind,o,mk,sx,sy,sz,tx,tz,t:0,dur,dmg,r,land:0});}
+function fcProjTick(dt){for(let i=FC.proj.length-1;i>=0;i--){const p=FC.proj[i];p.t+=dt;
+  if(!p.land){const k=Math.min(1,p.t/p.dur);p.o.position.set(p.sx+(p.tx-p.sx)*k,p.sy*(1-k)+Math.sin(k*Math.PI)*6+0.6,p.sz+(p.tz-p.sz)*k);p.o.rotation.set(p.t*8,p.t*5,0);
+    if(k>=1){p.land=1;p.t=0;if(p.kind==='egg'){p.o.position.y=0.9;p.o.rotation.set(0,0,0);continue;}fcBoom(p);scene.remove(p.o);scene.remove(p.mk);FC.proj.splice(i,1);}}
+  else if(p.kind==='egg'){p.o.material=p.t%0.4<0.2?mat(0xff5050):mat(0xf8f0e0);if(p.t>2.2){fcBoom(p);scene.remove(p.o);scene.remove(p.mk);FC.proj.splice(i,1);}}}}
+function fcBoom(p){puff(p.tx,0.6,p.tz,p.kind==='banana'?0xffe040:p.kind==='egg'?0xffffff:0xffcc33,p.r*0.6,1,3,0.8);play(p.kind==='egg'?'boing':'kick2',0.4,p.kind==='egg'?0.8:1.2);if(Math.hypot(player.x-p.tx,player.z-p.tz)<p.r)fcHurt(p.dmg,p.tx,p.tz);}
+function fcBossTick(dt){if(!FB.on)return;const pl=player,dx=pl.x-FB.x,dz=pl.z-FB.z,d=Math.hypot(dx,dz),toP=Math.atan2(dx,dz);FB.t+=dt;FB.peckCd-=dt;const id=FB.id,P=FB.parts;
+  const go=(st)=>{FB.st=st;FB.t=0;FB.vul=(st==='dizzy'||st==='tired');};
+  const keepIn=()=>{const ex=FB.x-FC.X,ez=FB.z-FC.Z,ed=Math.hypot(ex,ez),L=FC.R-6;if(ed>L){FB.x=FC.X+ex/ed*L;FB.z=FC.Z+ez/ed*L;return true;}return false;};
+  if(FB.st==='intro'){FB.h+=angDiff(FB.h,toP)*dt*4;FB.o.position.y=(id==='cheese'?3:0)+Math.abs(Math.sin(FB.t*6))*0.6;if(FB.t>2)go(id==='cheese'?'aim':id==='chimpo'?'throw':'chase');}
+  else if(id==='cheese'){
+    if(FB.st==='aim'){FB.h+=angDiff(FB.h,toP)*dt*5;FB.o.position.x=FB.x+Math.sin(FB.t*40)*0.12;if(FB.t>0.9)go('roll');}
+    else if(FB.st==='roll'){const sp=21;FB.x+=Math.sin(FB.h)*sp*dt;FB.z+=Math.cos(FB.h)*sp*dt;P.w.rotation.x+=sp*dt/3;if(Math.random()<dt*20)puff(FB.x,0.3,FB.z,0xffe080,0.5,0.6,1,0.6);
+      if(d<3.4&&sCD('fcroll',1)){fcHurt(12,FB.x,FB.z);}let hitRock=keepIn();for(const t of FC.trees)if(Math.hypot(t[0]-FB.x,t[1]-FB.z)<3.4)hitRock=true;
+      if(hitRock){shake(0.6);play('anvil',0.5,0.6);popText('BONK!',FB.x,6,FB.z,'#fff',1);go('dizzy');}else if(FB.t>2.4)go('spit');}
+    else if(FB.st==='dizzy'){P.w.rotation.z=Math.sin(FB.t*8)*0.15;if(Math.random()<dt*3)popText('*',FB.x+rnd(-1,1),6.5,FB.z,'#ffd21f',0.8);if(FB.t>3.2){P.w.rotation.z=0;go('spit');}}
+    else if(FB.st==='spit'){FB.h+=angDiff(FB.h,toP)*dt*5;if(FB.t>0.4&&!FB.s1){FB.s1=1;for(let i=0;i<3;i++)fcProj('cheese',FB.x,4,FB.z,pl.x+rnd(-4,4),pl.z+rnd(-4,4),1.1+i*0.2,8,2.2);play('whoosh2',0.5);}if(FB.t>1.6){FB.s1=0;go('aim');}}
+    FB.o.position.set(FB.st==='aim'?FB.o.position.x:FB.x,3,FB.z);FB.o.rotation.y=FB.h;}
+  else if(id==='chimpo'){
+    if(FB.st==='throw'){const a=toP+Math.PI+Math.sin(FB.t*0.8)*0.9,want=15;const tx=pl.x+Math.sin(a)*want,tz=pl.z+Math.cos(a)*want;FB.x+=(tx-FB.x)*dt*1.2;FB.z+=(tz-FB.z)*dt*1.2;keepIn();FB.h=toP;
+      FB.th=(FB.th||0)-dt;if(FB.th<=0){FB.th=0.75;fcProj('banana',FB.x,5,FB.z,pl.x+rnd(-1.5,1.5),pl.z+rnd(-1.5,1.5),0.9,7,1.7);P.aR.rotation.x=-2.5;play('swoosh',0.4,1.3);}else P.aR.rotation.x+=(0-P.aR.rotation.x)*dt*5;
+      P.b.position.y=Math.abs(Math.sin(FB.t*7))*0.15;if(FB.t>4.2){go('jump');FB.jx=pl.x;FB.jz=pl.z;FB.sx=FB.x;FB.sz=FB.z;FB.mk=new THREE.Mesh(new THREE.RingGeometry(3.6,4.5,24),new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:0.7,side:THREE.DoubleSide}));FB.mk.rotation.x=-Math.PI/2;FB.mk.position.set(FB.jx,0.08,FB.jz);scene.add(FB.mk);play('ogrelaugh',0.6,1.3);}}
+    else if(FB.st==='jump'){const k=Math.min(1,FB.t/1.3);FB.x=FB.sx+(FB.jx-FB.sx)*k;FB.z=FB.sz+(FB.jz-FB.sz)*k;FB.y=Math.sin(k*Math.PI)*12;P.aL.rotation.x=P.aR.rotation.x=-3;
+      if(k>=1){FB.y=0;scene.remove(FB.mk);shake(0.9);play('mland',0.7,0.6);for(let i=0;i<12;i++){const a=i/12*6.28;puff(FB.x+Math.sin(a)*4,0.4,FB.z+Math.cos(a)*4,0xa08050,1.2,1.2,3,0.7);}if(d<4.5)fcHurt(14,FB.x,FB.z);P.aL.rotation.x=P.aR.rotation.x=0;go('dizzy');}}
+    else if(FB.st==='dizzy'){FB.o.rotation.z=Math.sin(FB.t*6)*0.2;if(Math.random()<dt*3)popText('*',FB.x+rnd(-1,1),FB.y+7,FB.z,'#ffd21f',0.8);if(FB.t>3){FB.o.rotation.z=0;go('throw');}}
+    FB.o.position.set(FB.x,FB.y,FB.z);FB.o.rotation.y=FB.h;}
+  else{ // dino-chicken
+    if(FB.st==='chase'){FB.h+=angDiff(FB.h,toP)*dt*3;const sp=d>3?8.5:0;FB.x+=Math.sin(FB.h)*sp*dt;FB.z+=Math.cos(FB.h)*sp*dt;keepIn();FB.o.rotation.x=0;FB.o.position.y=Math.abs(Math.sin(FB.t*10))*0.3;
+      if(d<3.6&&FB.peckCd<=0){FB.peckCd=1.1;FB.o.rotation.x=0.5;fcHurt(6,FB.x,FB.z);play('chicken',0.6,0.7);}if(FB.t>4.5)go('eggs');
+      if(Math.random()<dt*0.6)play('chicken',0.4,rnd(0.6,0.8));}
+    else if(FB.st==='eggs'){FB.h+=dt*2.6;FB.x+=Math.sin(FB.h)*7*dt;FB.z+=Math.cos(FB.h)*7*dt;keepIn();FB.et=(FB.et||0)-dt;if(FB.et<=0){FB.et=0.5;fcProj('egg',FB.x,2,FB.z,FB.x+rnd(-5,5),FB.z+rnd(-5,5),0.6,9,3.3);play('chicken',0.5,1.2);}if(FB.t>2.8){go('tired');play('giant_scream',0.5,1.4);}}
+    else if(FB.st==='tired'){FB.o.rotation.z=Math.sin(FB.t*5)*0.15;if(Math.random()<dt*3)popText('*',FB.x+rnd(-1,1),6,FB.z,'#ffd21f',0.8);if(FB.t>3){FB.o.rotation.z=0;go('chase');}}
+    if(P.tail)P.tail.rotation.y=Math.sin(G.t*6)*0.4;FB.o.position.x=FB.x;FB.o.position.z=FB.z;FB.o.rotation.y=FB.h;}
+  const pct=Math.max(0,FB.hp/FB.max);modeHud(FC.spots[id].name+'  '+'|'.repeat(Math.ceil(pct*20))+'  '+Math.ceil(pct*100)+'%'+(FB.vul?'  HIT IT NOW!':''));}
+
+// ---------- tick ----------
+function ttTick(dt){if(TT.tkSpin&&TT.tk&&TT.tk.visible)TT.tkSpin.rotation.y+=dt*2;
+  if(!FC.in)return;const pl=player,dx=pl.x-FC.X,dz=pl.z-FC.Z,dd=Math.hypot(dx,dz),L=FC.R-1;if(dd>L){pl.x=FC.X+dx/dd*L;pl.z=FC.Z+dz/dd*L;if(sCD('fcedge',3))feed('That is a sea of milk. Do not swim in it.','#fff');}
+  if(G.wanted)G.wanted=0;
+  if(FC.heart){FC.heart.rotation.y+=dt*0.8;FC.heart.position.y=6+Math.sin(G.t*2)*0.4;const b=ttSv().boss,n=['cheese','chimpo','chicken'].filter(x=>b[x]).length;FC.heart.material.emissive.setHex(n>=3?(Math.sin(G.t*6)>0?0xff2060:0x801030):0x401020);}
+  const near=(x,z)=>Math.abs(x-pl.x)<70&&Math.abs(z-pl.z)<70;
+  for(const c of FC.cows){c.t-=dt;if(c.t<=0){c.t=rnd(2,5);c.h=rnd(0,6.28);c.w=Math.random()<0.6;}if(c.w){c.x+=Math.sin(c.h)*dt*1.4;c.z+=Math.cos(c.h)*dt*1.4;}const e=Math.hypot(c.x-FC.X,c.z-FC.Z);if(e>FC.R-6){c.h=Math.atan2(FC.X-c.x,FC.Z-c.z);}c.o.position.set(c.x,0,c.z);c.o.rotation.y=c.h-Math.PI/2;
+    if(near(c.x,c.z)&&Math.random()<dt*0.04&&Math.hypot(c.x-pl.x,c.z-pl.z)<18)lwMoo(0.25);}
+  for(const c of FC.chicks){c.t-=dt;if(c.t<=0){c.t=rnd(0.8,2.5);c.h=rnd(0,6.28);c.w=Math.random()<0.7;}if(c.w){c.x+=Math.sin(c.h)*dt*2.2;c.z+=Math.cos(c.h)*dt*2.2;}const e=Math.hypot(c.x-FC.X,c.z-FC.Z);if(e>FC.R-6)c.h=Math.atan2(FC.X-c.x,FC.Z-c.z);c.o.position.set(c.x,c.w?Math.abs(Math.sin(G.t*14))*0.1:0,c.z);c.o.rotation.y=c.h;}
+  for(const m of FC.monks){m.ph+=dt*3;m.m.aL.rotation.x=-2.6+Math.sin(m.ph)*0.4;m.m.aR.rotation.x=-2.6-Math.sin(m.ph)*0.4;m.m.g.position.y=5.5+Math.sin(m.ph*0.5)*0.3;m.m.g.rotation.y=Math.atan2(pl.x-m.x,pl.z-m.z);
+    if(Math.random()<dt*0.02&&Math.hypot(m.x-pl.x,m.z-pl.z)<25){popText('OOK!',m.x,7.5,m.z,'#fff',0.7);play('laughm1',0.25,1.8);}}
+  for(const o of FC.dinos){o.t+=dt;o.h+=Math.sin(o.t*0.3)*dt*0.6;o.x+=Math.sin(o.h)*dt*2;o.z+=Math.cos(o.h)*dt*2;const e=Math.hypot(o.x-FC.X,o.z-FC.Z);if(e>FC.R-8)o.h=Math.atan2(FC.X-o.x,FC.Z-o.z);o.d.g.position.set(o.x,0,o.z);o.d.g.rotation.y=o.h;const s=Math.sin(o.t*8)*0.5;o.d.lL.rotation.x=s;o.d.lR.rotation.x=-s;o.d.tail.rotation.y=Math.sin(o.t*3)*0.3;}
+  if(FC.bob)bcAnim(FC.bob,dt,false);
+  FC.sT-=dt;if(FC.sT<=0){FC.sT=rnd(4,9);if(Math.random()<0.5)play('chicken',0.15,rnd(0.9,1.2));}
+  fcBossTick(dt);fcProjTick(dt);}
+function fcSky(){if(!FC.in)return;_sky.setHex(0xffc6e0);scene.background=_sky;scene.fog.color.copy(_sky);scene.fog.near=80;scene.fog.far=300;sun.intensity=Math.max(sun.intensity,0.9);hemi.intensity=Math.max(hemi.intensity,0.8);}
+function fcMini(){const c=$('mini'),g=c.getContext('2d'),R=c.width/2;g.save();g.clearRect(0,0,c.width,c.height);g.beginPath();g.arc(R,R,R,0,7);g.clip();g.fillStyle='#fff6e8';g.fillRect(0,0,c.width,c.height);
+  const sc=R/(FC.R+10);g.fillStyle='#ffd34a';g.beginPath();g.arc(R+(FC.X-player.x)*sc,R+(FC.Z-player.z)*sc,FC.R*sc,0,7);g.fill();g.fillStyle='#ff3d7f';g.beginPath();g.arc(R+(FC.X-player.x)*sc,R+(FC.Z-player.z)*sc,4,0,7);g.fill();
+  if(FB.on){g.fillStyle='#d00';g.beginPath();g.arc(R+(FB.x-player.x)*sc,R+(FB.z-player.z)*sc,5,0,7);g.fill();}
+  g.fillStyle='#2a6aff';g.beginPath();g.arc(R,R,4,0,7);g.fill();g.restore();}
+
+// ---------- hoodies ----------
+function ttHoodieDeco(P,id){const B=P.body,H=P.head,AL=P.armL,AR=P.armR,F=0.183,BK=-0.183;
+  if(id==='conductor'){hdDecal(hdTex('condF',128,128,q=>{q.fillStyle='#ffd030';for(const y of[24,56,88,120]){q.beginPath();q.arc(48,y-10,7,0,7);q.fill();q.beginPath();q.arc(80,y-10,7,0,7);q.fill();}q.fillRect(20,6,26,6);}),0.34,0.34,0,1.26,F+0.006,B);
+    hdDecal(hdTex('condB',256,128,q=>{q.fillStyle='#ffd030';q.font='900 46px Impact,Arial Black';q.textAlign='center';q.fillText('ALL',128,52);q.fillText('ABOARD!',128,104);}),0.5,0.25,0,1.3,BK-0.006,B,Math.PI);
+    box(0.5,0.16,0.5,0x1e2a50,0,0.32,0,H);box(0.52,0.04,0.2,0x111111,0,0.25,0.3,H);box(0.16,0.08,0.02,0xffd030,0,0.34,0.26,H);for(const a of[AL,AR])box(0.19,0.05,0.21,0xffd030,0,-0.42,0,a);return true;}
+  if(id==='fcland'){const ct=hdTex('fcSkin',128,128,q=>{q.fillStyle='#ffd34a';q.fillRect(0,0,128,128);q.fillStyle='#d8a020';for(let i=0;i<12;i++){q.beginPath();q.arc((i*53)%128,(i*37)%128,4+i%3*3,0,7);q.fill();}q.fillStyle='#222';for(let i=0;i<5;i++){q.beginPath();q.ellipse((i*41+20)%128,(i*67+30)%128,9,6,i,0,7);q.fill();}q.fillStyle='#3a9a3a';for(let i=0;i<8;i++)q.fillRect((i*29)%128,(i*83)%128,3,10);});
+    const m=new THREE.MeshLambertMaterial({map:ct});P.torso.material=m;for(const a of[AL,AR])a.children[0].material=m;
+    hdDecal(hdTex('fcF',128,128,q=>{q.fillStyle='#ff3d7f';q.beginPath();q.moveTo(64,110);q.bezierCurveTo(10,70,20,20,64,44);q.bezierCurveTo(108,20,118,70,64,110);q.fill();q.fillStyle='#fff';q.font='900 22px Arial';q.textAlign='center';q.fillText('EVERY',64,68);q.fillText('THING',64,90);}),0.34,0.34,0,1.26,F+0.006,B);
+    hdDecal(hdTex('fcB',256,256,q=>{q.fillStyle='#a03060';q.font='900 26px Arial';q.textAlign='center';const s=FC_NAME.toUpperCase();for(let i=0;i<5;i++)q.fillText(s.slice(i*13,i*13+13),128,46+i*44);}),0.5,0.5,0,1.15,BK-0.006,B,Math.PI);
+    for(let i=0;i<3;i++)box(0.08,0.14-i*0.02,0.12,0xe02020,0,0.3+i*0.02,0.1-i*0.12,H); // chicken comb
+    const tail=box(0.07,0.07,0.6,0x6a4020,0,0.8,-0.42,B);tail.rotation.x=-0.8;  // monkey tail
+    for(let i=0;i<3;i++)box(0.06,0.12,0.06,0x3a8a3a,0,1.45-i*0.18,-0.2,B); // dino spikes
+    return true;}
+  return false;}
+
+// ---------- init + hooks ----------
+function ttInit(){for(const j of TT_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);try{ttBuildTicket();fcBuild();
+  // a ticket kiosk in Red Cap City so you can take the train home
+  {const x=RCC.OX-250,z=14;box(3,2.4,2,0x2a4a8a,x,1.2,z);box(3.4,0.25,2.4,0xffd21f,x,2.5,z);const s=makeSign('TRAINS','#2a4a8a','#fff',3,0.8);s.position.set(x,3.2,z+1.1);fcTwo(s);addSolid(x-1.5,z-1,x+1.5,z+1,2.4,'rcctk');addPlace('rcctrain',x,z+2.2,2.5,'Trains');}
+  }catch(e){console.warn('ttInit',e);}}
+{const _l=extraLabel3;extraLabel3=function(d){const r=fcLabel(d);if(r)return r;return _l(d);};}
+{const _p=extraPlace3;extraPlace3=function(d){if(fcPlace(d))return true;return _p(d);};}
+{const _a=addWanted;addWanted=function(n,m,f){if(FC.in)return;return _a(n,m,f);};}
+{const _s=setWantedAtLeast;setWantedAtLeast=function(n,m){if(FC.in)return;return _s(n,m);};}
+{const _w=wxTick;wxTick=function(dt){if(FC.in){if(WX.k)wxEnd();return;}return _w(dt);};}
+{const _ph=phonePanel;phonePanel=function(){if(FC.in){panel('PHONE',c=>c.insertAdjacentHTML('beforeend','<div>No signal. Just a sound like... mooing?</div>'));return;}return _ph();};}
+{const _mp=mapPanel;mapPanel=function(){if(FC.in){panel('MAP',c=>c.insertAdjacentHTML('beforeend','<div style="line-height:1.6;overflow-wrap:anywhere">You are in <b>'+FC_NAME+'</b>. It is not on any map. Cheese Station is in the south. Bosses are in the north. The Plantia Heart is in the middle.</div>'));return;}return _mp();};}
+{const _dm=drawMini;drawMini=function(){if(FC.in){fcMini();return;}return _dm();};}
+{const _ms=missionText3;missionText3=function(){if(FC.in){if(FB.on)return 'Beat '+FC.spots[FB.id].name+'! Hit it when it is dizzy.';const b=ttSv().boss,n=['cheese','chimpo','chicken'].filter(x=>b[x]).length;return n>=3?'Touch the Plantia Heart in the middle!':'Secret land: beat the 3 bosses ('+n+'/3). Easter eggs: '+ttSv().fcEggs.length+'/6';}return _ms();};}
+{const _bs=bcSky;bcSky=function(){_bs();fcSky();};}
+{const _ko=knockedOut;knockedOut=function(){if(!FC.in||(typeof MODE!=='undefined'&&MODE.id==='hardcore'))return _ko();fcBossEnd(false);if(G.car)exitVehicle(true);
+  cutscene('KNOCKED OUT','You saw cheese-shaped stars. A friendly cow carried you back to Cheese Station. (It had a backpack. It was very helpful.)',()=>{player.x=FC.X;player.z=FC.stZ-9;player.y=0;player.hp=100;endRagdoll(player.P);player.state='foot';player.P.body.rotation.x=0;player.P.body.position.set(0,0,0);player.P.dizzy.visible=false;},'Moo, thanks');};}
+{const _ex=extraIcons3;extraIcons3=function(l){_ex(l);if(!ttSv().ticket&&ttSv().trips>=3)l.push([GOLD_TICKET.x,GOLD_TICKET.z,'?','#ffd21f']);};}
+
 // ===== Special hoodie details (2026-12-05): each secret hoodie gets its own look. Called after makePerson for the player. =====
 const HDECO_TEX={};
 function hdTex(key,w,h,fn){if(!HDECO_TEX[key])HDECO_TEX[key]=canvasTex(w,h,fn);return HDECO_TEX[key];}
 function hdDecal(tex,w,h,x,y,z,parent,ry,glow){const m=glow?new THREE.MeshBasicMaterial({map:tex,transparent:true}):new THREE.MeshLambertMaterial({map:tex,transparent:true});const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);o.position.set(x,y,z);if(ry)o.rotation.y=ry;parent.add(o);return o;}
 function hdGlow(col){return new THREE.MeshBasicMaterial({color:col});}
-function hoodieDeco(P,id){if(id==='cheater'){cheaterDeco(P);return;}if(modeHoodieDeco(P,id))return;if(modeHoodieDeco2(P,id))return;if(storyHoodieDeco(P,id))return;if(lwHoodieDeco(P,id))return;if(fun3HoodieDeco(P,id))return;if(crateHoodieDeco(P,id))return;const B=P.body,H=P.head,AL=P.armL,AR=P.armR;const F=0.183,BK=-0.183;
+function hoodieDeco(P,id){if(id==='cheater'){cheaterDeco(P);return;}if(modeHoodieDeco(P,id))return;if(modeHoodieDeco2(P,id))return;if(storyHoodieDeco(P,id))return;if(lwHoodieDeco(P,id))return;if(ttHoodieDeco(P,id))return;if(fun3HoodieDeco(P,id))return;if(crateHoodieDeco(P,id))return;const B=P.body,H=P.head,AL=P.armL,AR=P.armR;const F=0.183,BK=-0.183;
   const cuffs=(col)=>{for(const a of[AL,AR])box(0.2,0.08,0.22,col,0,-0.55,0,a);box(0.64,0.08,0.38,col,0,0.94,0,B);};
   const sleeveStripe=(col,glow)=>{for(const a of[AL,AR]){box(0.19,0.05,0.21,glow?hdGlow(col):col,0,-0.12,0,a);box(0.19,0.05,0.21,glow?hdGlow(col):col,0,-0.22,0,a);}};
   const hoodRim=(col,glow)=>{const m=glow?hdGlow(col):col;box(0.5,0.06,0.06,m,0,0.52,0.22,H);box(0.06,0.5,0.06,m,-0.25,0.24,0.22,H);box(0.06,0.5,0.06,m,0.25,0.24,0.22,H);};
@@ -8607,7 +8911,7 @@ function catLabel(d){if(d.kind!=='lostcat')return null;const c=MEOW.cats[+d.name
 function catPlace(d){if(d.kind!=='lostcat')return false;const c=MEOW.cats[+d.name.split(' ')[1]];if(c&&!c.found)petCat(c);return true;}
 
 // ===== game: player, crimes, shops, jobs, camera, HUD, loop =====
-const HOODIES=[{id:'black',name:'Black Hoodie',col:0x262626,price:0},{id:'red',name:'Red Hoodie',col:0xc02828,price:50},{id:'blue',name:'Blue Hoodie',col:0x2a5ab8,price:50},{id:'green',name:'Green Hoodie',col:0x2f8a3a,price:50},{id:'purple',name:'Purple Hoodie',col:0x6a2a9a,price:80},{id:'orange',name:'Orange Hoodie',col:0xe0701a,price:80},{id:'white',name:'White Hoodie',col:0xeeeeee,price:120},{id:'yellow',name:'Yellow Hoodie',col:0xe8c020,price:120},{id:'pink',name:'Pink Hoodie',col:0xe070b0,price:150},{id:'gold',name:'Gold Hoodie',col:0xc8a020,price:2500},{id:'alien',name:'Alien Hoodie',col:0x50ff70,price:0,secret:true},{id:'bigfoot',name:'Bigfoot Hoodie',col:0x5a3a22,price:0,secret:true},{id:'arcade',name:'Arcade Hoodie',col:0xff40c0,price:0,secret:true},{id:'snow',name:'Snow Hoodie',col:0xe8f4ff,price:0,secret:true},{id:'mech',name:'Hoodbuster Hoodie',col:0x606a78,price:0,secret:true},{id:'redcap',name:'Red Cap Hoodie',col:0xc81818,price:0,secret:true},{id:'rebel',name:'Rebel Hoodie',col:0x4a4f58,price:0,secret:true},{id:'backrooms',name:'Backrooms Hoodie',col:0xd9c77a,price:0,secret:true},{id:'meow',name:'Meow Hoodie',col:0xe8761e,price:0,secret:true},{id:'bob',name:'Bob Hoodie',col:0x3a6ad0,price:0,secret:true},{id:'camo',name:'Camo Hoodie',col:0x5a6b3b,price:0,secret:true},{id:'rainbow',name:'Rainbow Hoodie',col:0xff3b3b,price:0,secret:true},{id:'pizzah',name:'Pizza Hoodie',col:0xf2b13b,price:0,secret:true},{id:'lava',name:'Lava Hoodie',col:0x2b1d17,price:0,secret:true},{id:'icecream',name:'Ice Cream Hoodie',col:0xffc3da,price:0,secret:true},{id:'galaxy',name:'Galaxy Hoodie',col:0x2b1b5b,price:0,secret:true},{id:'doner',name:'Doner Kebab Hoodie',col:0xc98a4b,price:0,secret:true},{id:'cheater',name:'Cheater Hoodie',col:0x7a6b3e,price:0,secret:true},{id:'chaos',name:'Chaos Hoodie',col:0x6a1bd0,price:0,secret:true},{id:'tiny',name:'Tiny Hoodie',col:0x6ad0ff,price:0,secret:true},{id:'giant',name:'Giant Hoodie',col:0x9a1a1a,price:0,secret:true},{id:'hardcore',name:'Hardcore Hoodie',col:0x161616,price:0,secret:true},{id:'ghost',name:'Ghost Hoodie',col:0xf4f4ff,price:0,secret:true},{id:'subway',name:'Subway Hoodie',col:0x22305a,price:0,secret:true},{id:'zombie',name:'Zombie Hoodie',col:0x5f8a3a,price:0,secret:true},{id:'cop',name:'Cop Hoodie',col:0x1f3a8a,price:0,secret:true},{id:'racer',name:'Racer Hoodie',col:0xe0e0e0,price:0,secret:true},{id:'ninja',name:'Ninja Hoodie',col:0x151515,price:0,secret:true},{id:'money',name:'Money Hoodie',col:0x2f9a4a,price:0,secret:true},{id:'legend',name:'Hood Legend Hoodie',col:0x8a8a8a,price:0,secret:true},{id:'longword',name:LW_WORD,col:0xffffff,price:0,secret:true}];
+const HOODIES=[{id:'black',name:'Black Hoodie',col:0x262626,price:0},{id:'red',name:'Red Hoodie',col:0xc02828,price:50},{id:'blue',name:'Blue Hoodie',col:0x2a5ab8,price:50},{id:'green',name:'Green Hoodie',col:0x2f8a3a,price:50},{id:'purple',name:'Purple Hoodie',col:0x6a2a9a,price:80},{id:'orange',name:'Orange Hoodie',col:0xe0701a,price:80},{id:'white',name:'White Hoodie',col:0xeeeeee,price:120},{id:'yellow',name:'Yellow Hoodie',col:0xe8c020,price:120},{id:'pink',name:'Pink Hoodie',col:0xe070b0,price:150},{id:'gold',name:'Gold Hoodie',col:0xc8a020,price:2500},{id:'alien',name:'Alien Hoodie',col:0x50ff70,price:0,secret:true},{id:'bigfoot',name:'Bigfoot Hoodie',col:0x5a3a22,price:0,secret:true},{id:'arcade',name:'Arcade Hoodie',col:0xff40c0,price:0,secret:true},{id:'snow',name:'Snow Hoodie',col:0xe8f4ff,price:0,secret:true},{id:'mech',name:'Hoodbuster Hoodie',col:0x606a78,price:0,secret:true},{id:'redcap',name:'Red Cap Hoodie',col:0xc81818,price:0,secret:true},{id:'rebel',name:'Rebel Hoodie',col:0x4a4f58,price:0,secret:true},{id:'backrooms',name:'Backrooms Hoodie',col:0xd9c77a,price:0,secret:true},{id:'meow',name:'Meow Hoodie',col:0xe8761e,price:0,secret:true},{id:'bob',name:'Bob Hoodie',col:0x3a6ad0,price:0,secret:true},{id:'camo',name:'Camo Hoodie',col:0x5a6b3b,price:0,secret:true},{id:'rainbow',name:'Rainbow Hoodie',col:0xff3b3b,price:0,secret:true},{id:'pizzah',name:'Pizza Hoodie',col:0xf2b13b,price:0,secret:true},{id:'lava',name:'Lava Hoodie',col:0x2b1d17,price:0,secret:true},{id:'icecream',name:'Ice Cream Hoodie',col:0xffc3da,price:0,secret:true},{id:'galaxy',name:'Galaxy Hoodie',col:0x2b1b5b,price:0,secret:true},{id:'doner',name:'Doner Kebab Hoodie',col:0xc98a4b,price:0,secret:true},{id:'cheater',name:'Cheater Hoodie',col:0x7a6b3e,price:0,secret:true},{id:'chaos',name:'Chaos Hoodie',col:0x6a1bd0,price:0,secret:true},{id:'tiny',name:'Tiny Hoodie',col:0x6ad0ff,price:0,secret:true},{id:'giant',name:'Giant Hoodie',col:0x9a1a1a,price:0,secret:true},{id:'hardcore',name:'Hardcore Hoodie',col:0x161616,price:0,secret:true},{id:'ghost',name:'Ghost Hoodie',col:0xf4f4ff,price:0,secret:true},{id:'subway',name:'Subway Hoodie',col:0x22305a,price:0,secret:true},{id:'zombie',name:'Zombie Hoodie',col:0x5f8a3a,price:0,secret:true},{id:'cop',name:'Cop Hoodie',col:0x1f3a8a,price:0,secret:true},{id:'racer',name:'Racer Hoodie',col:0xe0e0e0,price:0,secret:true},{id:'ninja',name:'Ninja Hoodie',col:0x151515,price:0,secret:true},{id:'money',name:'Money Hoodie',col:0x2f9a4a,price:0,secret:true},{id:'legend',name:'Hood Legend Hoodie',col:0x8a8a8a,price:0,secret:true},{id:'longword',name:LW_WORD,col:0xffffff,price:0,secret:true},{id:'conductor',name:'Conductor Hoodie',col:0x1e2a50,price:0,secret:true},{id:'fcland',name:'Everything Hoodie',col:0xffd34a,price:0,secret:true}];
 const CARS_FOR_SALE=[{type:'buggy',price:1000},{type:'muscle',price:1500},{type:'sports',price:2000},{type:'monster',price:4000}];
 const JOBS=[
   {id:'bank',name:'The Bank Job',desc:'Rob the City Bank and bring the money bag to your Hideout.',goal:1,reward:1000},
@@ -8924,7 +9228,7 @@ function loopBody(now){let dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
     for(const v of V){if(v.type==='plane'&&!v.broken)continue;vehicleVisual(v,dt);}
     if(G.car&&G.car.broken&&G.car.type==='plane'&&G.car.y<=0.1){}
     if(player.hp<=0){player.hp=1;knockedOut();}
-    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
+    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
     // engine + siren audio
     if(AU.ctx){const v=G.car;AU.engG.gain.setTargetAtTime(v?0.05+Math.min(0.06,Math.abs(v.spd)*0.002):0,AU.ctx.currentTime,0.1);if(v)AU.eng.frequency.setTargetAtTime(v.type==='plane'?60+v.throttle*80:40+Math.abs(v.spd)*3,AU.ctx.currentTime,0.1);
       let near=1e9;for(const c of COPS)near=Math.min(near,dist2(c.x,c.z,player.x,player.z));const sv=G.wanted>0&&near<150*150?0.06*(1-Math.sqrt(near)/150):0;AU.sirG.gain.setTargetAtTime(sv,AU.ctx.currentTime,0.2);AU.sir.frequency.setTargetAtTime(Math.floor(G.t*1.5)%2?950:700,AU.ctx.currentTime,0.05);sndTick(dt);radioTick();AU.radioGain.gain.value=G.car?0.35:0.12;}
@@ -8942,7 +9246,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();perfInit();drawMapBase();buildPlayerModel();
+function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();perfInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
