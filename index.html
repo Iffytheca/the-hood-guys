@@ -8429,7 +8429,7 @@ function lwTick(dt){if(!G.started)return;const now=performance.now();
   const idle=G.paused?0:(now-(LW.idleStart||now))/1000;if(Math.floor(idle)%15===0&&Math.floor(idle)>0&&Math.floor(idle)!==LW.idleS){LW.idleS=Math.floor(idle);const d=lwData();if(idle>(d.still|0))lwSet(q=>{q.still=Math.floor(idle);});}
   // the last step: wait for nothing
   if(idle>60&&!LW.fin&&sCD('lwfin',2)){const d=lwData();if(lwAll(d)&&!d.won)lwFinal();}
-  if(LW.fin)lwFinTick(dt);if(LW.nado)lwNadoTick(dt);lwCowsTick(dt);lwPowersTick(dt);}
+  lwDecoTick(dt);if(LW.fin)lwFinTick(dt);if(LW.nado)lwNadoTick(dt);lwCowsTick(dt);lwPowersTick(dt);}
 // ---------- COWNADO ----------
 function lwNadoStart(){if(LW.nado)return;const g=new THREE.Group();const m=new THREE.MeshLambertMaterial({color:0x8a8a90,transparent:true,opacity:0.55,depthWrite:false});
   for(let i=0;i<6;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(3+i*2.2,2+i*2.2,6,14,1,true),m);c.position.y=3+i*5.5;g.add(c);}scene.add(g);
@@ -8483,11 +8483,31 @@ function lwRoar(rand){showMsg('RAAAAWR!',2);try{play('giant_scream',0.9,0.55);}c
   if(typeof BABY!=='undefined'&&BABY)popText('roar!',BABY.x||player.x,2,BABY.z||player.z,'#ffb070',0.8);}
 function lwCowRain(){showMsg('IT IS RAINING COWS!',2.5);for(let i=0;i<14;i++)setTimeout(()=>{const a=rnd(0,6.28),r=rnd(6,22);lwCowDrop(player.x+Math.sin(a)*r,player.z+Math.cos(a)*r,undefined,undefined,0);},i*180);if(G.wanted>0){G.wanted--;G.escapeT=0;}}
 // ---------- the hoodie look: covered in its own 1000-letter name, with cow horns and ears ----------
-function lwHoodieDeco(P,id){if(id!=='longword')return false;const B=P.body,H=P.head,F=0.183,BK=-0.183;
-  const t=hdTex('lwTxt',512,512,q=>{q.fillStyle='#ffffff';q.fillRect(0,0,512,512);q.fillStyle='#222';for(const[x,y,r]of[[90,120,60],[400,80,70],[300,330,55],[80,420,50],[460,460,45]]){q.beginPath();q.arc(x,y,r,0,7);q.fill();}
-    q.font='bold 30px monospace';const w=LW_WORD;let i=0;for(let y=30;y<512&&i<w.length;y+=32){let line='';while(i<w.length&&q.measureText(line+w[i]).width<500)line+=w[i++];q.fillStyle='rgba(255,80,160,0.95)';q.fillText(line,6,y);}});
-  for(const z of[F+0.006,BK-0.006])hdDecal(t,0.6,0.66,0,1.2,z,B,z<0?Math.PI:0);
-  for(const s of[-1,1]){const h=new THREE.Mesh(new THREE.ConeGeometry(0.05,0.2,6),mat(0xfff0c0));h.position.set(s*0.17,0.6,0);h.rotation.z=-s*0.5;H.add(h);box(0.16,0.08,0.06,0xffb0c8,s*0.27,0.44,0,H);}return true;}
+function lwHoodieDeco(P,id){if(id!=='longword')return false;const B=P.body,H=P.head,AL=P.armL,AR=P.armR,F=0.183,BK=-0.183;const D={mats:[],spr:[],eyes:[],horns:[],P};LW.deco=D;
+  // rainbow letters that scroll and change colour all the time
+  const t=hdTex('lwTxt2',512,512,q=>{const g=q.createLinearGradient(0,0,512,512);['#ff4fa0','#ffd21f','#7dff7d','#2fb0ff','#b050ff','#ff4fa0'].forEach((c,k)=>g.addColorStop(k/5,c));q.fillStyle=g;q.fillRect(0,0,512,512);
+    q.fillStyle='#111';for(const[x,y,r]of[[90,120,60],[400,80,70],[300,330,55],[80,420,50],[460,460,45]]){q.beginPath();q.arc(x,y,r,0,7);q.fill();}
+    q.font='bold 34px monospace';const w=LW_WORD;let i=0;for(let y=32;y<512&&i<w.length;y+=36){let line='';while(i<w.length&&q.measureText(line+w[i]).width<500)line+=w[i++];q.lineWidth=4;q.strokeStyle='#000';q.strokeText(line,6,y);q.fillStyle='#fff';q.fillText(line,6,y);}});
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.needsUpdate=true;D.tex=t;
+  for(const z of[F+0.006,BK-0.006]){const d=hdDecal(t,0.62,0.7,0,1.2,z,B,z<0?Math.PI:0,true);D.mats.push(d.material);}
+  for(const a of[AL,AR])for(const sx of[-1,1]){const d=hdDecal(t,0.5,0.22,0,-0.3,0,a,sx*Math.PI/2,true);d.rotation.z=Math.PI/2;d.position.x=sx*0.096;D.mats.push(d.material);}
+  // long wobbly curly horns and floppy cow ears
+  for(const s of[-1,1]){const g=new THREE.Group();g.position.set(s*0.17,0.55,0);H.add(g);let par=g;for(let k=0;k<4;k++){const c=new THREE.Mesh(new THREE.CylinderGeometry(0.035-k*0.007,0.045-k*0.007,0.16,6),mat(k%2?0xff4fa0:0xfff0c0));c.position.y=0.08;const j=new THREE.Group();j.position.y=k?0.15:0;j.rotation.z=-s*0.45;j.add(c);par.add(j);D.horns.push({j,s,k});par=j;}
+    const e=box(0.2,0.08,0.06,0xffb0c8,s*0.3,0.42,0,H);D.horns.push({j:e,s,k:9});}
+  // googly eyes on the back of the hood, and a third eye on the forehead
+  const ge=(x,y,z,r,ry)=>{const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;H.add(g);const w=new THREE.Mesh(new THREE.SphereGeometry(r,12,8),new THREE.MeshBasicMaterial({color:0xffffff}));w.scale.z=0.5;g.add(w);const pu=new THREE.Mesh(new THREE.SphereGeometry(r*0.5,10,6),new THREE.MeshBasicMaterial({color:0x111111}));pu.position.z=r*0.4;g.add(pu);D.eyes.push({pu,r});};
+  ge(-0.1,0.3,-0.235,0.08,Math.PI);ge(0.1,0.3,-0.235,0.08,Math.PI);ge(0,0.42,0.225,0.045,0);
+  // letters from its name and a tiny cow flying around the head
+  for(let k=0;k<8;k++){const sp=textSprite(LW_WORD[k*97+3].toUpperCase(),pick(['#ff4fa0','#ffd21f','#7dff7d','#2fb0ff','#ffffff']),0.4);sp.userData.ph=k/8*Math.PI*2;P.root.add(sp);D.spr.push(sp);}
+  const c=makeCow();c.scale.setScalar(0.14);P.root.add(c);D.cow=c;
+  return true;}
+function lwDecoTick(dt){const D=LW.deco;if(!D||!D.P||!D.P.root.parent){return;}const T=G.t;
+  D.tex.offset.y=(D.tex.offset.y+dt*0.12)%1;D.tex.offset.x=Math.sin(T*0.7)*0.05;for(const m of D.mats)m.color.setHSL((T*0.25)%1,0.6,0.75);
+  for(const h of D.horns){if(h.k===9){h.j.rotation.x=Math.sin(T*9+h.s)*0.6;continue;}h.j.rotation.x=Math.sin(T*5+h.k+h.s)*0.25;}
+  for(const e of D.eyes){e.pu.position.x=Math.sin(T*13+e.r*90)*e.r*0.35;e.pu.position.y=Math.cos(T*11+e.r*70)*e.r*0.35;}
+  D.spr.forEach((s,k)=>{const a=s.userData.ph+T*1.6;s.position.set(Math.cos(a)*1.1,1.9+Math.sin(T*3+k)*0.35,Math.sin(a)*1.1);});
+  const a=-T*2.3;D.cow.position.set(Math.cos(a)*0.7,2.45+Math.sin(T*4)*0.12,Math.sin(a)*0.7);D.cow.rotation.set(Math.sin(T*3)*0.4,-a,T*2);
+  if(Math.random()<dt*1.5)popText(LW_WORD.substr(Math.floor(Math.random()*990),rint(3,7)),player.x+rnd(-1,1),2.8,player.z+rnd(-1,1),pick(['#ff4fa0','#ffd21f','#7dff7d','#2fb0ff']),0.5);}
 
 // ===== Special hoodie details (2026-12-05): each secret hoodie gets its own look. Called after makePerson for the player. =====
 const HDECO_TEX={};
