@@ -4846,8 +4846,8 @@ function buildAirport(){const AZ=-420;
   box(80,12,20,0xd8dde4,-40,6,AZ+104);addSolid(-80,AZ+94,0,AZ+114,12);box(80,6,0.3,0x8fd0ff,-40,6,AZ+93.8);
   const sg=makeSign('HOOD CITY AIRPORT','#1d3a6a','#fff',30,4);sg.position.set(-40,14.5,AZ+93.7);sg.rotation.y=Math.PI;
   // hangar
-  const hg=new THREE.Mesh(new THREE.CylinderGeometry(14,14,30,16,1,false,0,Math.PI),mat(0x9aa0a8));hg.rotation.z=Math.PI/2;hg.rotation.y=Math.PI/2;hg.position.set(60,0,AZ+100);hg.castShadow=true;hg.material=new THREE.MeshLambertMaterial({color:0x9aa0a8,side:THREE.DoubleSide});scene.add(hg);
-  addSolid(45,AZ+86+12,75,AZ+114,14);addSolid(45,AZ+86,47,AZ+114,14);addSolid(73,AZ+86,75,AZ+114,14);
+  const hg=new THREE.Mesh(new THREE.CylinderGeometry(14,14,30,16,1,false,0,Math.PI),mat(0x9aa0a8));hg.rotation.z=Math.PI/2;hg.rotation.y=Math.PI/2;hg.position.set(160,0,AZ+100);hg.castShadow=true;hg.material=new THREE.MeshLambertMaterial({color:0x9aa0a8,side:THREE.DoubleSide});scene.add(hg);
+  addSolid(145,AZ+86+12,175,AZ+114,14);addSolid(145,AZ+86,147,AZ+114,14);addSolid(173,AZ+86,175,AZ+114,14);
   // tower
   const tw=new THREE.Mesh(CYL,mat(0xe8e8e8));tw.scale.set(3,30,3);tw.position.set(110,15,AZ+100);tw.castShadow=true;scene.add(tw);box(9,4,9,0x8fd0ff,110,32,AZ+100);box(10,1,10,0x444444,110,34.5,AZ+100);addSolid(107,AZ+97,113,AZ+103,36);
   W.parked.push({type:'plane',x:-60,z:AZ+60,h:Math.PI/2});W.parked.push({type:'plane',x:0,z:AZ+60,h:Math.PI/2});W.parked.push({type:'plane',x:60,z:AZ+70,h:Math.PI/2,big:true});
