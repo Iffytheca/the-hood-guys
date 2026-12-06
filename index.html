@@ -8993,7 +8993,26 @@ function hmDeco(P){const h=b1Sv().ch,B=P.body,AL=P.armL,AR=P.armR,F=0.183,BK=-0.
   if(h.p!=='none'){const m=new THREE.MeshLambertMaterial({map:hmPatTex(h.p,h.c,h.s)});P.root.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&!o.material.map&&o.material.color.getHex()===h.c)o.material=m;});}
   for(const a of[AL,AR])box(0.2,0.08,0.22,h.s,0,-0.55,0,a);box(0.64,0.08,0.38,h.s,0,0.94,0,B);
   if(h.k!=='none')hdDecal(hmStkTex(h.k,h.s===h.c?0xffffff:h.s),0.3,0.3,0,1.3,F+0.02,B);
-  if(h.t)hdDecal(hmTextTex(h.t,h.s===h.c?0xffffff:h.s),0.56,0.21,0,1.36,BK-0.01,B,Math.PI);}
+  if(h.t)hdDecal(hmTextTex(h.t,h.s===h.c?0xffffff:h.s),0.56,0.21,0,1.36,BK-0.01,B,Math.PI);
+  if(h.dF&&/[^.]/.test(h.dF))hdDecal(hmDrawTex(h.dF),0.6,0.64,0,1.24,F+0.03,B);if(h.dB&&/[^.]/.test(h.dB))hdDecal(hmDrawTex(h.dB),0.6,0.64,0,1.24,BK-0.02,B,Math.PI);}
+// ---- the drawing board: 32 x 32 pixels for the front and for the back ----
+const HMD_N=32,HMD_PAL=HM_COLS.concat([0x000000,0xffffff,0xffd8b0,0x3a2a1a]);
+function hmDrawTex(str){const t=canvasTex(HMD_N,HMD_N,(g)=>{g.clearRect(0,0,HMD_N,HMD_N);for(let i=0;i<HMD_N*HMD_N;i++){const ch=str.charCodeAt(i)-97;if(ch>=0&&ch<HMD_PAL.length){g.fillStyle=hmHex(HMD_PAL[ch]);g.fillRect(i%HMD_N,Math.floor(i/HMD_N),1,1);}}});t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;return t;}
+function hmDrawPanel(side){const h=b1Sv().ch,key=side==='back'?'dB':'dF';let px=(h[key]&&h[key].length===HMD_N*HMD_N?h[key]:'.'.repeat(HMD_N*HMD_N)).split('');let col=11,size=1,drawing=false;
+  panel('DRAW ON THE '+side.toUpperCase(),c=>{c.style.maxHeight='80vh';c.style.overflowY='auto';
+    c.insertAdjacentHTML('beforeend','<div style="margin-bottom:6px">Pick a colour and draw with your mouse or finger. The board is the '+side+' of your hoodie.</div>');
+    const S=Math.min(320,innerWidth-80),cv=document.createElement('canvas');cv.width=cv.height=S;cv.style.cssText='display:block;margin:0 auto 8px;border:3px solid #fff;border-radius:6px;touch-action:none;cursor:crosshair;background:'+hmHex(h.c);c.appendChild(cv);const g=cv.getContext('2d'),cs=S/HMD_N;
+    const draw=()=>{g.clearRect(0,0,S,S);for(let i=0;i<px.length;i++){const ch=px[i].charCodeAt(0)-97;if(ch>=0){g.fillStyle=hmHex(HMD_PAL[ch]);g.fillRect((i%HMD_N)*cs,Math.floor(i/HMD_N)*cs,cs+0.5,cs+0.5);}}g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;for(let k=1;k<HMD_N;k++){g.beginPath();g.moveTo(k*cs,0);g.lineTo(k*cs,S);g.moveTo(0,k*cs);g.lineTo(S,k*cs);g.stroke();}};
+    const paint=(e)=>{const r=cv.getBoundingClientRect();const x=Math.floor((e.clientX-r.left)/r.width*HMD_N),y=Math.floor((e.clientY-r.top)/r.height*HMD_N);for(let a=0;a<size;a++)for(let b=0;b<size;b++){const xx=x+a-(size>>1),yy=y+b-(size>>1);if(xx>=0&&yy>=0&&xx<HMD_N&&yy<HMD_N)px[yy*HMD_N+xx]=col<0?'.':String.fromCharCode(97+col);}draw();};
+    cv.addEventListener('pointerdown',e=>{drawing=true;try{cv.setPointerCapture(e.pointerId);}catch(_){}paint(e);});cv.addEventListener('pointermove',e=>{if(drawing)paint(e);});cv.addEventListener('pointerup',()=>drawing=false);cv.addEventListener('pointercancel',()=>drawing=false);draw();
+    const pal=document.createElement('div');pal.style.cssText='display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-bottom:6px';const btns=[];
+    const mk=(i)=>{const b=document.createElement('button');b.style.cssText='width:28px;height:28px;border-radius:6px;cursor:pointer;border:3px solid #fff4;font:900 11px Arial;color:#fff';if(i<0){b.textContent='X';b.title='Eraser';b.style.background='repeating-linear-gradient(45deg,#555 0 5px,#999 5px 10px)';}else b.style.background=hmHex(HMD_PAL[i]);b.onclick=()=>{col=i;btns.forEach(q=>q.style.borderColor='#fff4');b.style.borderColor='#ffd21f';};btns.push(b);pal.appendChild(b);if(i===col)b.style.borderColor='#ffd21f';};
+    for(let i=0;i<HMD_PAL.length;i++)mk(i);mk(-1);c.appendChild(pal);
+    const bar=document.createElement('div');bar.style.cssText='display:flex;flex-wrap:wrap;gap:6px;justify-content:center';const B=(t,cls,fn)=>{const b=document.createElement('button');b.className='btn s '+cls;b.textContent=t;b.onclick=()=>{SFX.click();fn(b);};bar.appendChild(b);return b;};
+    const sb=B('Brush: small','',(b)=>{size=size===1?2:size===2?3:1;b.textContent='Brush: '+(size===1?'small':size===2?'medium':'big');});
+    B('Fill all','b',()=>{px=px.map(()=>col<0?'.':String.fromCharCode(97+col));draw();});B('Clear','d',()=>{px=px.map(()=>'.');draw();});
+    B('Mirror left to right','',()=>{for(let y=0;y<HMD_N;y++)for(let x=0;x<HMD_N/2;x++)px[y*HMD_N+HMD_N-1-x]=px[y*HMD_N+x];draw();});
+    B('Done','g',()=>{h[key]=px.join('');save();if(SAVE.hoodies.includes('custom'))hmWear();Jobs.add('hoodmaker',0);hmPanel();});c.appendChild(bar);});}
 function hmPanel(){if(cxOn()){cheatNo();return;}const h=b1Sv().ch;const made=SAVE.hoodies.includes('custom');
   panel('HOODIE MAKER',c=>{c.style.maxHeight='76vh';c.style.overflowY='auto';
     c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px;line-height:1.4">'+(made?'Change your own hoodie for free. You are wearing it while you design.':'Make your OWN hoodie! The first one costs <b>$500</b>, changes after that are free.')+'</div>');
@@ -9007,6 +9026,9 @@ function hmPanel(){if(cxOn()){cheatNo();return;}const h=b1Sv().ch;const made=SAV
     inp.addEventListener('keydown',e=>e.stopPropagation());inp.addEventListener('keyup',e=>e.stopPropagation());
     const sb=document.createElement('button');sb.className='btn s b';sb.textContent='Set text';sb.style.marginLeft='6px';sb.onclick=()=>{SFX.click();h.t=hmClean(inp.value);ok();};
     const tw=document.createElement('div');tw.appendChild(inp);tw.appendChild(sb);c.appendChild(tw);
+    c.insertAdjacentHTML('beforeend','<div style="margin:10px 0 3px;font-weight:900">Draw it yourself</div>');
+    row(c,'Draw on the FRONT',h.dF&&/[^.]/.test(h.dF)?'You have a drawing here':'Paint your own picture on the chest','Draw','b',()=>hmDrawPanel('front'));
+    row(c,'Draw on the BACK',h.dB&&/[^.]/.test(h.dB)?'You have a drawing here':'Paint your own picture on the back','Draw','b',()=>hmDrawPanel('back'));
     c.insertAdjacentHTML('beforeend','<div style="height:10px"></div>');
     if(!made)row(c,'MAKE IT!','Costs $500. It goes into your hoodies and you wear it right away.','Buy $500','g',()=>{if(G.cash<500){feed('Not enough cash.');return;}cash(-500);SAVE.hoodies.push('custom');hmWear();Jobs.add('hoodmaker',1);showMsg('YOUR OWN HOODIE!',2.5);play('levelup',0.5);hmPanel();});
     else row(c,'Wear my hoodie','Put on your own design',SAVE.hoodie==='custom'?'Wearing':'Wear','b',()=>{hmWear();hmPanel();},SAVE.hoodie==='custom');});}
