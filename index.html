@@ -9031,7 +9031,7 @@ function hmPanel(){if(cxOn()){cheatNo();return;}const h=b1Sv().ch;const made=SAV
     row(c,'Draw on the BACK',h.dB&&/[^.]/.test(h.dB)?'You have a drawing here':'Paint your own picture on the back','Draw','b',()=>hmDrawPanel('back'));
     c.insertAdjacentHTML('beforeend','<div style="height:10px"></div>');
     if(!made)row(c,'MAKE IT!','Costs $500. It goes into your hoodies and you wear it right away.','Buy $500','g',()=>{if(G.cash<500){feed('Not enough cash.');return;}cash(-500);SAVE.hoodies.push('custom');hmWear();Jobs.add('hoodmaker',1);showMsg('YOUR OWN HOODIE!',2.5);play('levelup',0.5);hmPanel();});
-    else row(c,'Wear my hoodie','Put on your own design',SAVE.hoodie==='custom'?'Wearing':'Wear','b',()=>{hmWear();hmPanel();},SAVE.hoodie==='custom');});}
+    else row(c,'Wear my hoodie',SAVE.hoodie==='custom'?'You have it on right now! (Close this to see it.)':'Put on your own design',SAVE.hoodie==='custom'?'Wearing it':'Wear','b',()=>{hmWear();closePanels();showMsg('WEARING YOUR OWN HOODIE!',2);play('levelup',0.4);});});}
 function hmWear(){SAVE.hoodie='custom';buildPlayerModel();save();}
 
 // =====================================================================================
