@@ -8552,7 +8552,8 @@ function rccArriveTrain(){if(FC.in)fcLeaveRaw();player.x=RCC.OX-262;player.z=4;p
 function ttPanel(here){const T=ttSv();panel('TRAIN TICKETS',c=>{c.style.maxHeight='72vh';c.style.overflowY='auto';
   c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px;line-height:1.5">The ticket guy yawns: "Where to?"</div>');
   if(here==='hood'&&TR.stop>0)row(c,'Ride around Hood City','The train is here now. Hop on!','Ride','g',()=>{closePanels();trainBoard();});
-  for(const d of ttDests()){if(d.id===here)continue;
+  const DL=ttDests();if(T.ticket)DL.unshift(DL.pop());
+  for(const d of DL){if(d.id===here)continue;
     if(d.secret){if(T.ticket)row(c,'<span style="overflow-wrap:anywhere;color:#ffd21f">'+FC_NAME+'</span>','Golden Cheese Ticket: free ride. Nobody knows what is there.','Go','g',()=>{closePanels();ttTrip(d,true);});
       else row(c,'???','"That line is closed. Unless you have a <b>Golden Cheese Ticket</b>. Ha! Nobody has one. I heard it smells like cheese near the race track..."','Locked','',null,true);continue;}
     if(d.need&&!d.need()){row(c,'??? (secret stop)',d.lock,'Locked','',null,true);continue;}
