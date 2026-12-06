@@ -4516,9 +4516,12 @@ function fxTick(dt){for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.life-=dt;if(
 const SB={};
 function sndLoad(){if(!AU.ctx||sndLoad.done||typeof SND==='undefined')return;sndLoad.done=true;
   AU.sfx=AU.ctx.createGain();AU.sfx.gain.value=1;AU.sfx.connect(AU.master);
-  for(const k in SND){try{const bin=atob(SND[k]);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  // decode a few sounds at a time instead of all ~200 at once (that froze the game for a moment at the start)
+  const keys=Object.keys(SND).sort((x,y)=>{const r=k=>/^(amb_|eng_)/.test(k)?0:/^(step|punch|kick|land|swoosh|coin|cash|ui_|notify|hurt)/.test(k)?1:2;return r(x)-r(y);});
+  const one=k=>{try{const bin=atob(SND[k]);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
     const done=b=>{SB[k]=b;if(k.startsWith('amb_')||k.startsWith('eng_'))loopStart(k);};
-    const p=AU.ctx.decodeAudioData(u.buffer,done,()=>{});if(p&&p.catch)p.catch(()=>{});}catch(e){}}}
+    const p=AU.ctx.decodeAudioData(u.buffer,done,()=>{});if(p&&p.catch)p.catch(()=>{});}catch(e){}};
+  let i=0;(function step(){const end=Math.min(keys.length,i+5);for(;i<end;i++)one(keys[i]);if(i<keys.length)setTimeout(step,40);})();}
 function play(k,vol,rate,delay){const b=SB[k];if(!b||!AU.ctx)return false;const c=AU.ctx,s=c.createBufferSource();s.buffer=b;s.playbackRate.value=rate||1;const g=c.createGain();g.gain.value=vol==null?0.6:vol;s.connect(g);g.connect(AU.sfx||AU.master);s.start(c.currentTime+(delay||0));return true;}
 function pk(){return arguments[Math.floor(Math.random()*arguments.length)];}
 // distance-scaled play (x,z in world)
@@ -8563,7 +8566,8 @@ function ttPanel(here){const T=ttSv();panel('TRAIN TICKETS',c=>{c.style.maxHeigh
 
 // ---------- the trip: a real 3D train carriage, scenery rushing past the window (with easter eggs) ----------
 const TC={X:-1300,Z:-2600,built:false,g:null,out:[],far:[],ground:null,gtex:null,worm:[],words:[],extra:[]};
-function tcBuild(){if(TC.built)return;TC.built=true;const X=TC.X,Z=TC.Z,g=new THREE.Group();scene.add(g);TC.g=g;
+function tcBuild(){if(TC.built)return;TC.built=true;const n0=scene.children.length;try{tcBuild2();}finally{if(typeof zoneAdopt==='function')zoneAdopt('tc',n0);}}
+function tcBuild2(){const X=TC.X,Z=TC.Z,g=new THREE.Group();scene.add(g);TC.g=g;
   const L=18,W=3.6,H=3;const b=(w,h,d,c,x,y,z)=>box(w,h,d,c,X+x,y,Z+z,g);
   b(L,0.2,W,0x6a4a30,0,-0.1,0);b(L,0.2,W,0xe8dcc0,0,H,0);b(0.2,H,W,0xc9b48a,-L/2,H/2,0);b(0.2,H,W,0xc9b48a,L/2,H/2,0);
   b(L,1.0,0.2,0x2a4a8a,0,0.5,-W/2);b(L,0.4,0.2,0x2a4a8a,0,2.8,-W/2);b(L,1.0,0.2,0x2a4a8a,0,0.5,W/2);b(L,0.4,0.2,0x2a4a8a,0,2.8,W/2);  // walls below and above the windows
@@ -8944,6 +8948,67 @@ function petInit(){const b=$('bPet');if(b)b.onclick=()=>{if(!G.paused)petPanel()
   addEventListener('keydown',e=>{if(e.code==='KeyC'&&G.started&&!G.paused&&!G.car&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))){petPanel();}});}
 // knocked out or into a car: get off Rexy
 {const _ko=knockedOut;knockedOut=function(){if(PET.ride)petRideOff();return _ko();};}
+
+// ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
+// Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
+// far away but still updated every frame (thousands of objects and extra lights). Now each area is packed into its own group that is only attached
+// to the scene while you are in it (or close to it). Nothing is deleted: the game keeps all its content.
+const ZONES=[
+  {id:'rcc',  hit:(c)=>c.x>1800&&Math.abs(c.z)<1500,                       on:()=>{const p=G.car||player;return p.x>1100||rccIn();}},
+  {id:'fc',   hit:(c)=>Math.abs(c.x-1300)<260&&Math.abs(c.z+2600)<260,      on:()=>FC.in},
+  {id:'tc',   hit:(c)=>Math.abs(c.x+1300)<260&&Math.abs(c.z+2600)<160,      on:()=>TT.on},
+  {id:'bc',   hit:(c)=>Math.abs(c.x)<70&&Math.abs(c.z+2600)<70,             on:()=>BC.in},
+  {id:'br',   hit:(c)=>Math.abs(c.x+2600)<140&&Math.abs(c.z)<140,           on:()=>BR.in},
+  {id:'sub',  hit:(c)=>Math.abs(c.x+2600)<450&&Math.abs(c.z-2600)<120,      on:()=>SUB.in},
+  {id:'mech', hit:(c)=>Math.abs(c.x-MECH.x)<70&&Math.abs(c.z-MECH.z)<70&&c.y<-20, on:()=>MECH.in}];
+const ZN={done:false,groups:{},moved:0};
+function zoneInit(){if(ZN.done)return;ZN.done=true;
+  // removing something that now lives inside a zone group must still work
+  {const _rm=scene.remove.bind(scene);scene.remove=function(...objs){for(const o of objs){if(o&&o.parent&&o.parent!==scene)o.parent.remove(o);else _rm(o);}return scene;};}
+  for(const z of ZONES){const g=new THREE.Group();g.name='zone_'+z.id;g.userData.zone=true;ZN.groups[z.id]=g;}
+  const bb=new THREE.Box3(),c=new THREE.Vector3();
+  for(const o of scene.children.slice()){if(o.userData.zone||o===camera||o.isCamera)continue;if(o.isDirectionalLight||o.isHemisphereLight||o.isAmbientLight)continue;
+    if(typeof SUB!=='undefined'&&o===SUB.g)c.set(SUB.X+100,0,SUB.Z);else{bb.makeEmpty();try{bb.setFromObject(o);}catch(e){continue;}if(bb.isEmpty())c.copy(o.position);else bb.getCenter(c);}
+    for(const z of ZONES){if(z.hit(c)){scene.children.splice(scene.children.indexOf(o),1);o.parent=null;ZN.groups[z.id].add(o);ZN.moved++;break;}}}
+  zoneTick();(function zl(){requestAnimationFrame(zl);try{zoneTick();}catch(e){}})();}
+function zoneTick(){for(const z of ZONES){const g=ZN.groups[z.id];let want=false;try{want=!!z.on();}catch(e){}const has=g.parent===scene;if(want&&!has)scene.add(g);else if(!want&&has)scene.children.splice(scene.children.indexOf(g),1),g.parent=null;}}
+
+// things built later (the train carriage is built on the first trip): move them into their zone group too
+function zoneAdopt(id,from){const g=ZN.groups[id];if(!g)return;const add=scene.children.slice(from).filter(o=>!o.userData.zone);for(const o of add){scene.children.splice(scene.children.indexOf(o),1);o.parent=null;g.add(o);}if(g.parent!==scene)scene.add(g);}
+
+// ===== GUIDE (2026-12-06): "where do I go next?" Shows the next things to do, and a yellow beam + distance to lead you there. =====
+const GUIDE_LIST=[
+  {id:'bank',name:'Rob the bank',how:'The big bank in the middle of the city. Grab the money bag and bring it to your Hideout.',at:()=>[W.bank.x,W.bank.z]},
+  {id:'traintrip',name:'Take a train trip',how:'Press E at a train station and buy a ticket.',at:()=>[TR.stations[0].x,TR.stations[0].z]},
+  {id:'dino',name:'Wake up REX',how:'A giant egg sits in a ring of boulders in the woods far south-west. Press E on it... then fight!',at:()=>[-560,560]},
+  {id:'redboss',name:'Beat the Red Caps',how:'Clear the Red Caps gang turf, then beat their boss Big Cap Rocco.',at:()=>[144,-144]},
+  {id:'flight',name:'Escape in a plane',how:'Steal a plane at the airport and fly off the edge of the map.',at:()=>[165,-340]},
+  {id:'mech',name:'Beat the ANTI HOODIE MECH 3000',how:'A secret hatch behind City Hall leads down to the bunker.',at:()=>[46,-305]},
+  {id:'fcland',name:'Find the Golden Cheese Ticket',how:'Hidden under rocks in the middle of the race track. Then ride to the secret stop.',at:()=>[GOLD_TICKET.x,GOLD_TICKET.z+3]},
+  {id:'plantia',name:'Beat the 3 bosses of Freecheese Landia',how:'Big Cheese, King Chimpo and the Dino-Chicken. Then touch the Plantia Heart.',at:()=>[TR.stations[0].x,TR.stations[0].z]},
+  {id:'bobcave',name:'Find the Bob Cave',how:'Far north-west, at the foot of the big mountain. Look for a red propeller cap on a rock.',at:()=>[BCE.x+BCE.ux*8,BCE.z+BCE.uz*8]},
+  {id:'backrooms',name:'Glitch into the Backrooms',how:'A darker square of grass east of the city, south of the farm. Stand on it.',at:()=>[BRSQ.x,BRSQ.z]},
+  {id:'ratking',name:'Beat the Rat King',how:'Go down into the subway and hit the cracked wall at the end of the tunnel.',at:()=>[-54,-22]},
+  {id:'ghostbuster',name:'Bust the ghosts',how:'The Haunted House, at NIGHT. Bonk the ghosts.',at:()=>[HAUNT.x,HAUNT.z-14]},
+  {id:'house',name:'Buy your own house',how:'$15000. It has a bed and a couch.',at:()=>[-340,40]},
+  {id:'cowiest',name:'The Cowiest Challenge',how:'The hardest challenge in the game. The board is at Happy Acres Farm.',at:()=>[430,24]}];
+const GD={t:null,beam:null,el:null};
+function guideNext(){return GUIDE_LIST.filter(g=>!(SAVE.done&&SAVE.done[g.id])&&JOBS.some(j=>j.id===g.id));}
+function guidePanel(){const left=guideNext();panel('GUIDE: WHAT NEXT?',c=>{c.style.maxHeight='72vh';c.style.overflowY='auto';
+  c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px;line-height:1.5">Done: <b>'+(GUIDE_LIST.length-left.length)+' / '+GUIDE_LIST.length+'</b> big things. Press <b>Show me</b> and follow the yellow beam.</div>');
+  if(!left.length)c.insertAdjacentHTML('beforeend','<div style="color:#7dff7d">You did ALL the big things! Try the Modes, the badges (J) and the secret hoodies.</div>');
+  for(const g of left.slice(0,8))row(c,g.name,g.how,'Show me','g',()=>{closePanels();guideGo(g);});
+  if(GD.t)row(c,'Stop showing the way','Remove the yellow beam','Stop','',()=>{closePanels();guideStop();});});}
+function guideGo(g){guideStop();const[x,z]=g.at();GD.t={g,x,z};const m=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,160,10,1,true),new THREE.MeshBasicMaterial({color:0xffd21f,transparent:true,opacity:0.35,depthWrite:false,side:THREE.DoubleSide,fog:false}));m.position.set(x,80,z);scene.add(m);GD.beam=m;
+  if(!GD.el){GD.el=document.createElement('div');GD.el.style.cssText='position:fixed;left:12px;top:212px;z-index:5;background:rgba(0,0,0,.6);color:#ffd21f;font:900 13px Arial;padding:5px 10px;border-radius:8px;pointer-events:none;max-width:60vw';document.body.appendChild(GD.el);}
+  GD.el.style.display='';feed('Follow the yellow beam: '+g.name,'#ffd21f');}
+function guideStop(){if(GD.beam){scene.remove(GD.beam);GD.beam=null;}GD.t=null;if(GD.el)GD.el.style.display='none';}
+function guideTick(){if(!GD.t)return;const p=G.car||player;const d=Math.hypot(GD.t.x-p.x,GD.t.z-p.z);
+  if(p.x<-1800||p.x>1800||p.z<-1800||p.z>1800){GD.el.style.display='none';GD.beam.visible=false;return;}GD.beam.visible=true;GD.el.style.display='';
+  GD.el.textContent='GUIDE: '+GD.t.g.name+'  '+Math.round(d)+' m';GD.beam.material.opacity=0.25+Math.sin(G.t*3)*0.1;
+  if(d<9){feed('You are here: '+GD.t.g.name+'. '+GD.t.g.how,'#ffd21f');guideStop();}}
+function guideInit(){const bar=$('bRew');if(bar&&!$('bGuide')){const b=document.createElement('button');b.className='btn s d';b.id='bGuide';b.textContent='Guide';b.onclick=()=>{if(!G.paused)guidePanel();};bar.parentNode.insertBefore(b,bar);}
+  (function gl(){requestAnimationFrame(gl);try{if(G.started&&!G.paused)guideTick();}catch(e){}})();}
 
 // ===== Special hoodie details (2026-12-05): each secret hoodie gets its own look. Called after makePerson for the player. =====
 const HDECO_TEX={};
@@ -9378,7 +9443,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();perfInit();drawMapBase();buildPlayerModel();
+function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
