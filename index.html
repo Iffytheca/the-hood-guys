@@ -7766,6 +7766,148 @@ function modeHoodieDeco(P,id){const B=P.body,H=P.head,AL=P.armL,AR=P.armR,F=0.18
 function mdBoom(...a){MD.auto=true;try{explode(...a);}finally{MD.auto=false;}}
 {const _aw2=addWanted;addWanted=function(n,msg,force){if(MD.auto)return;return _aw2(n,msg,force);};}
 
+// ===== CITY LIFE (2026-12-06): fishing, burger business, dog school, Hood TV news, seasons =====
+const LIFE_JOBS=[{id:'fisher',name:'Gone Fishing',desc:'Catch 10 fish at the lake dock.',goal:10,reward:300},
+  {id:'goldfish',name:'Golden Catch',desc:'Catch the legendary Golden Fish.',goal:1,reward:1000},
+  {id:'tycoon',name:'Burger Boss',desc:'Earn $5000 from your own burger business.',goal:5000,reward:1000},
+  {id:'dogtricks',name:'Good Boy',desc:'Teach Buddy all 3 tricks at the Dog School.',goal:3,reward:400},
+  {id:'pumpkins',name:'Pumpkin Smasher',desc:'Smash 20 pumpkins in autumn.',goal:20,reward:400}];
+// ---------------- fishing ----------------
+const FDOCK={x:260,z:386};
+const FISHT=[{id:'minnow',name:'Hood Minnow',p:15,w:30,col:0xa0b0c0},{id:'sunfish',name:'Sunfish',p:25,w:22,col:0xffb030},{id:'bass',name:'Big Bass',p:50,w:14,col:0x4a7a3a},{id:'catfish',name:'Catfish',p:70,w:9,col:0x7a6a5a},
+  {id:'boot',name:'Old Boot',p:1,w:10,junk:true},{id:'can',name:'Soda Can',p:1,w:8,junk:true},{id:'hoodfish',name:'Hoodie Fish',p:150,w:4,col:0x262626},{id:'golden',name:'GOLDEN FISH',p:500,w:2,col:0xffd21f}];
+const FSH={on:false,st:'',t:0,bob:null,line:null,rod:null,pop:null};
+function fishBuild(){const D=FDOCK;const wd=mat(0x8a6238),dk=mat(0x6b4a2b);
+  box(3,0.3,16,wd,D.x,0.45,D.z+8);for(const z of[1,6,11,15.5])for(const s of[-1,1]){const p=new THREE.Mesh(CYL,dk);p.scale.set(0.2,1.6,0.2);p.position.set(D.x+s*1.4,0,D.z+z);scene.add(p);}
+  // fish market stand on the shore
+  const M={x:D.x+12,z:D.z-6};box(5,1.1,2,0xe8e0d0,M.x,0.55,M.z);box(5.4,0.2,3,0x2a7ad0,M.x,3.1,M.z);for(const s of[-1,1])box(0.15,3,0.15,0xffffff,M.x+s*2.5,1.5,M.z+1);
+  for(let i=0;i<4;i++){const f=box(0.5,0.18,0.12,pick([0xa0b0c0,0xffb030,0x4a7a3a]),M.x-1.6+i*1.05,1.2,M.z+0.4);f.rotation.y=0.3;}
+  signAt('FISH MARKET','#2a7ad0','#fff',5,1.1,M.x,4.4,M.z,0);signAt('FISHING DOCK','#8a6238','#fff',5,1.1,D.x-4,2.4,D.z-1,0);
+  addPlace('fish',D.x,D.z+14,3,'Fishing Dock');addPlace('fishmkt',M.x,M.z+2,3.5,'Fish Market');FSH.mkt=M;}
+function fishStart(){if(G.car)return;FSH.on=true;FSH.st='wait';FSH.t=rnd(2,6);player.h=0;
+  if(!FSH.bob){FSH.bob=new THREE.Group();box(0.25,0.25,0.25,0xff3030,0,0.12,0,FSH.bob);box(0.25,0.12,0.25,0xffffff,0,0.3,0,FSH.bob);scene.add(FSH.bob);
+    FSH.line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xffffff}));scene.add(FSH.line);}
+  FSH.bx=FDOCK.x+rnd(-3,3);FSH.bz=FDOCK.z+24+rnd(0,4);FSH.bob.visible=FSH.line.visible=true;
+  if(player.P&&!player.P.rod){const r=new THREE.Mesh(CYL,mat(0x5a3a1a));r.scale.set(0.05,2.4,0.05);r.position.set(0,-0.6,0.9);r.rotation.x=Math.PI/2.6;player.P.armR.add(r);player.P.rod=r;}if(player.P&&player.P.rod)player.P.rod.visible=true;
+  try{play('swoosh',0.5);play('splash',0.3,1.3,0.5);}catch(e){}feed('Fishing! Wait for the bobber to dip, then press E fast.','#9cf');}
+function fishStop(){FSH.on=false;if(FSH.bob)FSH.bob.visible=FSH.line.visible=false;if(player.P&&player.P.rod)player.P.rod.visible=false;}
+function fishReel(){if(FSH.st==='bite'){const f=fishRoll();SAVE.fish=SAVE.fish||{};SAVE.fish[f.id]=(SAVE.fish[f.id]||0)+1;
+    popText(f.junk?'Just a '+f.name+'...':'CAUGHT: '+f.name+'!',player.x,3,player.z,f.id==='golden'?'#ffd21f':f.junk?'#aaa':'#7dff7d',f.id==='golden'?1.4:1);
+    if(!f.junk){Jobs.add('fisher',1);fishPop(f);}if(f.id==='golden'){Jobs.add('goldfish',1);showMsg('THE GOLDEN FISH!',3);tvNews('BREAKING: Hoodie kid catches the legendary Golden Fish at Hood Lake!');}
+    try{play(f.junk?'can':'splash',0.6);if(!f.junk)play('coin',0.4,1.2,0.3);}catch(e){}save();FSH.st='wait';FSH.t=rnd(3,7);}
+  else if(FSH.st==='wait'){popText('Too early!',player.x,2.8,player.z,'#ff9a6a',0.8);FSH.t=rnd(3,6);}}
+function fishRoll(){let tot=0;for(const f of FISHT)tot+=f.w;let r=Math.random()*tot;for(const f of FISHT){r-=f.w;if(r<=0)return f;}return FISHT[0];}
+function fishPop(f){const o=new THREE.Group();box(0.7,0.3,0.18,f.col,0,0,0,o);box(0.25,0.3,0.06,f.col,-0.45,0,0,o);box(0.06,0.06,0.2,0x111111,0.25,0.06,0,o);if(f.id==='hoodfish')box(0.3,0.32,0.2,0x262626,0.15,0.12,0,o);
+  o.position.set(FSH.bx,0.5,FSH.bz);scene.add(o);FSH.pop={o,t:0,sx:FSH.bx,sz:FSH.bz};}
+function fishTick(dt){if(FSH.pop){const q=FSH.pop;q.t+=dt;const k=Math.min(1,q.t/0.9);q.o.position.set(lerp(q.sx,player.x,k),0.5+Math.sin(k*Math.PI)*4+k*1.5,lerp(q.sz,player.z,k));q.o.rotation.z+=dt*8;if(q.t>1.1){scene.remove(q.o);FSH.pop=null;}}
+  if(!FSH.on)return;if(G.car||dist2(player.x,player.z,FDOCK.x,FDOCK.z+14)>5*5){fishStop();return;}
+  FSH.t-=dt;let y=0.05+Math.sin(performance.now()/300)*0.04;
+  if(FSH.st==='wait'&&FSH.t<=0){FSH.st='bite';FSH.t=0.9;popText('BITE! PRESS E!',player.x,3,player.z,'#ffd21f',1.1);try{play('splash',0.5,1.4);}catch(e){}}
+  else if(FSH.st==='bite'){y=-0.25;if(FSH.t<=0){FSH.st='wait';FSH.t=rnd(3,6);popText('It got away!',player.x,2.8,player.z,'#aaa',0.8);}}
+  FSH.bob.position.set(FSH.bx,y,FSH.bz);const tip=new THREE.Vector3();if(player.P&&player.P.rod){player.P.rod.updateWorldMatrix(true,false);tip.set(0,0.5,0).applyMatrix4(player.P.rod.matrixWorld);}else tip.set(player.x,2,player.z);
+  const a=FSH.line.geometry.attributes.position;a.setXYZ(0,tip.x,tip.y,tip.z);a.setXYZ(1,FSH.bx,y+0.2,FSH.bz);a.needsUpdate=true;}
+function fishMarket(){panel('FISH MARKET',c=>{const F=SAVE.fish||{};let tot=0,any=false;
+  for(const f of FISHT){const n=F[f.id]|0;if(!n)continue;any=true;tot+=n*f.p;row(c,f.name+' x'+n,'$'+f.p+' each','Sell','g',()=>{cash(n*f.p);F[f.id]=0;save();fishMarket();});}
+  if(!any)c.insertAdjacentHTML('beforeend','<div style="opacity:.8">No fish yet. Go to the end of the dock and press E to fish.</div>');
+  else row(c,'Sell everything','Total $'+tot,'Sell all','g',()=>{cash(tot);for(const k in F)F[k]=0;save();closePanels();feed('Sold all your fish for $'+tot+'!','#7dff7d');});
+  c.insertAdjacentHTML('beforeend','<div style="opacity:.7;font-size:13px;margin-top:8px">Rare: Hoodie Fish $150. Legendary: the Golden Fish $500.</div>');});}
+// ---------------- burger business ----------------
+const BURG={x:-115,z:300,o:null,staff:[]};
+function burgBuild(){if(BURG.o){scene.remove(BURG.o);}const g=new THREE.Group();g.position.set(BURG.x,0,BURG.z);scene.add(g);BURG.o=g;BURG.staff=[];const S=SAVE.burger||{};
+  const bun=(y,s)=>{const b=new THREE.Mesh(new THREE.CylinderGeometry(1.5*s,1.6*s,0.5*s,16),mat(0xe0a050));b.position.y=y;return b;};
+  if((S.own|0)<2){box(8,1.2,3,0xf2f2f2,0,0.6,1.5,g);box(8.4,0.2,3.6,0xd02020,0,1.3,1.5,g);box(8,4,0.3,0xf2f2f2,0,2,0,g);for(const s of[-1,1])box(0.2,3.2,0.2,0xd02020,s*3.9,1.6,3,g);
+    for(let i=0;i<5;i++)box(1.7,0.25,3.8,i%2?0xffffff:0xd02020,-3.4+i*1.7,3.4,1.5,g);addSolid(BURG.x-4.2,BURG.z-0.3,BURG.x+4.2,BURG.z+3,1.3,'burger');}
+  else{box(14,6,9,0xf5e6c8,0,3,-2,g);box(14.4,0.6,9.4,0xd02020,0,6.2,-2,g);for(let i=0;i<4;i++)box(2.2,2.4,0.1,0x9ad0ff,-5+i*3.3,3,2.55,g);box(2,3,0.1,0x6b4a2b,4.8,1.5,2.56,g);addSolid(BURG.x-7,BURG.z-6.5,BURG.x+7,BURG.z+2.5,6,'burger');}
+  const top=(S.own|0)<2?4.6:7.4;const bg=new THREE.Group();bg.position.y=top;g.add(bg);bg.add(bun(0.3,1));const pt=new THREE.Mesh(new THREE.CylinderGeometry(1.65,1.65,0.35,16),mat(0x5a2a12));pt.position.y=0.7;bg.add(pt);const ch=box(3.3,0.12,3.3,0xffc020,0,0.92,0,bg);ch.rotation.y=0.6;
+  const tp=new THREE.Mesh(new THREE.SphereGeometry(1.6,16,8,0,Math.PI*2,0,Math.PI/2),mat(0xe0a050));tp.position.y=1;tp.scale.y=0.7;bg.add(tp);BURG.bg=bg;
+  const sg=makeSign((S.own|0)<2?'HOOD BURGERS':'HOOD BURGER RESTAURANT','#d02020','#ffd21f',(S.own|0)<2?6:10,1.2);sg.position.set(0,(S.own|0)<2?5.2:8.4,(S.own|0)<2?0.2:2.6);g.add(sg);
+  if(!S.own){const fs=makeSign('FOR SALE $3000','#222','#7dff7d',5,1);fs.position.set(0,2.2,3.4);g.add(fs);}
+  for(let i=0;i<(S.workers|0);i++){const P=makePerson({shirt:0xd02020,pants:0x222222,skin:pick([0xd8a77f,0xa8754f,0xf0c8a0]),hair:0x222222});P.root.position.set(-2.4+i*2.4,0,(S.own|0)<2?0.8:3.4);g.add(P.root);box(0.5,0.12,0.5,0xffffff,0,1.95,0,P.head||P.root);BURG.staff.push(P);}}
+function burgRate(){const S=SAVE.burger||{};if(!S.own)return 0;return(0.45+0.35*(S.workers|0))*(S.own===2?3:1);}// dollars per second of play
+function burgCap(){return(SAVE.burger||{}).own===2?12000:3000;}
+function burgTick(dt){const S=SAVE.burger;if(BURG.bg)BURG.bg.rotation.y+=dt*0.8;if(!S||!S.own||!G.started||G.paused)return;S.reg=Math.min(burgCap(),(S.reg||0)+burgRate()*dt);
+  BURG.staff.forEach((P,i)=>{if(P.armR)P.armR.rotation.x=-0.6+Math.sin(performance.now()/200+i)*0.5;});}
+function burgPanel(){const S=SAVE.burger=SAVE.burger||{own:0,workers:0,reg:0,earned:0};panel(S.own===2?'HOOD BURGER RESTAURANT':'HOOD BURGERS',c=>{
+  if(!S.own){c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Own this burger stand! It makes money while you play. Hire workers to make more, then upgrade to a restaurant.</div>');row(c,'Buy the burger stand','Makes money while you play','$3000','g',()=>{if(G.cash<3000){feed('Not enough cash.');return;}cash(-3000);S.own=1;S.reg=0;burgBuild();save();closePanels();showMsg('YOU OWN HOOD BURGERS!',3);tvNews('BUSINESS: Hoodie kid buys Hood Burgers. Customers say the fries are "kinda good".');});return;}
+  const r=Math.floor(S.reg||0);c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Making about $'+Math.round(burgRate()*60)+' a minute. The register holds up to $'+burgCap()+'. Total earned: $'+Math.floor(S.earned||0)+'.</div>');
+  row(c,'Cash register','$'+r+' waiting','Collect','g',()=>{if(r<=0)return;cash(r);S.reg=0;S.earned=(S.earned||0)+r;Jobs.add('tycoon',r);save();burgPanel();},r<=0);
+  row(c,'Hire a worker','Workers: '+(S.workers|0)+' / 3. Each one makes more money.','$1000','b',()=>{if(G.cash<1000){feed('Not enough cash.');return;}cash(-1000);S.workers=(S.workers|0)+1;burgBuild();save();burgPanel();},(S.workers|0)>=3);
+  if(S.own===1)row(c,'Upgrade to a restaurant','Triple money, a big building, a bigger register','$15000','b',()=>{if(G.cash<15000){feed('Not enough cash.');return;}cash(-15000);S.own=2;burgBuild();save();closePanels();showMsg('HOOD BURGER RESTAURANT!',3);tvNews('BUSINESS: Hood Burgers is now a real restaurant! Lines go around the block.');});});}
+// ---------------- dog school ----------------
+const DSCH={x:-44,z:308};
+const TRICKS=[{id:'sit',name:'Sit',price:200},{id:'roll',name:'Roll Over',price:300},{id:'flip',name:'Backflip',price:600}];
+function dogSchoolBuild(){box(6,0.1,6,0x7ac05a,DSCH.x,0.05,DSCH.z);for(const[x,z]of[[-3,-3],[3,-3],[-3,3],[3,3]])box(0.15,1,0.15,0xffffff,DSCH.x+x,0.5,DSCH.z+z);box(2,0.4,0.4,0xffd21f,DSCH.x,0.8,DSCH.z);for(const s of[-1,1])box(0.15,0.8,0.15,0xffd21f,DSCH.x+s,0.4,DSCH.z);
+  signAt('DOG SCHOOL','#2f6fd0','#fff',4,1,DSCH.x,2.2,DSCH.z-3.4,0);addPlace('dogschool',DSCH.x,DSCH.z,4,'Dog School');}
+function dogSchool(){const T=SAVE.tricks=SAVE.tricks||{};panel('DOG SCHOOL',c=>{if(!SAVE.dog){c.insertAdjacentHTML('beforeend','<div>You need a dog first! Adopt Buddy at the Pet Shop next door.</div>');return;}
+  c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Teach Buddy tricks. Press <b>Y</b> to make him do one.</div>');
+  for(const t of TRICKS)row(c,t.name,T[t.id]?'Learned!':'Teach Buddy to '+t.name.toLowerCase(),T[t.id]?'Done':'$'+t.price,'b',()=>{if(G.cash<t.price){feed('Not enough cash.');return;}cash(-t.price);T[t.id]=1;Jobs.add('dogtricks',1);dogTrick(t.id);save();dogSchool();},!!T[t.id]);
+  row(c,'Treasure Nose','Buddy sniffs out hidden cash while you walk','$1500','g',()=>{if(G.cash<1500){feed('Not enough cash.');return;}cash(-1500);T.nose=1;save();dogSchool();feed('Buddy will find cash now and then!','#7dff7d');},!!T.nose);
+  row(c,'Dog Hoodie','A little hoodie for Buddy, the same colour as yours','$500','g',()=>{if(G.cash<500){feed('Not enough cash.');return;}cash(-500);T.hoodie=1;save();dogSchool();},!!T.hoodie);});}
+const DTR={k:null,t:0,nose:50};
+function dogTrick(k){if(!DOG.o||!SAVE.dog)return;const T=SAVE.tricks||{};if(!k){const l=TRICKS.filter(t=>T[t.id]).map(t=>t.id);if(!l.length){feed('Buddy does not know any tricks yet. Go to the Dog School next to the Pet Shop.','#aaa');return;}k=pick(l);}
+  DTR.k=k;DTR.t=0;try{play('dog',0.5,1.15);}catch(e){}popText(k==='sit'?'SIT!':k==='roll'?'ROLL OVER!':'BACKFLIP!',DOG.x,2,DOG.z,'#ffd21f',0.8);}
+function dogLifeTick(dt){if(pressed('KeyY'))dogTrick();const o=DOG.o;if(!o||!SAVE.dog||!o.visible)return;const T=SAVE.tricks||{};
+  if(T.hoodie){const hc=(HOODIES.find(h=>h.id===SAVE.hoodie)||HOODIES[0]).col;if(!o.userData.hd){const m=new THREE.MeshLambertMaterial({color:hc});const h=new THREE.Mesh(BOX,m);h.scale.set(0.48,0.34,0.72);h.position.set(0,0.7,-0.02);o.add(h);o.userData.hd=h;o.userData.hc=hc;}else if(o.userData.hc!==hc){o.userData.hd.material.color.setHex(hc);o.userData.hc=hc;}}
+  if(DTR.k){DTR.t+=dt;const k=DTR.k,t=DTR.t;if(k==='sit'){o.rotation.x=-0.45;o.position.y-=0.15;if(t>1.5)DTR.k=null;}
+    else if(k==='roll'){o.rotation.z=Math.min(1,t/1.0)*Math.PI*2;if(t>1.0)DTR.k=null;}
+    else{const f=Math.min(1,t/0.8);o.position.y+=Math.sin(f*Math.PI)*1.6;o.rotation.x=-f*Math.PI*2;if(t>0.8)DTR.k=null;}
+    if(!DTR.k){o.rotation.x=0;o.rotation.z=0;}}
+  if(T.nose&&!G.car){DTR.nose-=dt;if(DTR.nose<=0){DTR.nose=rnd(45,80);const n=rint(20,80);cash(n,DOG.x,DOG.z);popText('Buddy found $'+n+'!',DOG.x,2.2,DOG.z,'#7dff7d',0.9);try{play('dog',0.5,1.2);}catch(e){}}}}
+// ---------------- Hood TV news ----------------
+const TV={q:[],cur:null,t:0,fill:30,el:null};
+const TV_FILL=['Local pigeon refuses to move for traffic. Again.','Mayor Goldman says hoodies are "a bit too comfy".','Weather: chance of cows at Happy Acres Farm.','Hood Burgers fries rated "kinda good" by 3 out of 5 people.',
+  'Police remind drivers: red means STOP. Hoodie kid: "noted".','Fun Park roller coaster now 10% loopier.','Scientists confirm the Big Wheel is, in fact, big.','Golden Fish spotted at Hood Lake. Fishermen go wild.',
+  'Bigfoot seen wearing a hoodie. Experts: "it suits him".','Red Caps say their caps are "better than hoodies". Nobody agrees.','Hood Lake jet ski races are back this weekend.','City Hall says nothing is hidden behind City Hall. Hmm.',
+  'Missing: one golden token. Last seen on a roof.','Dog Buddy wins "Goodest Boy" award for 3rd year.','Snowboarders say Snow Mountain has "the best snow in town".','Taxi drivers ask hoodie kid to please stop borrowing taxis.'];
+function tvNews(s){TV.q.push(s);if(TV.q.length>6)TV.q.shift();}
+function tvTick(dt){if(!G.started)return;if(!TV.el){const e=document.createElement('div');e.id='hoodtv';e.style.cssText='position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:4;max-width:min(720px,92vw);display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.6);color:#fff;font:700 13px Arial;padding:5px 10px 5px 5px;border-radius:8px;pointer-events:none;transition:opacity .5s;opacity:0';
+    e.innerHTML='<span style="background:#d02020;color:#fff;font:900 12px Arial;padding:3px 6px;border-radius:5px;white-space:nowrap">HOOD TV</span><span id="hoodtvT"></span>';document.body.appendChild(e);TV.el=e;}
+  const hidden=BR.in||BC.in||rccIn();TV.t-=dt;if(TV.t<=0){if(TV.cur){TV.cur=null;TV.el.style.opacity=0;TV.t=1;}else if(TV.q.length&&!hidden){TV.cur=TV.q.shift();$('hoodtvT').textContent=TV.cur;TV.el.style.opacity=1;TV.t=9;}}
+  TV.fill-=dt;if(TV.fill<=0){TV.fill=rnd(50,80);if(!TV.q.length){const s=SEASON.cur;tvNews(Math.random()<0.25?['Spring is here. Flowers are blooming.','Summer heat! The Beach Party is ON at Hood Beach.','Autumn: pumpkins are popping up all over the city.','Winter: snow covers Hood City. Bundle up in a hoodie!'][s]:pick(TV_FILL));}}}
+// ---------------- seasons ----------------
+const SEASON={cur:-1,names:['Spring','Summer','Autumn','Winter'],gr:null,snow:null,leaves:null,pumps:[],party:null};
+function seasonOf(){return Math.floor(((G.day||1)-1)/3)%4;}
+function seasonName(){return SEASON.names[seasonOf()];}
+function seasonBuild(){SEASON.gr=scene.children.find(o=>o.isMesh&&o.geometry&&o.geometry.parameters&&o.geometry.parameters.width===3000);
+  const mkP=(n,col,size)=>{const g=new THREE.BufferGeometry();const a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=rnd(-40,40);a[i*3+1]=rnd(0,30);a[i*3+2]=rnd(-40,40);}g.setAttribute('position',new THREE.BufferAttribute(a,3));if(!SEASON.dot)SEASON.dot=canvasTex(32,32,q=>{const gr=q.createRadialGradient(16,16,0,16,16,15);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=gr;q.fillRect(0,0,32,32);});const p=new THREE.Points(g,new THREE.PointsMaterial({color:col,size,map:SEASON.dot,transparent:true,depthWrite:false,opacity:0.95}));p.frustumCulled=false;p.visible=false;scene.add(p);return p;};
+  SEASON.snow=mkP(2200,0xffffff,0.3);
+  {const PX=1024,S=528,o=S/2,k=PX/S;const t=canvasTex(PX,PX,g=>{g.fillStyle='rgba(250,252,255,0.92)';g.fillRect(0,0,PX,PX);for(const r of RC){g.clearRect((r-8+o)*k,0,16*k,PX);g.clearRect(0,(r-8+o)*k,PX,16*k);}for(let i=0;i<9000;i++){g.fillStyle=Math.random()<0.5?'rgba(255,255,255,0.5)':'rgba(200,210,225,0.25)';const x=Math.random()*PX,y=Math.random()*PX;g.fillRect(x,y,3,3);}for(const r of RC)for(let i=0;i<500;i++){const a=(r+o)*k+(Math.random()<0.5?-1:1)*(7+Math.random()*1.2)*k,b=Math.random()*PX;g.fillStyle='rgba(245,248,255,0.8)';g.fillRect(a-2,b,4,6);g.fillRect(b,a-2,6,4);}});
+    const sn=new THREE.Mesh(new THREE.PlaneGeometry(S,S),new THREE.MeshLambertMaterial({map:t,transparent:true,depthWrite:false}));sn.rotation.x=-Math.PI/2;sn.position.y=0.035;sn.receiveShadow=true;sn.visible=false;scene.add(sn);SEASON.blanket=sn;}SEASON.leaves=mkP(260,0xe07a20,0.35);
+  // pumpkins on the sidewalks (autumn only)
+  const face=hdTex('pumpFace',128,128,g=>{g.fillStyle='#ffd040';g.beginPath();g.moveTo(30,50);g.lineTo(50,30);g.lineTo(52,58);g.fill();g.beginPath();g.moveTo(98,50);g.lineTo(78,30);g.lineTo(76,58);g.fill();g.beginPath();g.moveTo(24,80);for(let i=0;i<=8;i++)g.lineTo(24+i*10,i%2?96:80);g.lineTo(104,80);g.quadraticCurveTo(64,118,24,80);g.fill();});
+  for(let i=0;i<30;i++){const a=RC[rint(0,RC.length-1)],b=rnd(-230,230),s=Math.random()<0.5?1:-1;const x=Math.random()<0.5?a+s*11:b,z=x===b?a+s*11:b;
+    const o=new THREE.Group();const pm=new THREE.Mesh(new THREE.SphereGeometry(0.55,10,8),mat(0xff7a1a));pm.scale.y=0.8;o.add(pm);box(0.1,0.25,0.1,0x3a7a2a,0,0.5,0,o);const f=hdDecal(face,0.8,0.8,0,0.02,0.5,o,0,true);f.lookAt(0,0.02,5);
+    o.position.set(x,0.45,z);o.rotation.y=rnd(0,6.28);o.visible=false;scene.add(o);const P={o,x,z,on:false};SEASON.pumps.push(P);
+    XT.push({get on(){return P.on;},get x(){return P.x;},y:0.5,get z(){return P.z;},r:0.8,hh:0.8,hit(){pumpSmash(P);}});}
+  // summer beach party
+  const g=new THREE.Group();scene.add(g);g.visible=false;SEASON.party=g;const B={x:BEACH.x+4,z:BEACH.z-10};
+  for(let i=0;i<5;i++){const u=new THREE.Group();u.position.set(B.x+rnd(-14,14),0,B.z+rnd(-14,14));g.add(u);const p=new THREE.Mesh(CYL,mat(0xffffff));p.scale.set(0.08,2.6,0.08);p.position.y=1.3;u.add(p);const c=new THREE.Mesh(new THREE.ConeGeometry(1.8,0.7,8),mat(pick([0xff4fa0,0xffd21f,0x2fb0ff,0x7dff7d])));c.position.y=2.6;u.add(c);}
+  for(const s of[-1,1]){box(1,2,1,0x222222,B.x+s*6,1,B.z+8,g);box(0.6,0.6,0.05,0x555555,B.x+s*6,1.4,B.z+7.48,g);}
+  const lights=[];for(let i=0;i<14;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(0.15,6,4),new THREE.MeshBasicMaterial({color:[0xff4040,0xffd21f,0x40ff80,0x40a0ff][i%4]}));b.position.set(B.x-6.5+i,3.2+Math.sin(i/13*Math.PI)*0.4,B.z+8);g.add(b);lights.push(b);}
+  const sgn=makeSign('BEACH PARTY','#ff4fa0','#fff',6,1.2);sgn.position.set(B.x,4.2,B.z+8);g.add(sgn);
+  SEASON.dancers=[];for(let i=0;i<8;i++){const P=makePerson({shirt:pick([0xff4fa0,0xffd21f,0x2fb0ff,0x7dff7d,0xff8a1a]),pants:pick([0x2a3550,0x3a3a3a,0xe0e0e0]),skin:pick([0xd8a77f,0xa8754f,0xf0c8a0,0x7a4a2a]),hair:pick([0x222222,0x6a3a1a,0xe0c050])});
+    P.root.position.set(B.x+rnd(-6,6),0,B.z+rnd(-2,6));P.root.rotation.y=rnd(0,6.28);g.add(P.root);SEASON.dancers.push(P);}SEASON.lights=lights;}
+function pumpSmash(P){if(!P.on)return;P.on=false;P.o.visible=false;puff(P.x,0.6,P.z,0xff7a1a,14);popText(pick(['SPLAT!','SQUISH!','POP!']),P.x,1.8,P.z,'#ff8a1a',0.9);cash(5,P.x,P.z);Jobs.add('pumpkins',1);try{play('splash',0.4,1.5);}catch(e){}}
+function seasonApply(s){const leaf=[[0x3f7f2f,0x4f9a3a],[0x4a9a2a,0x5fba3a],[0xc8601a,0xe8a030],[0xdde6ee,0xc8d4e0]][s];mat(0x3f7f2f).color.setHex(leaf[0]);mat(0x4f9a3a).color.setHex(leaf[1]);
+  if(SEASON.gr){const m=SEASON.gr.material;m.color.setHex([0xffffff,0xfff4d0,0xd8b878,0xffffff][s]);m.emissive=m.emissive||new THREE.Color();m.emissive.setHex(s===3?0x9aa2aa:0x000000);}
+  for(const P of SEASON.pumps){P.on=s===2;P.o.visible=s===2;}if(SEASON.blanket)SEASON.blanket.visible=s===3;if(SEASON.party)SEASON.party.visible=s===1;}
+function seasonTick(dt){if(!G.started)return;const s=seasonOf();if(s!==SEASON.cur){const first=SEASON.cur<0;SEASON.cur=s;seasonApply(s);if(!first){showMsg(SEASON.names[s].toUpperCase()+' IS HERE!',3);tvNews(['SPRING is back! Flowers and fresh air in Hood City.','SUMMER! The Beach Party is ON at Hood Beach. Everyone is invited.','AUTUMN: pumpkins popped up all over town. Smash them for candy money!','WINTER: snow is falling on Hood City. Perfect hoodie weather.'][s]);}}
+  const inside=BR.in||BC.in||MECH.in||rccIn()||JAIL.in;const c=camera.position;
+  for(const[p,on,sp]of[[SEASON.snow,s===3,3],[SEASON.leaves,s===2,2]]){if(!p)continue;p.visible=on&&!inside;if(!p.visible)continue;p.position.set(c.x,0,c.z);const a=p.geometry.attributes.position;
+    for(let i=0;i<a.count;i++){let y=a.getY(i)-sp*dt;let x=a.getX(i)+Math.sin(performance.now()/900+i)*dt*(s===2?1.5:0.4);if(y<0){y=30;x=rnd(-40,40);a.setZ(i,rnd(-40,40));}a.setY(i,y);a.setX(i,x);}a.needsUpdate=true;}
+  if(s===1&&SEASON.party&&dist2(player.x,player.z,BEACH.x,BEACH.z)<120*120){const t=performance.now()/1000;SEASON.dancers.forEach((P,i)=>{P.root.position.y=Math.abs(Math.sin(t*4+i))*0.25;P.armL.rotation.x=Math.sin(t*4+i)*2;P.armR.rotation.x=-Math.sin(t*4+i)*2;P.root.rotation.y+=dt*(i%2?1:-1)*0.8;});
+    SEASON.lights.forEach((b,i)=>b.visible=Math.floor(t*3+i)%3!==0);}}
+// ---------------- hooks ----------------
+function lifeBuild(){for(const j of LIFE_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);try{fishBuild();burgBuild();addPlace('burgshop',BURG.x,BURG.z+5,3.5,'Hood Burgers');dogSchoolBuild();seasonBuild();}catch(e){console.warn('lifeBuild',e);}
+  const _ja=Jobs.add;Jobs.add=function(id,n){const was=!!SAVE.done[id];const r=_ja.call(Jobs,id,n);if(!was&&SAVE.done[id]){const j=JOBS.find(x=>x.id===id);if(j)tvNews('NEWS: Local hoodie kid earns the "'+j.name+'" badge!');}return r;};}
+function lifeTick(dt){if(!G.started)return;fishTick(dt);burgTick(dt);dogLifeTick(dt);tvTick(dt);seasonTick(dt);}
+{const _l=extraLabel3;extraLabel3=function(d){const k=d.kind;if(k==='fish')return FSH.on?(FSH.st==='bite'?'PRESS E NOW!':'Wait for a bite... (walk away to stop)'):'Press E: Fish';if(k==='fishmkt')return 'Press E: Fish Market (sell fish)';if(k==='burger'||k==='burgshop')return 'Press E: Hood Burgers';if(k==='dogschool')return 'Press E: Dog School';return _l(d);};}
+{const _p=extraPlace3;extraPlace3=function(d){const k=d.kind;if(k==='fish'){if(FSH.on)fishReel();else fishStart();return true;}if(k==='fishmkt'){fishMarket();return true;}if(k==='burgshop'){burgPanel();return true;}if(k==='dogschool'){dogSchool();return true;}return _p(d);};}
+{const _i=extraIcons3;extraIcons3=function(l){_i(l);l.push([FDOCK.x,FDOCK.z,'FI','#6cf'],[BURG.x,BURG.z,'BG','#f44'],[DSCH.x,DSCH.z,'DS','#8cf']);};}
+{const _aw=addWanted;addWanted=function(n,msg,force){const o=G.wanted;const r=_aw(n,msg,force);if(o<5&&G.wanted>=5)tvNews('LIVE: Five-star police chase across Hood City! Helicopters in the sky!');return r;};}
+{const _b=busted;busted=function(){tvNews(pick(['Hoodie kid caught by police and sent to Hoodville Jail.','BUSTED! Police catch the hoodie kid. Again.']));return _b();};}
+{const _k=knockedOut;knockedOut=function(){tvNews(pick(['Hoodie kid seen napping at the Clinic. Doctors say: "too many stars".','Clinic reports one dizzy hoodie kid. He will be fine.']));return _k();};}
+
 // ===== Special hoodie details (2026-12-05): each secret hoodie gets its own look. Called after makePerson for the player. =====
 const HDECO_TEX={};
 function hdTex(key,w,h,fn){if(!HDECO_TEX[key])HDECO_TEX[key]=canvasTex(w,h,fn);return HDECO_TEX[key];}
@@ -8089,7 +8231,7 @@ function drawMini(){const c=$('mini'),g=c.getContext('2d'),R=c.width/2;const pl=
 function mapPanel(){if(BR.in||BC.in)return panel('MAP',c=>c.insertAdjacentHTML('beforeend','<div style="line-height:1.6">'+(BC.in?'No map in the Bob Cave. Only Bobs.':'NO SIGNAL. The map is just... yellow.')+'</div>'));if(rccIn())return rccMapPanel();panel('MAP OF HOOD CITY',c=>{const cv=document.createElement('canvas');cv.id='bigmap';cv.width=cv.height=800;c.appendChild(cv);const g=cv.getContext('2d');g.drawImage(MAPC,0,0,800,800);const k=800/1024*MS;const X=v=>(v+1000)*k;
   g.font='bold 15px Arial';g.textAlign='center';g.textBaseline='middle';for(const[x,z,t,col]of ICONS()){g.fillStyle='#000c';g.beginPath();g.arc(X(x),X(z),t.length>1?12:10,0,7);g.fill();g.fillStyle=col;g.font=t.length>1?'bold 11px Arial':'bold 15px Arial';g.fillText(t,X(x),X(z)+1);}
   const pl=G.car||player;g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.arc(X(pl.x),X(pl.z),7,0,7);g.fill();g.stroke();
-  c.insertAdjacentHTML('beforeend','<div style="font-size:13px;line-height:1.8;margin-top:8px">$ Bank &nbsp; M Mini Mart &nbsp; B Bat and Gun Shop &nbsp; C Hoodie Shop &nbsp; + Clinic &nbsp; H Hideout &nbsp; P Police &nbsp; V Car Lot &nbsp; S Paint Shop &nbsp; G Gas &nbsp; A Airport &nbsp; F Farm &nbsp; PZ Pizza &nbsp; DG Pet Shop &nbsp; RC Race Track &nbsp; FP Fun Park &nbsp; BT Boats &nbsp; HM House &nbsp; SK Skate Park &nbsp; HE Helipad &nbsp; TR Train &nbsp; SU Beach &nbsp; AR Arcade &nbsp; MO Mod Shop &nbsp; MT Monster Arena &nbsp; SN Snow Mountain &nbsp; GA Gang Turf &nbsp; CA Casino &nbsp; CH City Hall &nbsp; JL Jail &nbsp; MH Manhole (sewer) &nbsp; FL Flights to Red Cap City. White dot is you. Fly past the edge of the land in a plane to escape the city.</div>');});}
+  c.insertAdjacentHTML('beforeend','<div style="font-size:13px;line-height:1.8;margin-top:8px">$ Bank &nbsp; M Mini Mart &nbsp; B Bat and Gun Shop &nbsp; C Hoodie Shop &nbsp; + Clinic &nbsp; H Hideout &nbsp; P Police &nbsp; V Car Lot &nbsp; S Paint Shop &nbsp; G Gas &nbsp; A Airport &nbsp; F Farm &nbsp; PZ Pizza &nbsp; DG Pet Shop &nbsp; RC Race Track &nbsp; FP Fun Park &nbsp; BT Boats &nbsp; HM House &nbsp; SK Skate Park &nbsp; HE Helipad &nbsp; TR Train &nbsp; SU Beach &nbsp; AR Arcade &nbsp; MO Mod Shop &nbsp; MT Monster Arena &nbsp; SN Snow Mountain &nbsp; GA Gang Turf &nbsp; CA Casino &nbsp; CH City Hall &nbsp; JL Jail &nbsp; MH Manhole (sewer) &nbsp; FL Flights to Red Cap City &nbsp; FI Fishing Dock &nbsp; BG Hood Burgers &nbsp; DS Dog School. White dot is you. Fly past the edge of the land in a plane to escape the city.</div>');});}
 
 // ---------------- camera ----------------
 const camPos=new THREE.Vector3(0,10,10),camLook=new THREE.Vector3();
@@ -8118,7 +8260,7 @@ function dayTick(dt){G.time+=dt*2;if(G.time>=1440){G.time-=1440;G.day++;}const h
   sun.intensity=0.15+day*1.35;hemi.intensity=0.28+day*0.55;sun.color.setHSL(0.1,0.6,0.6+day*0.3);
   const pl=G.car||player;const a=(hr-6)/24*Math.PI*2;sun.position.set(pl.x+Math.cos(a)*120+30,Math.max(30,Math.abs(Math.sin(a))*160),pl.z+60);sun.target.position.set(pl.x,0,pl.z);
   const night=1-day;for(const m of LIT_MATS)m.emissiveIntensity=night*0.9;lampMat.emissiveIntensity=night>0.4?1.2:0;headMat.emissiveIntensity=0.3+night*1.5;tailMat.emissiveIntensity=0.3+night;
-  const hh=Math.floor(hr),mm=Math.floor(G.time%60);$('clock').textContent='Day '+G.day+'  '+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');}
+  const hh=Math.floor(hr),mm=Math.floor(G.time%60);$('clock').textContent='Day '+G.day+' '+seasonName()+'  '+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');}
 
 // ---------------- HUD ----------------
 let lastStars=-1;
@@ -8181,7 +8323,7 @@ function loopBody(now){let dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
     for(const v of V){if(v.type==='plane'&&!v.broken)continue;vehicleVisual(v,dt);}
     if(G.car&&G.car.broken&&G.car.type==='plane'&&G.car.y<=0.1){}
     if(player.hp<=0){player.hp=1;knockedOut();}
-    trafficLightsTick();cheatTick(dt);modeTick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
+    trafficLightsTick();cheatTick(dt);modeTick(dt);lifeTick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
     // engine + siren audio
     if(AU.ctx){const v=G.car;AU.engG.gain.setTargetAtTime(v?0.05+Math.min(0.06,Math.abs(v.spd)*0.002):0,AU.ctx.currentTime,0.1);if(v)AU.eng.frequency.setTargetAtTime(v.type==='plane'?60+v.throttle*80:40+Math.abs(v.spd)*3,AU.ctx.currentTime,0.1);
       let near=1e9;for(const c of COPS)near=Math.min(near,dist2(c.x,c.z,player.x,player.z));const sv=G.wanted>0&&near<150*150?0.06*(1-Math.sqrt(near)/150):0;AU.sirG.gain.setTargetAtTime(sv,AU.ctx.currentTime,0.2);AU.sir.frequency.setTargetAtTime(Math.floor(G.t*1.5)%2?950:700,AU.ctx.currentTime,0.05);sndTick(dt);radioTick();AU.radioGain.gain.value=G.car?0.35:0.12;}
@@ -8199,7 +8341,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){load();loadRealDino();buildWorld();perfInit();drawMapBase();buildPlayerModel();
+function init(){load();loadRealDino();buildWorld();lifeBuild();perfInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
