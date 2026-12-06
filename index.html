@@ -8345,6 +8345,9 @@ function storyHoodieDeco(P,id){if(id!=='legend')return false;const B=P.body,H=P.
   hdDecal(hdTex('lgB',256,160,q=>{q.textAlign='center';q.textBaseline='middle';q.lineWidth=8;q.strokeStyle='#000';q.fillStyle='#ffd21f';q.font='900 58px Impact,Arial Black';q.strokeText('HOOD',128,48);q.fillText('HOOD',128,48);q.strokeText('LEGEND',128,112);q.fillText('LEGEND',128,112);}),0.5,0.31,0,1.3,BK-0.006,B,Math.PI);
   for(const a of[AL,AR])box(0.19,0.06,0.21,0xffd21f,0,-0.55,0,a);box(0.5,0.05,0.04,0xffd21f,0,0.52,0.2,H);return true;}
 {const _aw=addWanted;addWanted=function(){if(GM.on)return;return _aw.apply(this,arguments);};}
+// Rocco comes back if you missed him: turf cleared, his badge not done yet, you stand on the turf
+function roccoReturnTick(){if(RB.on||SAVE.rocco||SAVE.done.redboss||GANG.list.length||MECH.in||rccIn())return;const need=MODE.id==='story'?storyCh().id==='redboss':GANG.day>=0;if(!need)return;
+  if(dist2(player.x,player.z,TURF.x,TURF.z)<30*30&&sCD('rbback',6)){feed('Rocco: "Who is messing with MY turf?!"','#ff8080');rbSpawn();}}
 
 // ===== Special hoodie details (2026-12-05): each secret hoodie gets its own look. Called after makePerson for the player. =====
 const HDECO_TEX={};
@@ -8761,7 +8764,7 @@ function loopBody(now){let dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
     for(const v of V){if(v.type==='plane'&&!v.broken)continue;vehicleVisual(v,dt);}
     if(G.car&&G.car.broken&&G.car.type==='plane'&&G.car.y<=0.1){}
     if(player.hp<=0){player.hp=1;knockedOut();}
-    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
+    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
     // engine + siren audio
     if(AU.ctx){const v=G.car;AU.engG.gain.setTargetAtTime(v?0.05+Math.min(0.06,Math.abs(v.spd)*0.002):0,AU.ctx.currentTime,0.1);if(v)AU.eng.frequency.setTargetAtTime(v.type==='plane'?60+v.throttle*80:40+Math.abs(v.spd)*3,AU.ctx.currentTime,0.1);
       let near=1e9;for(const c of COPS)near=Math.min(near,dist2(c.x,c.z,player.x,player.z));const sv=G.wanted>0&&near<150*150?0.06*(1-Math.sqrt(near)/150):0;AU.sirG.gain.setTargetAtTime(sv,AU.ctx.currentTime,0.2);AU.sir.frequency.setTargetAtTime(Math.floor(G.t*1.5)%2?950:700,AU.ctx.currentTime,0.05);sndTick(dt);radioTick();AU.radioGain.gain.value=G.car?0.35:0.12;}
