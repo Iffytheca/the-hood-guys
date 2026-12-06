@@ -8559,52 +8559,74 @@ function ttPanel(here){const T=ttSv();panel('TRAIN TICKETS',c=>{c.style.maxHeigh
     row(c,d.name,d.sub+' ($'+d.price+')','Buy','g',()=>{if(G.cash<d.price){feed('Not enough cash for a ticket.','#f88');return;}G.cash-=d.price;closePanels();ttTrip(d,false);},G.cash<d.price);}
   const left=TT_EGGS.filter(e=>!T.eggs.includes(e[0])).length;c.insertAdjacentHTML('beforeend','<div style="margin-top:8px;color:#aaa;font-size:13px">Strange things seen on trains: '+(6-left)+'/6</div>');});}
 
-// ---------- the trip: a view out of the train window (with easter eggs) ----------
-function ttTrip(d,secret){if(TT.on)return;const T=ttSv();TT.on=true;G.paused=true;if(G.car)exitVehicle(true);if(RIDE.on)rideExit();
+// ---------- the trip: a real 3D train carriage, scenery rushing past the window (with easter eggs) ----------
+const TC={X:-1300,Z:-2600,built:false,g:null,out:[],far:[],ground:null,gtex:null,worm:[],words:[],extra:[]};
+function tcBuild(){if(TC.built)return;TC.built=true;const X=TC.X,Z=TC.Z,g=new THREE.Group();scene.add(g);TC.g=g;
+  const L=18,W=3.6,H=3;const b=(w,h,d,c,x,y,z)=>box(w,h,d,c,X+x,y,Z+z,g);
+  b(L,0.2,W,0x6a4a30,0,-0.1,0);b(L,0.2,W,0xe8dcc0,0,H,0);b(0.2,H,W,0xc9b48a,-L/2,H/2,0);b(0.2,H,W,0xc9b48a,L/2,H/2,0);
+  b(L,1.0,0.2,0x2a4a8a,0,0.5,-W/2);b(L,0.4,0.2,0x2a4a8a,0,2.8,-W/2);b(L,1.0,0.2,0x2a4a8a,0,0.5,W/2);b(L,0.4,0.2,0x2a4a8a,0,2.8,W/2);  // walls below and above the windows
+  for(let x=-L/2;x<=L/2;x+=3){b(0.4,1.6,0.24,0x2a4a8a,x,1.8,-W/2);b(0.4,1.6,0.24,0x2a4a8a,x,1.8,W/2);}           // window pillars
+  b(L,0.08,0.3,0xffd21f,0,1.02,W/2-0.1);b(L,0.08,0.3,0xffd21f,0,1.02,-W/2+0.1);
+  for(let x=-7.5;x<=7.5;x+=3){for(const s of[-1,1]){b(1.6,0.45,0.8,0xc03030,x,0.45,s*(W/2-0.55));b(1.6,0.6,0.2,0xd04040,x,0.95,s*(W/2-0.3));}}  // red seats
+  for(let x=-8;x<=8;x+=4)b(0.08,H,0.08,0xcfcfcf,x,H/2,0);
+  for(let x=-6;x<=6;x+=6){const l=new THREE.PointLight(0xfff0c8,0.7,9,1.5);l.position.set(X+x,2.7,Z);g.add(l);b(1.2,0.08,0.4,0xfffbe0,x,2.95,0);}
+  // the land outside: a long grass strip whose texture scrolls, plus trees, poles and hills that rush past
+  TC.gtex=canvasTex(128,128,(q)=>{q.fillStyle='#5fae4a';q.fillRect(0,0,128,128);for(let i=0;i<700;i++){q.fillStyle=pick(['#58a444','#68b854','#4f9a3e']);q.fillRect(Math.random()*128,Math.random()*128,2,3);}},true);TC.gtex.repeat.set(40,20);
+  const gr=new THREE.Mesh(new THREE.PlaneGeometry(500,260),new THREE.MeshLambertMaterial({map:TC.gtex}));gr.rotation.x=-Math.PI/2;gr.position.set(X,-0.6,Z);scene.add(gr);TC.ground=gr;
+  for(let i=0;i<70;i++)box(2.8,0.12,0.4,0x5a4030,X-90+i*2.6,-0.5,Z,g); // rails right under us
+  for(let i=0;i<26;i++){const t=new THREE.Group();const s=rnd(0.8,1.5);const tr=new THREE.Mesh(new THREE.CylinderGeometry(0.25*s,0.35*s,2.2*s,6),mat(0x6a4a2a));tr.position.y=1.1*s;t.add(tr);const lf=new THREE.Mesh(new THREE.IcosahedronGeometry(1.6*s,0),mat(pick([0x4f9a3e,0x5fae4a,0x3f8a34])));lf.position.y=3*s;t.add(lf);
+    t.position.set(X+rnd(-120,120),-0.6,Z+(i%2?1:-1)*rnd(9,45));scene.add(t);TC.out.push({o:t,sp:1});}
+  for(let i=0;i<6;i++){const p=new THREE.Group();const a=new THREE.Mesh(BOX,mat(0x555555));a.scale.set(0.25,6,0.25);a.position.y=2.4;p.add(a);const c=new THREE.Mesh(BOX,mat(0x555555));c.scale.set(2,0.15,0.15);c.position.y=5.2;p.add(c);p.position.set(X-120+i*40,-0.6,Z+5);scene.add(p);TC.out.push({o:p,sp:1});}
+  for(let i=0;i<8;i++){const h=new THREE.Mesh(new THREE.ConeGeometry(rnd(25,45),rnd(18,34),7),mat(pick([0x4f8f3a,0x3c7530,0x6aa84f])));h.position.set(X-200+i*55,-0.6+8,Z+rnd(90,130));scene.add(h);TC.far.push({o:h,sp:0.2});}
+  // the cheese wormhole (secret trips only)
+  for(let i=0;i<14;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(9,0.9,8,20),new THREE.MeshBasicMaterial({color:[0xff6fae,0xffd21f,0x7dff7d][i%3]}));r.rotation.y=Math.PI/2;r.position.set(X-100+i*15,1.5,Z);r.visible=false;scene.add(r);TC.worm.push(r);}
+  for(let i=0;i<40;i++){const gm=pick([new THREE.CylinderGeometry(1,1,0.7,3),new THREE.BoxGeometry(1.2,1.2,1.2),new THREE.IcosahedronGeometry(0.9,0),new THREE.ConeGeometry(0.8,1.6,6)]);const o=new THREE.Mesh(gm,new THREE.MeshBasicMaterial({color:pick([0xffd21f,0xff6fae,0x7dff7d,0x8a5a30,0xffffff,0x4fd0ff])}));o.scale.setScalar(rnd(0.6,1.8));o.position.set(X+rnd(-60,60),rnd(-1,7),Z+rnd(5,26));o.visible=false;scene.add(o);TC.worm.push(o);}
+  for(const w of['MOO','CLUCK','OOK','RAWR','CHEESE','<3','DIRT','ROCK','PLANT']){const s=textSprite(w,pick(['#fff','#ffd21f','#ff6fae']),1.6);s.position.set(X+rnd(-30,30),rnd(2,5),Z+rnd(10,20));s.visible=false;scene.add(s);TC.words.push(s);}}
+function tcMovers(dt,sp,secret){const X=TC.X;TC.gtex.offset.x+=sp*dt/12.5;
+  for(const m of TC.out){m.o.visible=!secret;m.o.position.x-=sp*m.sp*dt;if(m.o.position.x<X-125)m.o.position.x+=250;}
+  for(const m of TC.far){m.o.visible=!secret;m.o.position.x-=sp*m.sp*dt;if(m.o.position.x<X-230)m.o.position.x+=440;}
+  TC.ground.visible=!secret;for(const r of TC.worm){r.visible=secret;if(secret){r.position.x-=sp*(r.geometry.type==='TorusGeometry'?1.4:0.9)*dt;if(r.position.x<X-100)r.position.x+=200;r.rotation.x+=dt*2;r.rotation.z+=dt*1.3;}}
+  for(const s of TC.words){s.visible=secret;if(secret){s.position.x-=sp*0.5*dt;if(s.position.x<X-40)s.position.x+=80;}}}
+function tcAdd(o){scene.add(o);TC.extra.push(o);return o;}
+function tcSay(txt,x,y,z,col){const s=textSprite(txt,col||'#fff',0.45);s.position.set(x,y,z);return tcAdd(s);}
+function ttTrip(d,secret){if(TT.on)return;const T=ttSv();TT.on=true;G.paused=true;if(G.car)exitVehicle(true);if(RIDE.on)rideExit();tcBuild();
   let egg=null;if(!secret&&Math.random()<0.75){const un=TT_EGGS.filter(e=>!T.eggs.includes(e[0]));egg=(un.length&&Math.random()<0.8?pick(un):pick(TT_EGGS))[0];}
   if(secret)egg='wormhole';
-  const wrap=document.createElement('div');wrap.style.cssText='position:fixed;inset:0;z-index:70;background:#000;display:flex;align-items:center;justify-content:center';
-  const cv=document.createElement('canvas');cv.width=960;cv.height=540;cv.style.cssText='width:100vw;height:56.25vw;max-height:100vh;max-width:177.8vh';wrap.appendChild(cv);document.body.appendChild(wrap);
-  const g=cv.getContext('2d'),t0=performance.now(),DUR=secret?8000:6500;let done=false,said={};
-  try{play('train_dclose',0.5);setTimeout(()=>{try{hornPlay('train');}catch(e){}},500);}catch(e){}
-  const hills=[];for(let i=0;i<3;i++)hills.push({o:Math.random()*1000,a:30+i*18,f:0.004+i*0.003,c:['#6aa84f','#4f8f3a','#3c7530'][i],y:250+i*30,s:0.3+i*0.5});
-  const say=(k,txt,col)=>{if(!said[k]){said[k]=1;feed(txt,col||'#ffe9a8');}};
-  function frame(){if(done)return;const ms=performance.now()-t0,t=ms/1000,k=ms/DUR;g.save();
-    if(egg==='loop'&&t>2.4&&t<3.9){const a=(t-2.4)/1.5*Math.PI*2;g.translate(480,270);g.rotate(a);g.translate(-480,-270);}
-    // outside
-    if(secret&&t>2.2){const s=t-2.2;g.fillStyle='#ffe066';g.fillRect(0,0,960,540);for(let i=12;i>0;i--){g.fillStyle=i%3===0?'#ff6fae':i%3===1?'#ffd21f':'#7dff7d';g.beginPath();g.ellipse(480+Math.sin(s*2+i)*30,220,i*40+((s*120)%40),i*24+((s*70)%24),s+i*0.3,0,7);g.fill();}
-      g.fillStyle='rgba(120,60,0,.35)';for(let i=0;i<14;i++){g.beginPath();g.arc((i*137+s*400)%960,(i*71)%420,8+i%4*6,0,7);g.fill();}
-      g.font='bold 34px Arial';g.textAlign='center';g.fillStyle='#fff';for(let i=0;i<6;i++){const w=['MOO','CLUCK','OOK','RAWR','CHEESE','<3','DIRT','ROCK'][i%8];g.save();g.translate(480+Math.cos(s*1.5+i)*240,220+Math.sin(s*1.9+i)*120);g.rotate(s+i);g.fillText(w,0,0);g.restore();}}
-    else{const sky=g.createLinearGradient(0,0,0,360);sky.addColorStop(0,'#5aa8e8');sky.addColorStop(1,'#cfe8ff');g.fillStyle=sky;g.fillRect(0,0,960,540);
-      g.fillStyle='#fff';for(let i=0;i<5;i++){const x=((i*240-t*25)%1200+1200)%1200-120;g.beginPath();g.ellipse(x,60+i*17,50,16,0,0,7);g.fill();}
-      for(const h of hills){g.fillStyle=h.c;g.beginPath();g.moveTo(0,540);for(let x=0;x<=960;x+=16)g.lineTo(x,h.y-h.a*Math.sin((x+t*400*h.s+h.o)*h.f));g.lineTo(960,540);g.fill();}
-      if(egg==='ufo'&&t>1.5&&t<5){const x=1000-(t-1.5)*330,y=110+Math.sin(t*4)*10;g.fillStyle='rgba(160,255,160,.35)';g.beginPath();g.moveTo(x-20,y+10);g.lineTo(x+20,y+10);g.lineTo(x+60,330);g.lineTo(x-60,330);g.fill();g.fillStyle='#9aa';g.beginPath();g.ellipse(x,y,60,16,0,0,7);g.fill();g.fillStyle='#7df';g.beginPath();g.ellipse(x,y-12,26,18,0,Math.PI,0);g.fill();say('u','A UFO flew past the window!','#9f9');}
-      if(egg==='rex'&&t>1.2&&t<5.4){const x=200+Math.sin(t*0.8)*60,y=300-Math.abs(Math.sin(t*9))*14;g.fillStyle='#4d7a32';g.fillRect(x,y-60,90,50);g.fillRect(x+70,y-100,60,50);g.fillRect(x-60,y-50,70,22);g.fillRect(x+20,y-12,18,40);g.fillRect(x+55,y-12,18,40);g.fillStyle='#fff';g.fillRect(x+110,y-92,10,10);g.fillStyle='#111';g.fillRect(x+114,y-90,5,6);g.fillStyle='#fff';for(let i=0;i<4;i++)g.fillRect(x+90+i*10,y-60,6,8);
-        g.fillStyle='#4d7a32';g.save();g.translate(x+95,y-40);g.rotate(Math.sin(t*10)*0.6-0.8);g.fillRect(0,0,24,8);g.restore();g.font='bold 22px Arial';g.fillStyle='#fff';g.fillText('RAWR! (that means hi)',x+20,y-120);say('r','Rex is running next to the train! He waves with his tiny arm.','#ff8040');}
-      // poles flying past
-      g.fillStyle='#555';for(let i=0;i<4;i++){const x=((i*300-t*1100)%1200+1200)%1200-120;g.fillRect(x,120,10,240);g.fillRect(x-30,130,70,6);}}
-    // inside the train
-    g.fillStyle='#6a3a24';g.fillRect(0,0,960,70);g.fillRect(0,360,960,180);g.fillRect(0,0,110,540);g.fillRect(850,0,110,540);g.fillStyle='#8a4a2a';g.fillRect(470,70,20,290);
-    g.strokeStyle='#2a1a10';g.lineWidth=10;g.strokeRect(110,70,740,290);
-    g.fillStyle='#b03030';g.fillRect(60,400,260,140);g.fillRect(640,400,260,140);g.fillStyle='#d04040';g.fillRect(60,380,260,40);g.fillRect(640,380,260,40);
-    if(egg==='cow'){const x=700;g.fillStyle='#f4f4f4';g.fillRect(x,300,150,110);g.fillStyle='#222';g.fillRect(x+20,320,40,30);g.fillRect(x+100,360,30,30);g.fillStyle='#f4f4f4';g.fillRect(x+30,220,90,90);g.fillStyle='#f0a0b0';g.fillRect(x+40,275,70,30);g.fillStyle='#111';g.fillRect(x+48,245,10,12);g.fillRect(x+92,245,10,12);g.fillStyle='#ddd';g.fillRect(x+20,215,16,18);g.fillRect(x+114,215,16,18);
-      g.fillStyle='#fff';g.font='bold 24px Arial';g.fillText(t>2?'Moo.':'...',x+60,200);if(t>2&&!said.c){try{lwMoo(0.5);}catch(e){}}say('c','A cow is sitting across from you. It has a ticket.','#fff');}
-    if(egg==='ghost'){const a=0.25+0.35*Math.abs(Math.sin(t*1.3));g.fillStyle='rgba(240,240,255,'+a+')';g.beginPath();g.arc(140+60,300,55,Math.PI,0);g.lineTo(255,400);for(let i=0;i<5;i++)g.lineTo(255-i*22-11,385+(i%2)*15);g.lineTo(145,400);g.fill();g.fillStyle='rgba(20,20,40,'+a+')';g.fillRect(180,285,12,18);g.fillRect(212,285,12,18);
-      if(t>2.5){g.fillStyle='rgba(255,255,255,'+a+')';g.font='bold 22px Arial';g.fillText('booo... is this seat taken?',120,240);}say('g','Wait. Who is sitting there? A ghost passenger!','#c8c8ff');}
-    if(egg==='bob'){const x=980-Math.min(1,t/2.5)*560,y=300;g.fillStyle='#2a3a6a';g.fillRect(x,y+60,24,80);g.fillRect(x+30,y+60,24,80);g.fillStyle='#e03c3c';g.fillRect(x-6,y-10,66,80);g.fillStyle='#f0c8a0';g.fillRect(x+2,y-62,52,52);g.fillStyle='#fff';g.fillRect(x+10,y-50,12,12);g.fillRect(x+32,y-50,12,12);g.fillStyle='#111';g.fillRect(x+13,y-48,5,5);g.fillRect(x+37,y-46,5,5);
-      g.fillStyle='#1e2a50';g.fillRect(x,y-78,56,18);g.fillStyle='#ffd030';g.fillRect(x+20,y-74,16,8);if(t>2.6){g.fillStyle='#fff';g.font='bold 24px Arial';g.fillText('Ticket? ...Bob.',x-40,y-100);}say('b','The conductor is... Bob? "Ticket? Bob."','#ffd040');}
-    if(egg==='loop'&&t>2.4&&t<3.9)say('l','THE TRACK DID A LOOP?!','#ff9');
-    g.restore();
-    if(egg==='loop'&&t>2.4&&t<4.4){g.fillStyle='#ff9';g.font='900 40px Arial';g.textAlign='center';g.fillText('THE TRACK DID A LOOP?!',480,520);g.textAlign='left';}
-    g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,0,960,46);g.fillStyle='#ffd21f';g.font='bold 24px Arial';g.textAlign='center';
-    g.fillText(secret?(t<2.2?'Next stop: ...wait. This is not the normal track.':'Next stop: '+FC_NAME.slice(0,Math.min(FC_NAME.length,Math.floor((t-2.2)*14)))):'Next stop: '+d.name,480,31,930);g.textAlign='left';
-    g.fillStyle='#ffd21f';g.fillRect(0,536,960*k,4);
+  const X=TC.X,Z=TC.Z,DUR=secret?9000:7000,t0=performance.now(),saved={bg:scene.background,fn:scene.fog.near,ff:scene.fog.far,fc:scene.fog.color.clone(),up:camera.up.clone()};
+  // sit the player down by the window
+  const P=player.P;player.x=X-1.5;player.z=Z+1.15;player.y=0.35;player.h=Math.PI;P.root.position.set(X-1.5,0.35,Z+1.15);P.root.rotation.y=Math.PI;P.legL.rotation.x=P.legR.rotation.x=-1.45;const hud=$('hud'),hudD=hud?hud.style.display:'';if(hud)hud.style.display='none';const tvE=typeof TV!=='undefined'&&TV.el;if(tvE)tvE.style.visibility='hidden';
+  const bar=document.createElement('div');bar.style.cssText='position:fixed;left:0;right:0;top:0;z-index:70;background:rgba(0,0,0,.6);color:#ffd21f;font:900 20px Arial;text-align:center;padding:10px 8px;overflow-wrap:anywhere;pointer-events:none';document.body.appendChild(bar);
+  const prog=document.createElement('div');prog.style.cssText='position:fixed;left:0;bottom:0;height:5px;background:#ffd21f;z-index:70;width:0';document.body.appendChild(prog);
+  try{play('train_dclose',0.5);setTimeout(()=>{try{hornPlay('train');play('train_pass',0.4);}catch(e){}},500);}catch(e){}
+  // easter egg actors
+  const A={};
+  if(egg==='cow'){const c=makeCow();c.scale.setScalar(0.45);c.position.set(X+1.9,0.45,Z+1.15);c.rotation.y=Math.PI/2;tcAdd(c);A.c=c;}
+  if(egg==='bob'){const b=bcBob({name:'Conductor Bob',hat:0x1e2a50});b.g.position.set(X+8,0,Z+0.9);b.g.rotation.y=-Math.PI/2;tcAdd(b.g);A.b=b;}
+  if(egg==='ghost'){const gm=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x9a9ac8,transparent:true,opacity:0.6});const gh=new THREE.Group();const hd=new THREE.Mesh(new THREE.SphereGeometry(0.45,12,10),gm);hd.position.y=1.5;gh.add(hd);const bd=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.6,1,12,1,true),gm);bd.position.y=1;gh.add(bd);
+    for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(0.08,6,6),mat(0x111111));e.position.set(s*0.16,1.55,0.4);gh.add(e);}gh.position.set(X+1.9,0.2,Z+1.2);gh.rotation.y=Math.PI;tcAdd(gh);A.g=gh;A.gm=gm;}
+  if(egg==='rex'){const r=fcDino(2.6,0x4d7a32);r.g.position.set(X-6,-0.6,Z+26);r.g.rotation.y=Math.PI/2;tcAdd(r.g);A.r=r;}
+  if(egg==='ufo'){const u=new THREE.Group();const s=new THREE.Mesh(new THREE.CylinderGeometry(1,5,1.4,20),mat(0x9aa0a8));u.add(s);const dm=new THREE.Mesh(new THREE.SphereGeometry(2,14,8,0,6.29,0,1.6),new THREE.MeshLambertMaterial({color:0x7fdcff,emissive:0x205070}));dm.position.y=0.6;u.add(dm);
+    const bm=new THREE.Mesh(new THREE.ConeGeometry(4,14,16,1,true),new THREE.MeshBasicMaterial({color:0xa0ffa0,transparent:true,opacity:0.3,side:THREE.DoubleSide}));bm.position.y=-7;u.add(bm);u.position.set(X+60,7,Z+32);tcAdd(u);A.u=u;}
+  let done=false,said={};const say=(k,txt,col)=>{if(!said[k]){said[k]=1;feed(txt,col||'#ffe9a8');}};
+  function frame(){if(done)return;const ms=performance.now()-t0,t=ms/1000,k=ms/DUR;
+    const sp=Math.min(1,t/1.5)*Math.min(1,(DUR/1000-t)/1.2)*42;tcMovers(1/60,Math.max(0,sp),secret&&t>2.2);
+    // sky
+    if(secret&&t>2.2){_sky.setHSL((t*0.15)%1,0.8,0.75);scene.fog.color.copy(_sky);scene.fog.near=40;scene.fog.far=220;}else{_sky.setHex(0x9fc4e8);scene.fog.color.copy(_sky);scene.fog.near=60;scene.fog.far=260;}scene.background=_sky;
+    // camera: in the aisle, looking across at you and the window, gently rocking
+    camera.position.set(X+0.2,1.85+Math.sin(t*9)*0.02,Z-1.55);camera.up.set(0,1,0);camera.lookAt(X+0.2,1.75,Z+4);
+    if(egg==='loop'&&t>2.4&&t<4){const a=(t-2.4)/1.6*Math.PI*2;camera.up.set(Math.sin(a),Math.cos(a),0);camera.lookAt(X+0.2,1.75,Z+4);if(!A.l){A.l=tcSay('THE TRACK DID A LOOP?!',X+0.3,2.3,Z+1.4,'#ffff88');}say('l','THE TRACK DID A LOOP?!','#ff9');}
+    if(A.c){if(t>2&&!A.cs){A.cs=tcSay('Moo.',X+1.9,2.1,Z+1.1);try{lwMoo(0.5);}catch(e){}say('c','A cow is sitting across from you. It has a ticket.','#fff');}A.c.rotation.z=Math.sin(t*9)*0.02;}
+    if(A.b){const bx=Math.max(X+0.9,X+8-t*3);A.b.g.position.x=bx;bcAnim(A.b,1/60,bx>X+1);if(bx<=X+1){A.b.g.rotation.y=-Math.PI/2-0.6;if(!A.bs){A.bs=tcSay('Ticket? ...Bob.',X+0.9,2.55,Z+0.9);say('b','The conductor is... Bob? "Ticket? Bob."','#ffd040');}}}
+    if(A.g){A.gm.opacity=0.2+0.45*Math.abs(Math.sin(t*1.3));A.g.position.y=0.2+Math.sin(t*2)*0.1;if(t>2.5&&!A.gs){A.gs=tcSay('booo... is this seat taken?',X+1.9,2.4,Z+1.2,'#d8d8ff');say('g','Wait. Who is sitting there? A ghost passenger!','#c8c8ff');}}
+    if(A.r){const r=A.r;r.g.position.x=X+Math.sin(t*0.7)*5;r.g.position.y=-0.6+Math.abs(Math.sin(t*9))*0.6;const s=Math.sin(t*14)*0.7;r.lL.rotation.x=s;r.lR.rotation.x=-s;if(t>1.5&&!A.rs){A.rs=tcSay('RAWR! (that means hi)',X-6,7,Z+26,'#ff9a50');A.rs.scale.multiplyScalar(4);say('r','Rex is running next to the train! He waves with his tiny arm.','#ff8040');}if(A.rs)A.rs.position.x=r.g.position.x;}
+    if(A.u){A.u.position.x=X+60-t*16;A.u.position.y=7+Math.sin(t*3)*0.6;A.u.rotation.y+=0.05;if(t>2)say('u','A UFO flew past the window!','#9f9');}
+    bar.textContent=secret?(t<2.2?'Next stop: ...wait. This is not the normal track.':'Next stop: '+FC_NAME.slice(0,Math.min(FC_NAME.length,Math.floor((t-2.2)*14)))):'Next stop: '+d.name;prog.style.width=(k*100)+'%';
     if(ms<DUR)requestAnimationFrame(frame);else finish();}
-  function finish(){done=true;wrap.remove();TT.on=false;G.paused=false;const T2=ttSv();T2.trips=(T2.trips||0)+1;
+  function finish(){done=true;if(hud)hud.style.display=hudD;if(tvE)tvE.style.visibility='';bar.remove();prog.remove();for(const o of TC.extra)scene.remove(o);TC.extra=[];camera.up.set(0,1,0);scene.fog.near=saved.fn;scene.fog.far=saved.ff;scene.fog.color.copy(saved.fc);
+    TT.on=false;G.paused=false;const T2=ttSv();T2.trips=(T2.trips||0)+1;
     if(egg&&egg!=='wormhole'&&!T2.eggs.includes(egg)){T2.eggs.push(egg);Jobs.add('traineggs',1);feed('Strange train thing found: '+T2.eggs.length+'/6','#ffd21f');if(T2.eggs.length>=6){unlockHoodie('conductor','Conductor Hoodie');showMsg('CONDUCTOR HOODIE UNLOCKED!',3);}}
-    Jobs.add('traintrip',1);try{play('train_dopen',0.5);}catch(e){}d.go();save();}
+    Jobs.add('traintrip',1);try{play('train_dopen',0.5);}catch(e){}d.go();Cam.lastMove=G.t;save();}
   requestAnimationFrame(frame);}
-
 // ---------- the Golden Cheese Ticket ----------
 function ttBuildTicket(){const g=new THREE.Group();g.position.set(GOLD_TICKET.x,0,GOLD_TICKET.z);scene.add(g);
   for(const[x,z,s]of[[-1.6,0.4,1],[1.4,-0.8,0.9],[0.3,1.6,0.8],[-0.4,-1.7,1.1]]){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),mat(0x8a8478));r.position.set(x,s*0.5,z);r.rotation.set(x,z,s);g.add(r);}
