@@ -5680,8 +5680,8 @@ const CHEATS={
 const SEC={buf:'',moon:false,big:false,fast:false,rainbowCar:false,ufoForce:false,rain:0,rainT:0,nextRain:rnd(200,400),rainbow:0,jetO:null,jetSnd:null,rainSnd:null};
 // CHEATS_ON=false: Irfan asked (2026-12-04) to switch the codes off so the game is not overpowered. The code stays here; set true to bring them back.
 const CHEATS_ON=false;
-function tryCheat(code){code=(code||'').toUpperCase().replace(/[^A-Z]/g,'');if(ITEM_CODES[code]){giveCode(code);return true;}if(!CHEATS_ON){feed('Nothing happens...','#aaa');return false;}const f=CHEATS[code];if(!f){feed('Nothing happens...','#aaa');return false;}if($('pnl'))closePanels();closeEmoteMenu();for(const k in keyMap)keyMap[k]=false;const r=f();showMsg('CHEAT: '+code,2);feed('Cheat on: '+r,'#ffe9a8');SFX.levelup&&SFX.levelup();seen('cheat');return true;}
-addEventListener('keydown',e=>{if(!G.started||!e.key||e.key.length!==1||(e.target&&e.target.tagName==='INPUT'))return;SEC.buf=(SEC.buf+e.key.toUpperCase()).slice(-10);for(const c of Object.keys(ITEM_CODES).concat(CHEATS_ON?Object.keys(CHEATS):[])){if(SEC.buf.endsWith(c)){SEC.buf='';tryCheat(c);break;}}});
+function tryCheat(code){code=(code||'').toUpperCase().replace(/[^A-Z]/g,'');if(code==='CHEATTEST'){cxTrial();return true;}if(ITEM_CODES[code]){giveCode(code);return true;}if(!CHEATS_ON){feed('Nothing happens...','#aaa');return false;}const f=CHEATS[code];if(!f){feed('Nothing happens...','#aaa');return false;}if($('pnl'))closePanels();closeEmoteMenu();for(const k in keyMap)keyMap[k]=false;const r=f();showMsg('CHEAT: '+code,2);feed('Cheat on: '+r,'#ffe9a8');SFX.levelup&&SFX.levelup();seen('cheat');return true;}
+addEventListener('keydown',e=>{if(!G.started||!e.key||e.key.length!==1||(e.target&&e.target.tagName==='INPUT'))return;SEC.buf=(SEC.buf+e.key.toUpperCase()).slice(-10);for(const c of Object.keys(ITEM_CODES).concat(['CHEATTEST'],CHEATS_ON?Object.keys(CHEATS):[])){if(SEC.buf.endsWith(c)){SEC.buf='';tryCheat(c);break;}}});
 function bigHeads(){const s=SEC.big?2.2:1;if(player.P)player.P.head.scale.setScalar(s);for(const p of PEDS)p.P.head.scale.setScalar(s);}
 
 // ---------- golden tokens + jetpack ----------
@@ -7476,7 +7476,7 @@ function chTick(dt){const P=player.P;if(!P||G.car)return;const id=SAVE.hoodie;co
 // ---------- getting them ----------
 function chPick(){sv();const left=CH_LIST.filter(h=>!SAVE.hoodies.includes(h.id));if(!left.length)return null;const tot=left.reduce((s,h)=>s+h.w,0);let r=Math.random()*tot;for(const h of left){r-=h.w;if(r<=0)return h;}return left[left.length-1];}
 function chGive(){const h=chPick();if(!h)return null;unlockHoodie(h.id,h.name);save();return h;}
-function chWear(id){if(SAVE.cheater){cheatNo();return;}SAVE.hoodie=id;save();buildPlayerModel();play('cloth',0.5);}
+function chWear(id){if(cxOn()){cheatNo();return;}SAVE.hoodie=id;save();buildPlayerModel();play('cloth',0.5);}
 function hcrateArt(sz){return '<div style="width:'+sz+'px;height:'+sz+'px;margin:auto;position:relative;background:#7a3ad0;border:5px solid #2e1060;box-shadow:inset 0 0 0 6px #a070f0;border-radius:6px"><div style="position:absolute;left:0;right:0;top:42%;height:16%;background:#ff60c0;border-top:3px solid #2e1060;border-bottom:3px solid #2e1060"></div><div style="position:absolute;top:0;bottom:0;left:42%;width:16%;background:#ff60c0;border-left:3px solid #2e1060;border-right:3px solid #2e1060"></div><div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:900 '+Math.round(sz/8)+'px Impact,Arial Black;color:#fff;text-shadow:0 2px 0 #2e1060">HOODIE</div></div>';}
 function hcrateOpen(){rwInit();if(!(SAVE.hcrates>0))return;SAVE.hcrates--;const h=chGive();if(!h)cash(2500);save();
   panel('HOODIE CRATE',c=>{c.insertAdjacentHTML('beforeend','<div id="crBox" style="padding:18px 0 8px;text-align:center">'+hcrateArt(130)+'</div><div id="crRes" style="text-align:center;min-height:110px"></div>');
@@ -7568,9 +7568,18 @@ function cheatWear(){if(!Array.isArray(SAVE.hoodies))SAVE.hoodies=['black'];if(!
 function gCaught(why){const first=!SAVE.cheater;SAVE.cheater=true;if(first){G.cash=0;GUARD.cash=0;}gCxMark();cheatWear();if(player.hp>25)player.hp=25;try{save();}catch(e){}
   if(first){try{play('lose',0.6);}catch(e){}cutscene('CAUGHT CHEATING!',(why||'')+'<br><br>Cheaters have to wear the <b>CHEATER HOODIE</b>.<br>It is super slow, super weak and has only 25 health.<br><br>It never comes off. Not even with a New Game.',null,'OK...');}}
 function cheatNo(){feed('The Cheater Hoodie is stuck! It will never come off.','#ff6a6a');try{play('cloth',0.5,0.6);}catch(e){}}
-const CX={t:0};
-function cheatTick(dt){if(!SAVE.cheater){if(gCxOn()){SAVE.cheater=true;cheatWear();}else return;}
-  gCxMark.n=(gCxMark.n||0)+dt;if(gCxMark.n>5){gCxMark.n=0;gCxMark();}
+const CX={t:0,trial:0,prev:null};
+function cxOn(){return !!SAVE.cheater||CX.trial>performance.now();}
+// test code CHEATTEST: wear it for 60 seconds, then it comes off by itself (only real cheaters keep it)
+function cxTrial(){if(SAVE.cheater){cheatNo();return;}if(CX.trial>performance.now()){feed('The test is already running.','#aaa');return;}CX.prev=SAVE.hoodie;CX.trial=performance.now()+60000;cheatWear();if(player.hp>25)player.hp=25;
+  showMsg('CHEATER HOODIE TEST: 60 SECONDS',3);feed('Test only! The Cheater Hoodie comes off in 60 seconds. Real cheaters keep it forever.','#ff9a6a');}
+function cxTrialEnd(){const was=!!CX.trial;CX.trial=0;SAVE.hoodies=(SAVE.hoodies||['black']).filter(h=>h!=='cheater');if(!SAVE.hoodies.length)SAVE.hoodies=['black'];
+  SAVE.hoodie=CX.prev&&SAVE.hoodies.includes(CX.prev)?CX.prev:SAVE.hoodies[0];CX.prev=null;try{buildPlayerModel();}catch(e){}
+  if(was){player.hp=100;showMsg('TEST OVER!',2);feed('The Cheater Hoodie is gone. Phew! Real cheaters keep it forever.','#7dff7d');}try{save();}catch(e){}}
+function cheatTick(dt){const now=performance.now();if(!SAVE.cheater&&gCxOn())SAVE.cheater=true;
+  if(!SAVE.cheater){if(!(CX.trial>now)){if(CX.trial||(Array.isArray(SAVE.hoodies)&&SAVE.hoodies.includes('cheater')))cxTrialEnd();return;}
+    const left=Math.ceil((CX.trial-now)/1000);if(left!==CX.left){CX.left=left;if(left%10===0||left<=5)feed('Cheater Hoodie test: '+left+' seconds left','#ff9a6a');}}
+  else{gCxMark.n=(gCxMark.n||0)+dt;if(gCxMark.n>5){gCxMark.n=0;gCxMark();}}
   cheatWear();if(player.hp>25)player.hp=25;
   const P=player.P;if(P&&P.cxCloud){const t=performance.now()/1000;P.cxCloud.position.y=3.2+Math.sin(t*1.7)*0.06;P.cxCloud.rotation.y=t*0.4;for(const d of P.cxDrops){d.position.y=-((t*2.2+d.userData.o)%1)*1.4-0.15;}}
   CX.t-=dt;if(CX.t<=0&&!G.car&&G.started){CX.t=rnd(7,12);popText(pick(['CHEATER!','HA HA, CHEATER!','NO CHEATING!','BOOO!']),player.x+rnd(-1.5,1.5),3.4,player.z+rnd(-1.5,1.5),'#ff6a6a',0.8);}}
@@ -7590,7 +7599,8 @@ function cheaterDeco(P){const B=P.body,H=P.head,F=0.183,BK=-0.183;
   P.cxDrops=[];const dm=mat(0x6aa8ff);for(let i=0;i<6;i++){const d=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.14,0.04),dm);d.position.set(rnd(-0.4,0.4),-0.3,rnd(-0.25,0.25));d.userData.o=Math.random();cl.add(d);P.cxDrops.push(d);}
   cl.position.y=3.2;cl.scale.setScalar(0.8);P.root.add(cl);P.cxCloud=cl;}
 // cheaters are weak: half their hits miss and the rest only do a quarter of the damage
-{const _ht=hitThing;hitThing=function(h,dx,dz,pw,w){if(SAVE.cheater&&h&&/^(ped|deer|xt|dino|car|heli|cow)$/.test(h.kind)){if(Math.random()<0.5){popText('MISS!',h.x,(h.y||1)+1.2,h.z,'#aaa',0.7);return;}pw*=0.25;}return _ht(h,dx,dz,pw,w);};}
+{const _ht=hitThing;hitThing=function(h,dx,dz,pw,w){if(cxOn()&&h&&/^(ped|deer|xt|dino|car|heli|cow)$/.test(h.kind)){if(Math.random()<0.5){popText('MISS!',h.x,(h.y||1)+1.2,h.z,'#aaa',0.7);return;}pw*=0.25;}return _ht(h,dx,dz,pw,w);};}
+setInterval(()=>{try{if(CX.trial&&!SAVE.cheater&&performance.now()>CX.trial)cxTrialEnd();}catch(e){}},500);
 
 // ===== Special hoodie details (2026-12-05): each secret hoodie gets its own look. Called after makePerson for the player. =====
 const HDECO_TEX={};
@@ -7764,7 +7774,7 @@ function exitVehicle(force){const v=G.car;if(!v)return;if(!force&&v.type!=='plan
   if(v.type==='plane'&&v.y>8){player.chute=true;player.chuteO.visible=true;v.throttle=0;v.broken=false;v.ai='crashing';v.crashT=0;feed('You jumped out! Parachute open.','#9cf');}
   G.car=null;player.state='foot';player.P.root.visible=true;SFX.door();if(v.type!=='plane')v.spd*=0.3;}
 function nearestVehicle(){let best=null,bd=1e9;for(const v of V){if(v.ai==='police'&&!v.broken&&G.wanted>0&&Math.abs(v.spd)>3)continue;const d=Math.sqrt(dist2(v.x,v.z,player.x,player.z))-v.r;if(d<2.6&&d<bd&&Math.abs(v.y-player.y)<3){bd=d;best=v;}}return best;}
-function swingHit(){const pw=(BATS.find(b=>b.id===SAVE.bat)||BATS[0]).power*(SAVE.cheater?0.25:1);const f={x:Math.sin(player.h),z:Math.cos(player.h)};const hx=player.x+f.x*1.3,hz=player.z+f.z*1.3;let hit=false;
+function swingHit(){const pw=(BATS.find(b=>b.id===SAVE.bat)||BATS[0]).power*(cxOn()?0.25:1);const f={x:Math.sin(player.h),z:Math.cos(player.h)};const hx=player.x+f.x*1.3,hz=player.z+f.z*1.3;let hit=false;
   for(const p of PEDS){if(p.state==='up')continue;if(dist2(p.x,p.z,hx,hz)<1.7*1.7){knockPed(p,f.x*7*pw,5+pw*1.5,f.z*7*pw);popText(pick(['BONK!','POW!','BOINK!','WHACK!']),p.x,2.6,p.z,'#ffd21f');hit=true;Stats.bonks++;Jobs.add('bonk',1);if(p.kind==='ped'){witness(1,'Assault with a bat!');if(G.wanted===0&&Math.random()<0.25){setTimeout(()=>{if(G.wanted===0)addWanted(1,'Someone called the cops!',true);},2500);}}if(p.kind==='farmer')p.angry=20;}}
   for(const c of W.cows){if(c.stun>0)continue;if(dist2(c.o.position.x,c.o.position.z,hx,hz)<2.2*2.2){c.stun=5;c.vx=f.x*6*pw;c.vz=f.z*6*pw;c.vy=6;SFX.moo();popText('MOO!',c.o.position.x,3,c.o.position.z,'#fff');Jobs.add('cow',1);hit=true;}}
   for(const a of W.atms){if(dist2(a.x,a.z,hx,hz)<1.8*1.8&&a.cool<=0){a.hp--;hit=true;popText('CLANG!',a.x,2.4,a.z,'#ccc',0.8);if(a.hp<=0){a.hp=3;a.cool=120;const n=rint(3,6);for(let k=0;k<n;k++)dropCash(a.x+rnd(-2,2),a.z+rnd(1,3),rint(20,45));Jobs.add('atm',1);addWanted(1,'ATM smashed! Cops are coming.',true);}}}
@@ -7785,7 +7795,7 @@ function playerTick(dt){const P=player.P;
   else{let ix=0,iz=0;if(K.KeyW||K.ArrowUp)iz+=1;if(K.KeyS||K.ArrowDown)iz-=1;if(K.KeyA||K.ArrowLeft)ix-=1;if(K.KeyD||K.ArrowRight)ix+=1;if(Touch.act){ix+=Touch.x;iz+=-Touch.y;}
     const mag=Math.min(1,Math.hypot(ix,iz));const sprint=K.ShiftLeft||K.ShiftRight||Touch.sprint;
     const fy={x:Math.sin(Cam.yaw),z:Math.cos(Cam.yaw)},rt={x:-fy.z,z:fy.x};
-    const mx=fy.x*iz+rt.x*ix,mz=fy.z*iz+rt.z*ix;const spd=(sprint?10.5:5.5)*(INV.energyT>G.t?1.3:1)*mag*(G.swingT>0?0.5:1)*(player.y<-0.4?0.5:1)*WX.slow*(SAVE.cheater?0.35:1);
+    const mx=fy.x*iz+rt.x*ix,mz=fy.z*iz+rt.z*ix;const spd=(sprint?10.5:5.5)*(INV.energyT>G.t?1.3:1)*mag*(G.swingT>0?0.5:1)*(player.y<-0.4?0.5:1)*WX.slow*(cxOn()?0.35:1);
     if(mag>0.1){const th=Math.atan2(mx,mz);player.h+=angDiff(player.h,th)*clamp(dt*12,0,1);player.ph+=dt*spd*1.9;}
     const ml=Math.hypot(mx,mz)||1;player.x+=mx/ml*spd*dt;player.z+=mz/ml*spd*dt;
     if((pressed('Space')||Touch.jumpP)&&player.y<=heightAt(player.x,player.z)+0.05){player.vy=8;SFX.jump();}Touch.jumpP=false;
@@ -7864,7 +7874,7 @@ function closePanels(){const p=$('pnl');if(p){p.remove();if(G.started)G.paused=f
 function row(c,title,sub,btnText,cls,fn,disabled){const r=document.createElement('div');r.className='row';r.innerHTML='<div class="t">'+title+'<small>'+(sub||'')+'</small></div>';if(btnText){const b=document.createElement('button');b.className='btn s '+(cls||'');b.textContent=btnText;b.disabled=!!disabled;b.onclick=()=>{SFX.click();fn();};r.appendChild(b);}c.appendChild(r);return r;}
 function shopPanel(k){const re=()=>shopPanel(k);
   if(k==='bats')panel('BAT AND GUN SHOP',c=>{c.insertAdjacentHTML('beforeend','<div style="opacity:.8;margin-bottom:6px">Cash: $'+G.cash+'</div>');for(const b of BATS){const own=SAVE.bats.includes(b.id);if(b.secret&&!own)continue;row(c,b.name,b.desc+(own?'':' - $'+b.price),SAVE.bat===b.id?'Equipped':own?'Equip':'Buy',own?'b':'',()=>{if(!own){if(G.cash<b.price){feed('Not enough cash.');return;}cash(-b.price);SAVE.bats.push(b.id);}SAVE.bat=b.id;buildPlayerModel();re();},SAVE.bat===b.id);}gunShopRows(c,re);});
-  if(k==='hoodie')panel('HOODIE SHOP',c=>{c.insertAdjacentHTML('beforeend','<div style="opacity:.8;margin-bottom:6px">Cash: $'+G.cash+'. Tip: changing your hoodie while the cops cannot see you drops 1 star.</div>');for(const h of HOODIES){const own=SAVE.hoodies.includes(h.id);if(h.secret&&!own)continue;const r=row(c,h.name,own?'Owned':'$'+h.price,SAVE.hoodie===h.id?'Wearing':own?'Wear':'Buy',own?'b':'',()=>{if(SAVE.cheater){cheatNo();return;}if(!own){if(G.cash<h.price){feed('Not enough cash.');return;}cash(-h.price);SAVE.hoodies.push(h.id);}SAVE.hoodie=h.id;buildPlayerModel();if(G.wanted>0&&!G.copsSee){G.wanted--;feed('New look! The cops are confused. -1 star','#7dff7d');}re();},SAVE.hoodie===h.id);const sw=document.createElement('span');sw.style.cssText='width:22px;height:22px;border-radius:5px;border:2px solid #fff;background:#'+h.col.toString(16).padStart(6,'0');r.prepend(sw);}c.insertAdjacentHTML('beforeend','<h3 style="margin:10px 0 4px">Backpacks (more inventory slots)</h3>');bagShopRows(c,re);});
+  if(k==='hoodie')panel('HOODIE SHOP',c=>{c.insertAdjacentHTML('beforeend','<div style="opacity:.8;margin-bottom:6px">Cash: $'+G.cash+'. Tip: changing your hoodie while the cops cannot see you drops 1 star.</div>');for(const h of HOODIES){const own=SAVE.hoodies.includes(h.id);if(h.secret&&!own)continue;const r=row(c,h.name,own?'Owned':'$'+h.price,SAVE.hoodie===h.id?'Wearing':own?'Wear':'Buy',own?'b':'',()=>{if(cxOn()){cheatNo();return;}if(!own){if(G.cash<h.price){feed('Not enough cash.');return;}cash(-h.price);SAVE.hoodies.push(h.id);}SAVE.hoodie=h.id;buildPlayerModel();if(G.wanted>0&&!G.copsSee){G.wanted--;feed('New look! The cops are confused. -1 star','#7dff7d');}re();},SAVE.hoodie===h.id);const sw=document.createElement('span');sw.style.cssText='width:22px;height:22px;border-radius:5px;border:2px solid #fff;background:#'+h.col.toString(16).padStart(6,'0');r.prepend(sw);}c.insertAdjacentHTML('beforeend','<h3 style="margin:10px 0 4px">Backpacks (more inventory slots)</h3>');bagShopRows(c,re);});
   if(k==='clinic')panel('CLINIC',c=>{row(c,'Full heal','Health '+Math.round(player.hp)+' / 100 - $50','Heal','g',()=>{if(G.cash<50){feed('Not enough cash.');return;}cash(-50);player.hp=100;re();},player.hp>=100);});
   if(k==='police')panel('POLICE STATION',c=>{const fine=G.wanted*250;row(c,'Turn yourself in','Pay a fine to clear your wanted stars'+(G.wanted?' - $'+fine:''),'Pay fine','b',()=>{if(G.cash<fine){feed('Not enough cash.');return;}cash(-fine);G.wanted=0;G.maxWant=0;lostChase();re();},G.wanted===0);row(c,'Police Mode','Be the cop! Catch 3 robbers in 4 minutes. $150 each + $500 bonus'+(COPM.on?' (on shift)':''),'Start shift','g',()=>{closePanels();copStart();},G.wanted>0||COPM.on);c.insertAdjacentHTML('beforeend','<div style="margin-top:10px;opacity:.8">Officer: "We have our eye on you, hoodie."</div>');});
   if(k==='hideout')panel('HIDEOUT',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Your secret garage. Bring money bags here. The game saves here too.</div>');row(c,'Take a nap','Heal to full and skip to morning','Sleep','g',()=>{player.hp=100;G.time=8*60;G.day++;closePanels();feed('Good morning! Day '+G.day,'#ffe9a8');});
@@ -7957,7 +7967,7 @@ function hudTick(){$('money').textContent='$'+G.cash;if(lastStars!==G.wanted){la
 // ---------------- vehicles per frame ----------------
 let redCheck=null;
 function playerDriveTick(dt){const v=G.car;if(!v)return;
-  let thr=0,st=0;if(K.KeyW||K.ArrowUp)thr+=1;if(K.KeyS||K.ArrowDown)thr-=1;if(K.KeyA||K.ArrowLeft)st+=1;if(K.KeyD||K.ArrowRight)st-=1;if(Touch.act){thr+=-Touch.y*1.3;st+=-Touch.x*1.3;}thr=clamp(thr,-1,1)*(SAVE.cheater?0.4:1);st=clamp(st,-1,1);
+  let thr=0,st=0;if(K.KeyW||K.ArrowUp)thr+=1;if(K.KeyS||K.ArrowDown)thr-=1;if(K.KeyA||K.ArrowLeft)st+=1;if(K.KeyD||K.ArrowRight)st-=1;if(Touch.act){thr+=-Touch.y*1.3;st+=-Touch.x*1.3;}thr=clamp(thr,-1,1)*(cxOn()?0.4:1);st=clamp(st,-1,1);
   if(v.type==='heli'){heliFly(v,thr,st,dt);return;}if(v.type==='plane'){let climb=0;if(K.Space||Touch.climb)climb+=1;if(K.KeyC||K.ControlLeft||Touch.dive)climb-=1;flyPlane(v,thr,st,climb,dt);
     if(Math.hypot(v.x,v.z)>920&&v.y>10&&!rccIn())planeEscape();return;}
   const hb=K.Space||Touch.jump;driveVehicle(v,thr,st,hb,dt);if(pressed('KeyH'))hornPlay(v.hornType);
