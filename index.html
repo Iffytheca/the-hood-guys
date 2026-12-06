@@ -6658,7 +6658,7 @@ function invTick(dt){fireworkTick(dt);}
 // ===== Red Caps leader boss: Big Cap Rocco (2026-12-04). Story in CANON.md. Cartoon only: knockdowns, stars, no blood =====
 const RB={on:false,state:'idle',hp:90,max:90,x:0,z:0,y:0,h:0,t:0,ph:0,P:null,xt:null,calls:0,hitCD:0,vx:0,vz:0};
 function rbBuild(){const P=makePerson({shirt:0xd82020,pants:0x222222,cap:0xd82020,skin:0xc8906a,shoe:0xffffff});
-  P.root.scale.setScalar(1.55);box(0.9,0.1,0.55,0xd82020,0,0.02,0.34,P.head);box(0.95,0.32,0.95,0xd82020,0,0.42,0,P.head);
+  P.root.scale.setScalar(1.55);box(0.5,0.05,0.28,0xd82020,0,0.42,0.32,P.head);box(0.52,0.2,0.52,0xd82020,0,0.5,0,P.head);
   const ch=new THREE.Mesh(new THREE.TorusGeometry(0.26,0.05,6,14),mat(0xffd21f));ch.rotation.x=Math.PI/2.4;ch.position.set(0,1.32,0.2);P.body.add(ch);
   P.root.visible=false;scene.add(P.root);RB.P=P;
   RB.xt={get on(){return RB.on&&RB.state!=='intro'&&RB.state!=='out';},get x(){return RB.x;},get y(){return RB.y+1.6;},get z(){return RB.z;},r:1.2,hh:2.4,hit(n){rbHit(n);}};XT.push(RB.xt);}
@@ -6932,7 +6932,7 @@ function rccFlyThere(){panel('FLIGHTS',c=>{if(!SAVE.rcc){c.insertAdjacentHTML('b
 // ---------- city life ----------
 function rccSpawn(){RCC.spawned=true;rccApplySave();const OX=RCC.OX;
   for(let k=0;k<24;k++){const p=spawnPed('ped',undefined,undefined,{bi:rint(0,4),bj:rint(0,4)});if(p.bi===2&&p.bj===2)p.bj=1;p.ox=OX-RCC.H+HALF;p.oz=-RCC.H+HALF;const q=rectPoint(bcx(p.bi)+p.ox,bcx(p.bj)+p.oz,p.s);p.x=q[0];p.z=q[1];
-    const a=box(0.9,0.1,0.55,0xd82020,0,0.02,0.34,p.P.head),b=box(0.95,0.32,0.95,0xd82020,0,0.42,0,p.P.head);RCC.caps.push(a,b);RCC.civ.push(p);if(SAVE.rccBoss){a.visible=b.visible=false;}}
+    const a=box(0.46,0.05,0.24,0xd82020,0,0.42,0.3,p.P.head),b=box(0.48,0.16,0.48,0xd82020,0,0.48,0,p.P.head);RCC.caps.push(a,b);RCC.civ.push(p);if(SAVE.rccBoss){a.visible=b.visible=false;}}
   if(!SAVE.rccBoss)for(let k=0;k<10;k++)rccPatrol();}
 function rccPatrol(){const pl=player;let x,z;for(let t=0;t<20;t++){const i=rint(0,RCC.N),u=rnd(-RCC.H,RCC.H);if(Math.random()<0.5){x=rRoad(i)+rnd(-3,3);z=u;}else{x=RCC.OX+u;z=-RCC.H+72*i+rnd(-3,3);}if(dist2(x,z,pl.x,pl.z)>60*60)break;}
   const p=spawnPed('gang',x,z);p.rcc=true;p.rx=x;p.rz=z;p.homeS=rnd(0,6.28);p.mad=false;RCC.pat.push(p);return p;}
