@@ -5084,7 +5084,7 @@ function removePed(p){endRagdoll(p.P);scene.remove(p.P.root);const i=PEDS.indexO
 function knockPed(p,vx,vy,vz,why){if(p.P.rd){pushRagdoll(p.P.rd,vx,vy,vz);p.state='fly';p.t=0;return;}if(p.state==='fly')return;if(startRagdoll(p.P,p.x,p.y,p.z,p.h,vx,vy,vz)){p.state='fly';p.t=0;if(p.kind==='cop')addWanted(1,'You bonked a cop!',true);return;}p.state='fly';p.vx=vx;p.vy=vy;p.vz=vz;p.t=0;p.spin=rnd(4,9)*(Math.random()<0.5?-1:1);
   if(p.kind==='cop'){addWanted(1,'You bonked a cop!',true);}
 }
-function animPerson(P,ph,amt,dt,run){const a=Math.sin(ph)*amt;P.legL.rotation.x=a;P.legR.rotation.x=-a;if(!P.swinging){P.armL.rotation.x=-a*0.9;P.armR.rotation.x=a*0.9;}P.body.position.y=Math.abs(Math.cos(ph))*amt*0.12;P.body.rotation.x=run?0.12:0;}
+function animPerson(P,ph,amt,dt,run){const a=Math.sin(ph)*amt;P.legL.rotation.x=a;P.legR.rotation.x=-a;if(!P.swinging){P.armL.rotation.x=-a*0.9;P.armR.rotation.x=a*0.9;const e=Math.min(1,(dt||0.016)*12);P.armL.rotation.z*=1-e;P.armL.rotation.y*=1-e;P.armR.rotation.z*=1-e;P.armR.rotation.y*=1-e;}P.body.position.y=Math.abs(Math.cos(ph))*amt*0.12;P.body.rotation.x=run?0.12:0;}
 function pedsTick(dt){const pl=player;const cam=camera.position;
   for(let i=PEDS.length-1;i>=0;i--){const p=PEDS[i];const P=p.P;p.t+=dt;const near=dist2(p.x,p.z,cam.x,cam.z)<160*160;
     if(p.P.rd){const rd=p.P.rd;rdStep(rd,dt);p.x=rd.pts[4].x;p.z=rd.pts[4].z;p.y=0;
