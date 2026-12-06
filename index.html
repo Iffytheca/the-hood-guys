@@ -8533,17 +8533,29 @@ function ttDests(){const s=TR.stations;return[
   {id:'rcc',name:'Red Cap City',sub:'Hood Guys 2. Wear a disguise!',price:50,go:()=>{rccArriveTrain();}},
   {id:'snow',name:'Snow Mountain',sub:'Ski lift and snowboards',price:25,go:()=>ttPut(SKI.x0-6,SKI.z+6,Math.PI/2)},
   {id:'beach',name:'The Beach',sub:'Surf and sun',price:25,go:()=>ttPut(BEACH.x+6,BEACH.z-20,0)},
+  {id:'farm',name:'Happy Acres Farm',sub:'Cows, crops and an angry farmer',price:25,go:()=>ttPut(296,-4,Math.atan2((420)-(296),(0)-(-4)))},
+  {id:'airport',name:'Hoodville Airport',sub:'Planes and the helicopter',price:25,go:()=>ttPut(120,-318,Math.atan2((40)-(120),(-340)-(-318)))},
+  {id:'fun',name:'Fun Park',sub:'Big Wheel and roller coaster',price:25,go:()=>ttPut(FUN.x,FUN.z-22,0)},
+  {id:'lake',name:'Lake and Fishing Dock',sub:'Fish, boats and jet skis',price:25,go:()=>ttPut(FDOCK.x-10,FDOCK.z-8,0)},
+  {id:'oly',name:'Olympics Field',sub:'Sprint, long jump, scooter rings',price:25,go:()=>ttPut(OLY.x,OLY.z-16,0)},
+  {id:'arena',name:'Monster Arena',sub:'Monster trucks and smashing',price:25,go:()=>ttPut(ARENA.x+ARENA.R+8,ARENA.z,-Math.PI/2)},
+  {id:'casino',name:'Lucky Hood Casino',sub:'Feeling lucky?',price:25,go:()=>ttPut(CASINO.x,CASINO.z-34,Math.atan2((CASINO.x)-(CASINO.x),(CASINO.z)-(CASINO.z-34)))},
+  {id:'haunt',name:'Haunted House',sub:'Go at night... if you dare',price:25,go:()=>ttPut(HAUNT.x,HAUNT.z-34,Math.atan2((HAUNT.x)-(HAUNT.x),(HAUNT.z)-(HAUNT.z-34)))},
+  {id:'woods',name:'Spooky Woods',sub:'Something big lives here. Rawr.',price:25,go:()=>ttPut(-540,520,Math.atan2((-560)-(-540),(560)-(520)))},
+  {id:'bob',name:'Bob Mountain',sub:'Secret stop: the cave of the Bobs',price:40,need:()=>!!SAVE.bcSeen,lock:'"Secret stop. Find it yourself first. Bob."',go:()=>ttPut(BCE.x+BCE.ux*16,BCE.z+BCE.uz*16,Math.atan2((BCE.x)-(BCE.x+BCE.ux*16),(BCE.z)-(BCE.z+BCE.uz*16)))},
+  {id:'backrooms',name:'The Backrooms',sub:'Secret stop: the train glitches through the wall',price:40,need:()=>!!SAVE.done.backrooms,lock:'"There is no such stop. Stop asking. ...bzzzt..."',go:()=>{if(FC.in)fcLeaveRaw();brEnter();}},
   {id:'fc',name:'???',sub:'',price:0,secret:true,go:()=>fcEnter()}];}
-function ttPut(x,z,h){if(FC.in)fcLeaveRaw();player.x=x;player.z=z;player.y=heightAt(x,z);player.vy=0;player.h=h||0;Cam.yaw=player.h;player.state='foot';}
+function ttPut(x,z,h){if(FC.in)fcLeaveRaw();for(let r=0,a=0;r<30;r+=0.5,a+=1.1){const tx=x+Math.cos(a)*r,tz=z+Math.sin(a)*r;if(solidHeightAt(tx,tz)<0.3&&solidHeightAt(tx+0.6,tz)<0.3&&solidHeightAt(tx,tz+0.6)<0.3){x=tx;z=tz;break;}}player.x=x;player.z=z;player.y=heightAt(x,z);player.vy=0;player.h=h||0;Cam.yaw=player.h;Cam.lastMove=G.t;player.state='foot';}
 function rccArriveTrain(){if(FC.in)fcLeaveRaw();player.x=RCC.OX-262;player.z=4;player.y=0;player.h=Math.PI/2;player.state='foot';G.wanted=0;G.maxWant=0;lostChase();sv();SAVE.rcc=1;showMsg('RED CAP CITY',3);feed('You came by train. Hide your hoodie... or wear a Red Cap Hoodie!','#ff8080');}
 
 // ---------- the ticket board ----------
-function ttPanel(here){const T=ttSv();panel('TRAIN TICKETS',c=>{
+function ttPanel(here){const T=ttSv();panel('TRAIN TICKETS',c=>{c.style.maxHeight='72vh';c.style.overflowY='auto';
   c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px;line-height:1.5">The ticket guy yawns: "Where to?"</div>');
   if(here==='hood'&&TR.stop>0)row(c,'Ride around Hood City','The train is here now. Hop on!','Ride','g',()=>{closePanels();trainBoard();});
   for(const d of ttDests()){if(d.id===here)continue;
     if(d.secret){if(T.ticket)row(c,'<span style="overflow-wrap:anywhere;color:#ffd21f">'+FC_NAME+'</span>','Golden Cheese Ticket: free ride. Nobody knows what is there.','Go','g',()=>{closePanels();ttTrip(d,true);});
       else row(c,'???','"That line is closed. Unless you have a <b>Golden Cheese Ticket</b>. Ha! Nobody has one. I heard it smells like cheese near the race track..."','Locked','',null,true);continue;}
+    if(d.need&&!d.need()){row(c,'??? (secret stop)',d.lock,'Locked','',null,true);continue;}
     row(c,d.name,d.sub+' ($'+d.price+')','Buy','g',()=>{if(G.cash<d.price){feed('Not enough cash for a ticket.','#f88');return;}G.cash-=d.price;closePanels();ttTrip(d,false);},G.cash<d.price);}
   const left=TT_EGGS.filter(e=>!T.eggs.includes(e[0])).length;c.insertAdjacentHTML('beforeend','<div style="margin-top:8px;color:#aaa;font-size:13px">Strange things seen on trains: '+(6-left)+'/6</div>');});}
 
