@@ -9644,19 +9644,9 @@ function mallBuild(){const D=MALL.door;// outside building in the city
   box(44,14,24,0xe8dcc8,D.x,7,D.z-14);addSolid(D.x-22,D.z-26,D.x+22,D.z-2,14);box(44.4,1,24.4,0xff5ab0,D.x,14.2,D.z-14);for(let i=0;i<8;i++)box(4,6,0.2,0x5ad0ff,D.x-17.5+i*5,7,D.z-1.9);
   box(6,5,0.3,0x1f3550,D.x,2.5,D.z-1.8);const sg=makeSign('HOOD MALL','#ff5ab0','#fff',14,2.6);sg.position.set(D.x,11.5,D.z-1.7);scene.add(sg);addPlace('mallin',D.x,D.z+1.5,3.5,'Hood Mall');
   // inside (its own place)
-  const X=MALL.X,Z=MALL.Z,W=MALL.W,L=MALL.Lh;const fl=canvasTex(64,64,(g)=>{g.fillStyle='#f4efe6';g.fillRect(0,0,64,64);g.fillStyle='#e0d8c8';g.fillRect(0,0,32,32);g.fillRect(32,32,32,32);},true);fl.repeat.set(W/4,L/4);
-  const f=new THREE.Mesh(new THREE.PlaneGeometry(W,L),new THREE.MeshLambertMaterial({map:fl}));f.rotation.x=-Math.PI/2;f.position.set(X,0.02,Z);scene.add(f);
-  for(const s of[-1,1]){box(0.6,12,L,0xf8f0e8,X+s*(W/2+0.3),6,Z);addSolid(X+s*(W/2)-0.3+(s<0?-0.3:0),Z-L/2,X+s*(W/2)+0.6,Z+L/2,12,'mall');}
-  box(W,12,0.6,0xf8f0e8,X,6,Z-L/2-0.3);addSolid(X-W/2,Z-L/2-0.6,X+W/2,Z-L/2,12,'mall');box(W,12,0.6,0xf8f0e8,X,6,Z+L/2+0.3);addSolid(X-W/2,Z+L/2,X+W/2,Z+L/2+0.6,12,'mall');
-  for(let i=0;i<10;i++)box(W,0.3,0.6,0xffffff,X,12,Z-L/2+i*10);box(4,5,0.2,0x1f3550,X,2.5,Z+L/2-0.05);addPlace('mallout',X,Z+L/2-2.5,3,'Exit');
-  // shops: [kind,name,colour,side,z]
-  const shops=[['mallhood','FANCY HOODIES',0xff5ab0,-1,-30],['mallfood','FOOD COURT',0xffa020,1,-30],['malltoy','TOY STORE',0x3a8aff,-1,-5],['mallclaw','CLAW MACHINE',0x7dff7d,1,-5],['mallphoto','PHOTO BOOTH',0xb06aff,-1,20],['mallgame','GAME SHOP',0xffd21f,1,20]];
-  for(const[k,name,col,side,dz]of shops){const sx=X+side*(W/2-3),sz=Z+dz;box(5.4,5,14,col,X+side*(W/2-0.2)+side*0,2.5,sz).scale.x=0.1;box(0.4,5.4,14,col,sx-side*2.6,2.7,sz-0);const glass=new THREE.Mesh(new THREE.PlaneGeometry(13,3.6),new THREE.MeshLambertMaterial({color:0xbfe8ff,transparent:true,opacity:0.35,side:THREE.DoubleSide}));glass.position.set(sx-side*2.85,2,sz);glass.rotation.y=Math.PI/2;
-    const sg2=makeSign(name,hmHex(col),'#fff',8,1.4);sg2.position.set(sx-side*2.9,6.2,sz);sg2.rotation.y=side<0?Math.PI/2:-Math.PI/2;scene.add(sg2);box(1.6,1.1,4,0xffffff,sx-side*1.2,0.55,sz);addPlace(k,sx-side*3.6,sz,3,name);
-    if(k==='mallclaw'){const cm=new THREE.Group();box(2,3.4,2,0x7dff7d,0,1.7,0,cm);const gl=new THREE.Mesh(new THREE.BoxGeometry(1.7,1.6,1.7),new THREE.MeshLambertMaterial({color:0xbfe8ff,transparent:true,opacity:0.4}));gl.position.y=2.4;cm.add(gl);for(let i=0;i<6;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(0.22,8,6),mat(pick([0xff6fae,0xffd21f,0x5ad0ff,0x7dff7d])));p.position.set(rnd(-0.6,0.6),1.85,rnd(-0.6,0.6));cm.add(p);}cm.position.set(sx-side*1.2,0,sz+4.5);scene.add(cm);}
-    if(k==='mallhood')for(let i=0;i<3;i++){const m=makePerson({hood:true,shirt:[0xff5ab0,0xd4a017,0x9ff0ff][i],pants:0x2a3550,skin:0xdddddd});m.root.position.set(sx-side*0.2,0,sz-4+i*4);m.root.rotation.y=-side*Math.PI/2;scene.add(m.root);}}
+  const X=MALL.X,Z=MALL.Z,W=MALL.W,L=MALL.Lh;mallInterior(X,Z,W,L);
   // fountain in the middle
-  const fo=new THREE.Mesh(new THREE.CylinderGeometry(4,4.4,0.9,24),mat(0xdddddd));fo.position.set(X,0.45,Z+2);scene.add(fo);const wt=new THREE.Mesh(new THREE.CircleGeometry(3.6,24),new THREE.MeshLambertMaterial({color:0x5ad0ff}));wt.rotation.x=-Math.PI/2;wt.position.set(X,0.92,Z+2);scene.add(wt);addSolid(X-3.6,Z-1.6,X+3.6,Z+5.6,0.9,'mall');
+  const fo=new THREE.Mesh(new THREE.CylinderGeometry(4,4.4,0.9,24),mat(0x9a8a78));fo.position.set(X,0.45,Z+2);scene.add(fo);const wt=new THREE.Mesh(new THREE.CircleGeometry(3.6,24),new THREE.MeshLambertMaterial({color:0x1a8ad0}));wt.rotation.x=-Math.PI/2;wt.position.set(X,0.92,Z+2);scene.add(wt);addSolid(X-3.6,Z-1.6,X+3.6,Z+5.6,0.9,'mall');
   const jet=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.5,4,8),new THREE.MeshBasicMaterial({color:0xbfeeff,transparent:true,opacity:0.6}));jet.position.set(X,3,Z+2);scene.add(jet);MALL.jet=jet;addPlace('mallwish',X,Z+7,2.5,'Wishing Fountain');
   // shoppers
   MALL.peds=[];for(let i=0;i<10;i++){const m=makePerson({});const bag=box(0.4,0.5,0.15,pick([0xff5ab0,0xffd21f,0x5ad0ff]),0,-0.85,0.1,m.armR);m.root.position.set(X+rnd(-7,7),0,Z+rnd(-40,40));scene.add(m.root);MALL.peds.push({m,a:rnd(0,6),sp:rnd(1.2,2)});}}
@@ -9694,7 +9684,7 @@ function b3HoodieDeco(P,id){const B=P.body,H=P.head,AL=P.armL,AR=P.armR,F=0.183,
   if(UW.in){_sky.setHex(0x0a4a7a);scene.background=_sky;scene.fog.color.copy(_sky);scene.fog.near=4;scene.fog.far=55;sun.intensity=0.6;hemi.intensity=0.7;}
   else if(MOON.in){_sky.setHex(0x05050c);scene.background=_sky;scene.fog.color.copy(_sky);scene.fog.near=200;scene.fog.far=700;sun.intensity=1.3;hemi.intensity=0.45;}
   else if(VOL.in){_sky.setHex(0xe89060);scene.background=_sky;scene.fog.color.copy(_sky);scene.fog.near=120;scene.fog.far=420;sun.intensity=Math.max(sun.intensity,1.0);hemi.intensity=Math.max(hemi.intensity,0.7);}
-  else if(MALL.in){_sky.setHex(0xbfe0ff);scene.background=_sky;scene.fog.color.copy(_sky);scene.fog.near=80;scene.fog.far=200;sun.intensity=Math.max(sun.intensity,1.0);hemi.intensity=Math.max(hemi.intensity,0.85);}
+  else if(MALL.in){_sky.setHex(0x3a3440);scene.background=_sky;scene.fog.color.setHex(0xd8cfc0);scene.fog.near=70;scene.fog.far=240;sun.intensity=0.55;hemi.intensity=0.8;}
   return r;};}
 {const _aw=addWanted;addWanted=function(n,msg,force){if(b3In())return;return _aw(n,msg,force);};const _sw=setWantedAtLeast;setWantedAtLeast=function(n,msg){if(b3In())return;return _sw(n,msg);};}
 {const _t=wxTick;wxTick=function(dt){if(b3In())return;return _t(dt);};}
@@ -9733,10 +9723,10 @@ function m2Cart(){const g=new THREE.Group(),c=0xb8c4cc;box(0.9,0.06,1.2,c,0,0.7,
 function m2Build(){const X=MALL.X,Z=MALL.Z;
   // --- cart rack near the exit ---
   for(let i=0;i<3;i++){const c=m2Cart();c.position.set(X+8.4,0,Z+33+i*0.5);c.rotation.y=Math.PI;scene.add(c);}
-  const s1=makeSign('CART RACE','#ff5ab0','#fff',4,0.9);s1.position.set(X+8.4,3.2,Z+31.6);s1.rotation.y=Math.PI;scene.add(s1);addPlace('mallcart',X+7,Z+34,2.6,'Cart Race');
+  m2Sign('CART RACE','#d6286f','#fff',4,0.9,X+8.4,3.2,Z+31.6,0,true);addPlace('mallcart',X+7,Z+34,2.6,'Cart Race');
   // --- bouncy zone (trampolines) near the far end ---
-  const pad=new THREE.Mesh(new THREE.PlaneGeometry(14,7),mat(0x7d5aff));pad.rotation.x=-Math.PI/2;pad.position.set(X,0.04,Z-40);scene.add(pad);
-  const s2=makeSign('BOUNCY ZONE','#7d5aff','#fff',5,1);s2.position.set(X,5.5,Z-44.6);scene.add(s2);
+  const pad=new THREE.Mesh(new THREE.PlaneGeometry(14,7),mat(0x5a2fd0));pad.rotation.x=-Math.PI/2;pad.position.set(X,0.04,Z-40);scene.add(pad);
+  m2Sign('BOUNCY ZONE','#5a2fd0','#fff',5,1,X,4.6,Z-44.6,0);
   for(const[dx,col]of[[-5,0xff5ab0],[-1.7,0xffd21f],[1.7,0x5ad0ff],[5,0x7dff7d]]){const g=new THREE.Group();const ring=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,0.35,20),mat(col));ring.position.y=0.25;g.add(ring);
     const net=new THREE.Mesh(new THREE.CircleGeometry(1.2,20),mat(0x1a1a1a));net.rotation.x=-Math.PI/2;net.position.y=0.44;g.add(net);g.net=net;for(let i=0;i<4;i++){const a=i*Math.PI/2+0.4;box(0.1,0.25,0.1,0x444444,Math.cos(a)*1.3,0.06,Math.sin(a)*1.3,g);}
     g.position.set(X+dx,0,Z-40);scene.add(g);HM2.tramps.push({x:X+dx,z:Z-40,g,sq:0});}
@@ -9747,9 +9737,9 @@ function m2Build(){const X=MALL.X,Z=MALL.Z;
   for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.07,0.02),mat(0x111111));e.position.set(s*0.12,0.82,0.4);pl.add(e);const l=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.2,0.16),gm);l.position.set(s*0.16,0.02,0.05);pl.add(l);}
   const tl=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.16,0.45),gm);tl.position.set(0,0.25,-0.38);pl.add(tl);
   st.position.set(X-5,0,Z-13);scene.add(st);HM2.plush=pl;addPlace('mallplush',X-5,Z-13,2.2,'Golden Plushie');
-  const s3=makeSign('DO NOT TOUCH','#c81818','#fff',2.6,0.6);s3.position.set(X-5,2.6,Z-13.6);scene.add(s3);
+  m2Sign('DO NOT TOUCH','#c81818','#fff',2.6,0.6,X-5,2.6,Z-13,0,true);
   // --- the mall cop desk ---
-  box(3,1.1,1.2,0x2a3550,X+9.5,0.55,Z+12);const s4=makeSign('MALL SECURITY','#2a3550','#fff',3.4,0.7);s4.position.set(X+10.8,2.8,Z+12);s4.rotation.y=-Math.PI/2;scene.add(s4);
+  box(3,1.1,1.2,0x2a3550,X+9.5,0.55,Z+12);m2Sign('MALL SECURITY','#2a3550','#fff',3.4,0.7,X+9.5,1.9,Z+11.38,Math.PI,true);
   HM2.idle=[];for(let i=0;i<2;i++){const c=m2Cop();c.root.position.set(X+9+i*1.2,0,Z+13.6);c.root.rotation.y=Math.PI;scene.add(c.root);HM2.idle.push(c);}}
 function m2Cop(){const m=makePerson({shirt:0x2a3550,pants:0x1a1a2a,skin:pick([0xf1c27d,0xc68642,0x8d5524])});box(0.46,0.12,0.5,0x111111,0,0.36,0,m.head);box(0.5,0.04,0.2,0x111111,0,0.3,0.28,m.head);
   box(0.16,0.16,0.02,0xffd21f,0.12,1.4,0.19,m.body);const sg=new THREE.Group();box(0.7,0.12,0.4,0x333333,0,0.06,0,sg);for(const s of[-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,0.1,12),mat(0x111111));w.rotation.z=Math.PI/2;w.position.set(s*0.42,0.22,0);sg.add(w);}
@@ -9798,6 +9788,65 @@ function m2Tick(dt){try{if(MALL.in&&!HM2.wasIn){const s=m2Sv();if(!s.seen){s.see
   if(HM2.race)m2RaceTick(dt);if(HM2.chase)m2ChaseTick(dt);m2TrampTick(dt);m2TalkTick(dt);}catch(e){console.warn('m2',e);}}
 {const _l=extraLabel3;extraLabel3=function(d){const k=d.kind;if(k==='mallcart')return HM2.race?'':'Press E: Shopping Cart Race';if(k==='mallplush')return HM2.chase?'':(m2Sv().plushT>G.t?'The plushie is locked away for now':'Press E: Grab the Golden Plushie (uh oh)');if(k==='mallout'&&HM2.chase)return 'RUN!';return _l(d);};}
 {const _p=extraPlace3;extraPlace3=function(d){const k=d.kind;if(k==='mallcart'){m2RaceStart();return true;}if(k==='mallplush'){m2Grab();return true;}if(k==='mallout'&&HM2.chase){m2ChaseEnd(true);return true;}if(k==='mallout'&&HM2.race){m2RaceEnd(false);}return _p(d);};}
+// ------------------------------------------------------------------ the inside of the mall (rebuilt 2026-12-07: "IT LOOKS BAD")
+function m2Sign(text,bg,fg,w,h,x,y,z,ry,both){const a=makeSign(text,bg,fg,w,h);a.material.side=THREE.FrontSide;a.position.set(x,y,z);a.rotation.y=ry||0;scene.add(a);
+  if(both){const b=makeSign(text,bg,fg,w,h);b.material.side=THREE.FrontSide;b.position.set(x,y,z);b.rotation.y=(ry||0)+Math.PI;scene.add(b);}return a;}
+function mallInterior(X,Z,W,L){
+  // floor: polished stone tiles with a darker border along the shops
+  const fl=canvasTex(256,256,(g)=>{for(let i=0;i<4;i++)for(let j=0;j<4;j++){g.fillStyle=(i+j)%2?'#b9a88f':'#e6dccb';g.fillRect(i*64,j*64,64,64);g.strokeStyle='rgba(60,40,20,.35)';g.lineWidth=2;g.strokeRect(i*64+1,j*64+1,62,62);}
+    g.fillStyle='rgba(255,255,255,.18)';for(let k=0;k<20;k++){g.fillRect(Math.random()*256,Math.random()*256,30,2);}},true);fl.repeat.set(W/8,L/8);
+  const f=new THREE.Mesh(new THREE.PlaneGeometry(W,L),new THREE.MeshLambertMaterial({map:fl}));f.rotation.x=-Math.PI/2;f.position.set(X,0.02,Z);scene.add(f);
+  const run=new THREE.Mesh(new THREE.PlaneGeometry(1.2,L-6),mat(0x7a2a3a));run.rotation.x=-Math.PI/2;run.position.set(X,0.035,Z);scene.add(run);
+  // outer walls (solid)
+  for(const s of[-1,1]){box(0.6,12,L,0xb8a890,X+s*(W/2+0.3),6,Z);addSolid(X+s*(W/2)-0.3+(s<0?-0.3:0),Z-L/2,X+s*(W/2)+0.6,Z+L/2,12,'mall');}
+  box(W,12,0.6,0xb8a890,X,6,Z-L/2-0.3);addSolid(X-W/2,Z-L/2-0.6,X+W/2,Z-L/2,12,'mall');box(W,12,0.6,0xb8a890,X,6,Z+L/2+0.3);addSolid(X-W/2,Z+L/2,X+W/2,Z+L/2+0.6,12,'mall');
+  // ceiling with a long skylight and light panels
+  for(const s of[-1,1]){const c=new THREE.Mesh(new THREE.PlaneGeometry(W/2-3,L),mat(0x6e6660));c.rotation.x=Math.PI/2;c.position.set(X+s*(W/4+1.5),12,Z);scene.add(c);}
+  const sky=new THREE.Mesh(new THREE.PlaneGeometry(6,L),new THREE.MeshBasicMaterial({color:0x8fc8f0}));sky.rotation.x=Math.PI/2;sky.position.set(X,12.4,Z);scene.add(sky);
+  for(let i=0;i<=18;i++){box(6.4,0.35,0.3,0x4a4440,X,12.1,Z-L/2+i*5);}for(const s of[-1,1])box(0.4,0.6,L,0x4a4440,X+s*3.1,11.9,Z);
+  for(let i=0;i<9;i++)for(const s of[-1,1]){const lp=new THREE.Mesh(new THREE.PlaneGeometry(2.2,0.8),new THREE.MeshBasicMaterial({color:0xfff4d8}));lp.rotation.x=Math.PI/2;lp.position.set(X+s*7.5,11.95,Z-40+i*10);scene.add(lp);}
+  // second floor balcony (looks like a 2 floor mall) with glass railings and upper shops
+  const UP=[['SHOE ZONE','#c0392b'],['BOOK NOOK','#2c7a4b'],['PHONE PLUS','#2a4fa8'],['PET PALS','#b8650f'],['CANDY LAND','#b0307a'],['SPORTS','#5a3aa0']];
+  for(const s of[-1,1]){const bx=X+s*(W/2-2.95);box(5.9,0.5,L,0xece4d6,bx,5.75,Z);box(0.25,0.5,L,0xc9a227,X+s*6.1,5.5,Z);
+    const gr=new THREE.Mesh(new THREE.PlaneGeometry(L,1.1),new THREE.MeshLambertMaterial({color:0x9fd8ff,transparent:true,opacity:0.35,side:THREE.DoubleSide,depthWrite:false}));gr.position.set(X+s*6.05,6.55,Z);gr.rotation.y=Math.PI/2;scene.add(gr);box(0.12,0.1,L,0xc9a227,X+s*6.05,7.12,Z);
+    for(let i=0;i<3;i++){const u=UP[(i*2+(s>0?1:0))%UP.length],uz=Z-30+i*25;box(0.3,4.2,16,0xf2ece2,X+s*(W/2-0.2),8.1,uz);
+      const win=new THREE.Mesh(new THREE.PlaneGeometry(12,2.8),new THREE.MeshLambertMaterial({color:0x2a4258}));win.position.set(X+s*(W/2-0.4),7.9,uz);win.rotation.y=-s*Math.PI/2;scene.add(win);
+      for(let k=0;k<5;k++){const it=box(0.3,rnd(0.5,1.2),0.9,pick([0xe74c3c,0xf1c40f,0x2ecc71,0x3498db,0x9b59b6,0xff7f50]),X+s*(W/2-0.6),6.4+0.5,uz-4.8+k*2.4);}
+      m2Sign(u[0],u[1],'#fff',6,1.1,X+s*(W/2-0.45),9.95,uz,-s*Math.PI/2);}}
+  // shops on the ground floor: [kind,name,colour,side,z]
+  const shops=[['mallhood','FANCY HOODIES',0xd6286f,-1,-30],['mallfood','FOOD COURT',0xe0700a,1,-30],['malltoy','TOY STORE',0x1f63d0,-1,-5],['mallclaw','CLAW MACHINE',0x1f9a3a,1,-5],['mallphoto','PHOTO BOOTH',0x7a2fc0,-1,20],['mallgame','GAME SHOP',0xc79a00,1,20]];
+  for(const[k,name,col,side,dz]of shops){const sz=Z+dz,fx=X+side*6.15,back=X+side*(W/2-0.05);
+    // inside the shop: coloured back wall, floor, shelves full of stuff
+    const bw=new THREE.Mesh(new THREE.PlaneGeometry(14,5.5),mat(col));bw.position.set(back-side*0.02,2.75,sz);bw.rotation.y=-side*Math.PI/2;scene.add(bw);
+    const sf=new THREE.Mesh(new THREE.PlaneGeometry(5.8,14),mat(0xd8ccb8));sf.rotation.x=-Math.PI/2;sf.position.set(X+side*9.1,0.04,sz);scene.add(sf);
+    for(const dzz of[-4.5,0,4.5]){const sh=X+side*(W/2-0.6);box(0.8,3.2,3.4,0x6a4a2a,sh,1.6,sz+dzz);for(let r=0;r<3;r++)for(let q=0;q<4;q++)box(0.5,0.45,0.55,pick([0xe74c3c,0xf1c40f,0x2ecc71,0x3498db,0x9b59b6,0xff7f50,0xffffff]),sh-side*0.1,0.75+r*1,sz+dzz-1.2+q*0.8);}
+    // shop front: pillars, top band with the name, two glass windows and an open door in the middle
+    for(const e of[-7,7])box(0.6,5.5,0.6,0xc9a227,fx,2.75,sz+e);box(0.5,1.2,14.6,col,fx,4.9,sz);box(0.6,0.12,14.6,0xc9a227,fx,5.55,sz);box(0.6,0.12,14.6,0xc9a227,fx,4.25,sz);
+    m2Sign(name,hmHex(col),'#fff',7,1.05,fx-side*0.27,4.9,sz,side<0?Math.PI/2:-Math.PI/2);
+    for(const e of[-1,1]){const wz=sz+e*4.6;const gl=new THREE.Mesh(new THREE.PlaneGeometry(4.6,3.6),new THREE.MeshLambertMaterial({color:0xa8dcff,transparent:true,opacity:0.28,side:THREE.DoubleSide,depthWrite:false}));gl.position.set(fx,2.2,wz);gl.rotation.y=Math.PI/2;scene.add(gl);
+      box(0.3,0.5,4.8,0x3a3a3a,fx,0.25,wz);box(0.2,0.15,4.8,0x3a3a3a,fx,4.05,wz);box(0.2,3.6,0.15,0x3a3a3a,fx,2.2,wz-e*2.3);}
+    // striped awning over the door
+    const aw=canvasTex(64,32,(g)=>{for(let i=0;i<8;i++){g.fillStyle=i%2?'#ffffff':hmHex(col);g.fillRect(i*8,0,8,32);}});const am=new THREE.Mesh(new THREE.PlaneGeometry(4.4,1.4),new THREE.MeshLambertMaterial({map:aw,side:THREE.DoubleSide}));am.position.set(fx-side*0.6,3.95,sz);am.rotation.set(0,side<0?Math.PI/2:-Math.PI/2,0);am.rotateX(-0.6);scene.add(am);
+    box(1.6,1.1,3,0xf4f0e8,X+side*8.4,0.55,sz-2);box(1.7,0.1,3.1,col,X+side*8.4,1.12,sz-2);
+    addPlace(k,X+side*4.4,sz,3,name);
+    if(k==='mallclaw'){const cm=new THREE.Group();box(2,3.4,2,0x1f9a3a,0,1.7,0,cm);const gl=new THREE.Mesh(new THREE.BoxGeometry(1.7,1.6,1.7),new THREE.MeshLambertMaterial({color:0xbfe8ff,transparent:true,opacity:0.4}));gl.position.y=2.4;cm.add(gl);for(let i=0;i<6;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(0.22,8,6),mat(pick([0xff3f8e,0xffc800,0x1fa8ff,0x2fd04f])));p.position.set(rnd(-0.6,0.6),1.85,rnd(-0.6,0.6));cm.add(p);}cm.position.set(X+side*8.2,0,sz+3.4);scene.add(cm);}
+    if(k==='mallhood')for(let i=0;i<3;i++){const m=makePerson({hood:true,shirt:[0xd6286f,0xd4a017,0x7fe0f0][i],pants:0x2a3550,skin:0xdddddd});m.root.position.set(X+side*10.2,0,sz-4+i*4);m.root.rotation.y=-side*Math.PI/2;scene.add(m.root);}
+    if(k==='mallfood')for(let i=0;i<3;i++){const tz=sz-4.5+i*4.5;box(1.4,0.1,1.4,0xf4f0e8,X+side*10,1.0,tz);box(0.2,1,0.2,0x555555,X+side*10,0.5,tz);for(const o of[-1,1])box(0.5,0.5,0.5,0xe0700a,X+side*10+o*1.1,0.25,tz);}}
+  // pillars between the shops and planters with trees
+  for(const s of[-1,1])for(const pz of[-42.5,-17.5,7.5,32.5]){box(0.9,5.5,0.9,0xece4d6,X+s*6.15,2.75,Z+pz);box(1.1,0.3,1.1,0xc9a227,X+s*6.15,0.15,Z+pz);}
+  for(const s of[-1,1])for(const pz of[-17.5,7.5,32.5]){const px=X+s*4.6,pzz=Z+pz+(pz===32.5?-2:0);box(1.6,0.9,1.6,0x8a6a4a,px,0.45,pzz);box(1.4,0.1,1.4,0x3a2a1a,px,0.92,pzz);box(0.25,2,0.25,0x6a4a2a,px,1.9,pzz);
+    for(const[a,b,c]of[[0,3.2,0],[0.5,2.8,0.3],[-0.5,2.8,-0.3],[0.2,3.6,-0.2]])box(1.1,1.1,1.1,pick([0x2e8b3a,0x3aa048,0x1f7a2f]),px+a,b,pzz+c);addSolid(px-0.8,pzz-0.8,px+0.8,pzz+0.8,1,'mall');}
+  // benches and bins
+  for(const[bx,bz]of[[-4.2,-25],[4.2,-25],[-4.2,0],[4.2,15],[-4.2,26]]){const x=X+bx,z=Z+bz;box(0.7,0.12,2.2,0x8a5a2a,x,0.55,z);box(0.12,0.6,2.2,0x8a5a2a,x+(bx<0?-0.32:0.32),0.9,z);for(const e of[-0.9,0.9])box(0.6,0.5,0.12,0x333333,x,0.25,z+e);}
+  // hanging banners from the ceiling
+  for(const[t,c,bz]of[['BIG SALE!','#d6286f',-22],['HOOD MALL','#1f63d0',12],['WELCOME!','#1f9a3a',38]]){box(0.05,1.6,0.05,0x333333,X-2,11.1,Z+bz);box(0.05,1.6,0.05,0x333333,X+2,11.1,Z+bz);m2Sign(t,c,'#fff',4.4,1.4,X,9.6,Z+bz,0,true);}
+  // the entrance: glass doors with a frame and a green EXIT sign
+  for(const e of[-1,1]){const d=new THREE.Mesh(new THREE.PlaneGeometry(2.4,4.2),new THREE.MeshLambertMaterial({color:0x8fd0f8,transparent:true,opacity:0.5,side:THREE.DoubleSide}));d.position.set(X+e*1.25,2.1,Z+L/2-0.02);scene.add(d);}
+  box(5.4,0.4,0.4,0x3a3a3a,X,4.4,Z+L/2-0.1);for(const e of[-2.6,2.6])box(0.25,4.4,0.3,0x3a3a3a,X+e,2.2,Z+L/2-0.1);m2Sign('EXIT','#14833b','#fff',2.2,0.7,X,5.2,Z+L/2-0.05,Math.PI);
+  addPlace('mallout',X,Z+L/2-2.5,3,'Exit');
+  // mall map board
+  box(0.3,2.2,1.6,0x2a2a35,X-4.6,1.1,Z+38);const mt=canvasTex(128,160,(g)=>{g.fillStyle='#f4f0e8';g.fillRect(0,0,128,160);g.fillStyle='#222';g.font='900 16px Arial';g.textAlign='center';g.fillText('MALL MAP',64,18);const rows=[['HOODIES','#d6286f','FOOD','#e0700a'],['TOYS','#1f63d0','CLAW','#1f9a3a'],['PHOTO','#7a2fc0','GAMES','#c79a00']];rows.forEach((r,i)=>{g.fillStyle=r[1];g.fillRect(6,30+i*38,50,30);g.fillStyle=r[3];g.fillRect(72,30+i*38,50,30);g.fillStyle='#fff';g.font='900 11px Arial';g.fillText(r[0],31,49+i*38);g.fillText(r[2],97,49+i*38);});g.fillStyle='#c00';g.beginPath();g.arc(64,150,5,0,7);g.fill();});
+  const mp=new THREE.Mesh(new THREE.PlaneGeometry(1.4,1.8),new THREE.MeshBasicMaterial({map:mt}));mp.position.set(X-4.44,1.3,Z+38);mp.rotation.y=Math.PI/2;scene.add(mp);}
 
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
