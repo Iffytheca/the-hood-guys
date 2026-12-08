@@ -8899,7 +8899,7 @@ function petDo(id){if(!BABY)return;const B=BABY;
   if(id==='dig'){if((PET.cd.dig||0)>G.t)return;PET.cd.dig=G.t+120;PET.sit=false;PET.act='dig';PET.at=0;petSay('*sniff sniff*');return;}
   if(id==='ride'){if(PET.ride){petRideOff();return;}if(G.car||player.state!=='foot'){feed('Get out of the car first.','#aaa');return;}if(FC.in||BR.in||BC.in||(typeof SUB!=='undefined'&&SUB.in)||MECH.in){feed('Not enough room for a BIG Rexy here.','#aaa');return;}
     PET.ride=true;PET.sit=false;PET.act=null;B.x=player.x;B.z=player.z;B.h=player.h;showMsg('RIDING REXY!',2);petSqueak(1.1);for(let i=0;i<12;i++)puff(B.x+rnd(-2,2),rnd(0.5,3),B.z+rnd(-2,2),0x9aff7a,0.8,1,2,0.7);feed('You are riding Rexy! Walk around to stomp. Press C to get off.','#c8ff9a');return;}}
-function petRideOff(){PET.ride=false;if(PET.camD){Cam.dist=PET.camD;PET.camD=0;}if(BABY){BABY.P.root.scale.setScalar(1);for(let i=0;i<10;i++)puff(BABY.x+rnd(-2,2),rnd(0.5,3),BABY.z+rnd(-2,2),0x9aff7a,0.8,1,2,0.7);BABY.x=player.x+2;BABY.z=player.z+2;}player.y=heightAt(player.x,player.z);petSay('phew!');}
+function petRideOff(){PET.ride=false;try{const P0=player.P;for(const l of[P0.legL,P0.legR]){l.rotation.x=0;l.rotation.z=0;}}catch(e){}if(PET.camD){Cam.dist=PET.camD;PET.camD=0;}if(BABY){BABY.P.root.scale.setScalar(1);for(let i=0;i<10;i++)puff(BABY.x+rnd(-2,2),rnd(0.5,3),BABY.z+rnd(-2,2),0x9aff7a,0.8,1,2,0.7);BABY.x=player.x+2;BABY.z=player.z+2;}player.y=heightAt(player.x,player.z);petSay('phew!');}
 
 const petSeat={up:-0.3};
 // ---------- the new pet tick (replaces the old babyTick) ----------
@@ -9910,6 +9910,298 @@ function m2NoCreativeBadges(){const _ja=Jobs.add;Jobs.add=function(id,n){if((typ
 const HM2_RICH={id:'millionaire',name:'Millionaire',desc:'Have $1,000,000 cash at the same time. (Not in Creative Mode.)',goal:1,reward:0};
 function m2RichTick(){if(G.cash>=1000000&&!SAVE.done.millionaire&&MODE.id!=='creative'&&!cxOn()){Jobs.add('millionaire',1);if(SAVE.done.millionaire){showMsg('MILLIONAIRE!',3.5);unlockHoodie('millionaire','Millionaire Hoodie');for(let i=0;i<30;i++)puff(player.x+rnd(-2,2),rnd(1,4),player.z+rnd(-2,2),pick([0x2f9a4a,0xffd21f,0xffffff]),0.3,1.4,3,0.9);}}}
 
+// ===== SCHOOL BUS + A MORE ALIVE CITY (2026-12-08, Irfan: "add bus to game like school bus there are children and driver you can
+// explode or destroy bus or sit inside sneaking to see what field trip are they going to or what school they are going to and add more to make game feel alive")
+// Hood City Elementary west of the city, a yellow school bus with Ms. Penny and kids driving a real route, sneak on at the back door,
+// secret field trips, evacuate-then-wreck (kids always run away safe first), pigeons that fly off, Mr. Swirly's ice cream truck, playground kids.
+const BUS_JOBS=[{id:'stowaway',name:'Stowaway',desc:'Sneak onto the school bus and crash 3 different field trips.',goal:3,reward:600},
+  {id:'buswreck',name:'Bus Wrecker',desc:'Wreck the school bus (everybody got off first, nobody got hurt).',goal:1,reward:300}];
+const BUS_TRIPS=[
+  {id:'farm',name:'Happy Acres Farm',x:282,z:-20,h:Math.PI/2,gx:300,gz:-8,say:['A real cow!','It smells like... farm.','Can I ride the tractor?','MOOOO!']},
+  {id:'fun',name:'the Fun Park',x:-232,z:378,h:0.6,gx:-208,gz:398,say:['FERRIS WHEEL!','I want the roller coaster!','This is the best trip EVER','Weeee!']},
+  {id:'lake',name:'the Lake',x:300,z:332,h:-0.5,gx:268,gz:392,say:['Is there a shark in there?','Look, a fish!','I hope we go fishing','Ducks!']},
+  {id:'air',name:'the Airport',x:60,z:-330,h:Math.PI,gx:32,gz:-358,say:['A real plane!','When I grow up I am a pilot','It is SO big','Can we fly to Red Cap City?']},
+  {id:'snow',name:'Snow Mountain',x:392,z:-390,h:-2.3,gx:418,gz:-430,say:['SNOW!!!','Snowball fight!','I am so cold','Look, the ski lift!']},
+  {id:'arena',name:'the Monster Truck Arena',x:-372,z:276,h:Math.PI/2,gx:-392,gz:318,say:['MONSTER TRUCKS!','VROOOM!','That truck is huge','Crush it!']}];
+const BUS={on:false,g:null,roof:null,s:0,spd:0,x:0,z:0,y:0,h:0,mode:'route',stopT:0,stopI:-1,lap:0,trip:null,tripT:0,tt:0,rider:false,sus:0,lookT:6,looking:0,
+  hp:60,evac:false,inv:0,dead:false,respT:0,kids:[],walk:[],driver:null,door:null,arm:null,signC:null,signT:null,signTxt:'',place:null,ramCD:0,blockT:0,horn:0,since:0,glass:[],xt:[],lastS:0};
+const ICT={g:null,s:0,spd:0,x:0,z:0,h:0,stopT:0,driveT:0,place:null,jingle:0,blockT:0};
+const PGN={flocks:[]};
+const SCH={x:-325,z:-207,kids:[],swings:[],bellT:0,guard:null};
+function bsSv(){sv();if(!SAVE.bus)SAVE.bus={trips:[],wreck:0,ice:0};return SAVE.bus;}
+// ---------- a path that a vehicle can drive along (closed loop) ----------
+function bsPath(pts){const P={pts,L:[0],len:0};for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];P.len+=Math.hypot(b[0]-a[0],b[1]-a[1]);P.L.push(P.len);}return P;}
+function bsAt(P,s){s=((s%P.len)+P.len)%P.len;let i=0;while(i<P.pts.length-1&&P.L[i+1]<s)i++;const a=P.pts[i],b=P.pts[(i+1)%P.pts.length],l=P.L[i+1]-P.L[i]||1,t=(s-P.L[i])/l;return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];}
+function bsNear(P,x,z){let best=0,bd=1e9;for(let s=0;s<P.len;s+=0.5){const p=bsAt(P,s),d=(p[0]-x)**2+(p[1]-z)**2;if(d<bd){bd=d;best=s;}}return best;}
+function bsDir(P,s,k){const a=bsAt(P,s-k),b=bsAt(P,s+k);return Math.atan2(b[0]-a[0],b[1]-a[1]);}
+// bus route: school spur (west of the city, over the train tracks) + a big city loop, right-hand lanes, a turnaround loop at the school
+const BUS_PTS=[[-255.5,-176.5],[-255.5,111.5],[111.5,111.5],[111.5,-183.5],[-336,-183.5],[-345,-187],[-353,-187],[-358.5,-182],[-357.5,-175],[-351,-172],[-343,-173],[-336,-176.5]];
+const BUS_STOPS=[{x:-322,z:-183.5,name:'Hood City Elementary',school:true},{x:-255.5,z:-72,name:'Westside'},{x:0,z:111.5,name:'Southside'},{x:111.5,z:0,name:'Eastside'}];
+const ICT_PTS=[[-111.5,-111.5],[-111.5,39.5],[39.5,39.5],[39.5,-111.5]];
+// ---------- little helpers ----------
+function bsTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return{c,t};}
+function bsPlate(text,bg,fg,w,h,parent,x,y,z,ry){const T=bsTex(512,128,(g,W2,H)=>{g.fillStyle=bg;g.fillRect(0,0,W2,H);g.fillStyle=fg;g.font='900 70px Impact,Arial Black,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,W2/2,H/2+4,W2-30);});
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:T.t}));m.position.set(x,y,z);m.rotation.y=ry||0;parent.add(m);return m;}
+function bsKid(o){o=o||{};const sh=pick([0xe8322a,0x2a7ae8,0x2fb84a,0xf0c020,0xa040e0,0xff7a1a,0x18b0b0,0xff5aa8]);const k=makePerson({shirt:sh,pants:pick([0x2a3a6a,0x3a3a3a,0x6a4a2a,0x1a1a1a]),skin:pick([0xf1c27d,0xe0ac69,0xc68642,0x8d5524,0xffdbac]),hood:Math.random()<0.35});
+  k.root.scale.setScalar(o.s||0.6);if(o.bag!==false)box(0.42,0.5,0.2,pick([0xd02020,0x2050d0,0x20a040,0xe0a000]),0,1.25,-0.3,k.body);return k;}
+function bsSit(P,amt){P.legL.rotation.x=P.legR.rotation.x=-1.45*(amt===undefined?1:amt);P.legL.rotation.z=P.legR.rotation.z=0;}
+// ---------- the bus model (faces +z, door on the right = -x side) ----------
+function bsBuild(){const g=new THREE.Group(),Y=0xffae00,K=0x1a1a1a;
+  const glass=new THREE.MeshLambertMaterial({color:0x9fd4ff,transparent:true,opacity:0.28,depthWrite:false});
+  box(2.62,0.55,10.4,0xe89a00,0,0.68,-0.1,g);box(2.5,0.1,10,0x555a60,0,0.92,-0.1,g);// skirt + floor
+  for(const sx of[-1,1]){box(0.08,1.1,10.2,Y,sx*1.27,1.5,-0.1,g);box(0.1,0.12,10.3,K,sx*1.3,1.45,-0.1,g);box(0.1,0.1,10.3,K,sx*1.3,1.8,-0.1,g);
+    for(let i=0;i<9;i++)box(0.1,0.95,0.14,Y,sx*1.27,2.5,-5.1+i*1.25,g);const gl=box(0.04,0.9,10.1,glass,sx*1.27,2.5,-0.1,g);BUS.glass.push(gl);}
+  box(2.62,2.05,0.1,Y,0,1.98,-5.25,g);box(1.0,1.25,0.12,0x9a9fa6,0,1.95,-5.3,g);box(0.9,0.5,0.13,0x9fd4ff,0,2.3,-5.31,g);// back wall + emergency door
+  for(const sx of[-1,1])box(0.22,0.22,0.06,0xff2020,sx*1.05,1.1,-5.32,g);bsPlate('SCHOOL BUS','#ffae00','#111',2.2,0.42,g,0,3.15,-5.34,Math.PI);
+  box(2.62,1.1,0.1,Y,0,1.5,5.05,g);const ws=box(2.4,0.95,0.05,glass,0,2.5,5.05,g);BUS.glass.push(ws);// front
+  box(2.4,1.0,1.5,Y,0,1.05,5.8,g);box(2.5,0.25,0.2,K,0,0.6,6.6,g);box(2.5,0.25,0.2,K,0,0.6,-5.45,g);box(1.4,0.45,0.05,0x333333,0,1.15,6.56,g);
+  for(const sx of[-1,1]){box(0.3,0.25,0.06,0xfff2b0,sx*0.9,1.15,6.57,g);box(0.18,0.14,0.08,0xff6a00,sx*1.05,3.2,5.1,g);box(0.18,0.14,0.08,0xff2a2a,sx*0.75,3.2,5.1,g);}
+  const roof=new THREE.Group();g.add(roof);box(2.62,0.22,10.4,0xfff1d0,0,3.05,-0.1,roof);box(2.3,0.1,9.6,0xffffff,0,3.2,-0.1,roof);BUS.roof=roof;
+  const sg=bsTex(512,96,()=>{});BUS.signC=sg.c;BUS.signT=sg.t;const sm=new THREE.Mesh(new THREE.PlaneGeometry(2.2,0.4),new THREE.MeshBasicMaterial({map:sg.t}));sm.position.set(0,3.2,5.12);g.add(sm);
+  bsPlate('HOOD CITY ELEMENTARY','#ffae00','#111',5,0.4,g,1.33,1.62,0,Math.PI/2);bsPlate('HOOD CITY ELEMENTARY','#ffae00','#111',5,0.4,g,-1.33,1.62,0.6,-Math.PI/2);
+  for(const[x,z]of[[-1.3,3.8],[1.3,3.8],[-1.3,-3.3],[1.3,-3.3]]){const w=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,0.35,14),mat(0x141414));w.rotation.z=Math.PI/2;w.position.set(x,0.55,z);g.add(w);box(0.36,0.3,0.3,0xc0c0c0,x,0.55,z,g);}
+  // door (right side, front) and the red STOP arm (left side)
+  const d=new THREE.Group();d.position.set(-1.29,0.9,4.3);g.add(d);for(const k of[0,1]){const p=new THREE.Group();p.position.z=k?-0.55:0.55;d.add(p);const q=box(0.06,2.0,0.5,Y,0,1.0,k?0.25:-0.25,p);const qq=box(0.07,1.1,0.36,0x9fd4ff,0,1.35,k?0.25:-0.25,p);}BUS.door=d;
+  const arm=new THREE.Group();arm.position.set(1.32,1.75,3.6);g.add(arm);const oc=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.05,8),mat(0xe01010));oc.rotation.z=Math.PI/2;oc.rotation.x=Math.PI/8;oc.position.set(0.05,0,-0.45);arm.add(oc);
+  const st=bsTex(128,128,(q)=>{q.fillStyle='#e01010';q.fillRect(0,0,128,128);q.fillStyle='#fff';q.font='900 44px Arial Black,Arial';q.textAlign='center';q.textBaseline='middle';q.fillText('STOP',64,66);});
+  const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.62),new THREE.MeshBasicMaterial({map:st.t}));sp.position.set(0.085,0,-0.45);sp.rotation.y=Math.PI/2;arm.add(sp);BUS.armL=[];for(const k of[0.3,-0.3]){const l=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:0x550000}));l.scale.setScalar(0.08);l.position.set(0.09,k,-0.45);arm.add(l);BUS.armL.push(l);}BUS.arm=arm;
+  // seats, driver, kids
+  BUS.seats=[];for(let r=0;r<6;r++)for(const sx of[-1,1]){const z=3.0-r*1.4;box(0.95,0.42,0.5,0x2f6b3a,sx*0.72,1.15,z,g);box(0.95,0.75,0.12,0x2f6b3a,sx*0.72,1.6,z-0.28,g);BUS.seats.push([sx*0.72,z]);}
+  box(0.7,0.42,0.6,0x333333,0.72,1.15,4.55,g);const wh=new THREE.Mesh(new THREE.TorusGeometry(0.25,0.04,6,14),mat(0x111111));wh.position.set(0.72,2.05,5.0);wh.rotation.x=-0.9;g.add(wh);
+  const dr=makePerson({shirt:0x2a5fc8,pants:0x2a2a3a,skin:0xc68642});box(0.5,0.5,0.18,0x3a2412,0,0.15,-0.28,dr.head);box(0.52,0.1,0.52,0x3a2412,0,0.3,0,dr.head);dr.root.position.set(0.72,0.47,4.6);bsSit(dr);dr.armL.rotation.x=dr.armR.rotation.x=-1.1;g.add(dr.root);BUS.driver=dr;
+  BUS.kids=[];BUS.seats.forEach((s,i)=>{if(i===10)return;if(i===5||i===8)return;const k=bsKid({bag:false});k.root.position.set(s[0],0.85,s[1]);bsSit(k);g.add(k.root);k.ph=rnd(0,6);BUS.kids.push(k);});
+  g.traverse(o=>{if(o.isMesh){o.userData.m0=o.material;}});scene.add(g);BUS.g=g;bsSign('HOOD CITY ELEM.');}
+function bsSign(t){if(BUS.signTxt===t)return;BUS.signTxt=t;const c=BUS.signC,q=c.getContext('2d');q.fillStyle='#111';q.fillRect(0,0,c.width,c.height);q.fillStyle='#ffb020';q.font='900 54px Impact,Arial Black,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(t,c.width/2,c.height/2+3,c.width-20);BUS.signT.needsUpdate=true;}
+// world position of a point in the bus frame
+function bsW(lx,ly,lz){const c=Math.cos(BUS.h),s=Math.sin(BUS.h);return[BUS.x+lx*c+lz*s,BUS.y+ly,BUS.z-lx*s+lz*c];}
+function bsLocal(x,z){const dx=x-BUS.x,dz=z-BUS.z,c=Math.cos(BUS.h),s=Math.sin(BUS.h);return[dx*c-dz*s,dx*s+dz*c];}
+// ---------- the school ----------
+function schBuild(){const X=SCH.x,Z=SCH.z,b=0xb5523a,tr=0xf1e3c8;
+  const rd=new THREE.Mesh(new THREE.PlaneGeometry(92,10),mat(0x2b2b30));rd.rotation.x=-Math.PI/2;rd.position.set(-310,0.03,-180);rd.receiveShadow=true;scene.add(rd);
+  const lp=new THREE.Mesh(new THREE.CircleGeometry(10.5,28),mat(0x2b2b30));lp.rotation.x=-Math.PI/2;lp.position.set(-350,0.035,-180);scene.add(lp);
+  for(let x=-345;x<-262;x+=5){const l=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.22),mat(0xf0d040));l.rotation.x=-Math.PI/2;l.position.set(x,0.05,-180);scene.add(l);}
+  const zb=new THREE.Mesh(new THREE.PlaneGeometry(8,4),mat(0xffd400));zb.rotation.x=-Math.PI/2;zb.position.set(-322,0.045,-188.6);scene.add(zb);// bus loading zone
+  // building
+  box(46,9,18,b,X,4.5,Z-6);box(46.6,0.6,18.6,tr,X,9.2,Z-6);box(14,4,12,b,X,11.5,Z-6);box(14.6,0.5,12.6,tr,X,13.7,Z-6);
+  for(let i=0;i<8;i++){const x=X-19.5+i*5.6;if(Math.abs(x-X)<4)continue;for(const y of[2.6,6.4]){box(2.4,1.8,0.12,0x9fd4ff,x,y,Z+3.05);box(2.6,0.2,0.2,tr,x,y-1,Z+3.1);}}
+  box(5,5,1.2,tr,X,2.5,Z+3.4);box(3.2,3.6,0.2,0x7a4a22,X,1.8,Z+4.0);box(0.12,3.6,0.22,0x3a2412,X,1.8,Z+4.1);
+  m2Sign('HOOD CITY ELEMENTARY','#1d3d8a','#fff',12,1.5,X,7.2,Z+3.1,0,false);
+  const cl=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,0.2,24),mat(0xffffff));cl.rotation.x=Math.PI/2;cl.position.set(X,11.8,Z+0.05);scene.add(cl);
+  const hand=box(0.1,0.8,0.05,0x111111,X,12.1,Z+0.2);const hand2=box(0.1,0.55,0.05,0x111111,X+0.2,11.8,Z+0.2);hand2.rotation.z=-1.2;SCH.clock=[hand,hand2];
+  addSolid(X-23,Z-15,X+23,Z+3,14,'school');
+  // flagpole + steps + bike rack
+  box(0.2,10,0.2,0xdddddd,X+16,5,Z+8);const fl=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.5),new THREE.MeshLambertMaterial({color:0x2050c0,side:THREE.DoubleSide}));fl.position.set(X+17.3,9,Z+8);scene.add(fl);SCH.flag=fl;
+  for(let i=0;i<5;i++)box(0.1,0.7,1,0x888888,X-14+i*0.9,0.35,Z+8);box(4.2,0.1,0.1,0x888888,X-12.2,0.7,Z+8);
+  // playground south of the road
+  const pg=new THREE.Mesh(new THREE.PlaneGeometry(34,20),mat(0xa8742e));pg.rotation.x=-Math.PI/2;pg.position.set(-322,0.03,-160);scene.add(pg);
+  for(let i=0;i<9;i++){box(0.12,1,0.12,0x777777,-339+i*4,0.5,-170.2);}box(34,0.08,0.08,0x777777,-322,0.95,-170.2);
+  // swings
+  const SX=-332,SZ=-160;box(0.2,3.6,0.2,0xd02020,SX-3,1.8,SZ);box(0.2,3.6,0.2,0xd02020,SX+3,1.8,SZ);box(6.4,0.2,0.2,0xd02020,SX,3.6,SZ);
+  for(const o of[-1.4,1.4]){const sw=new THREE.Group();sw.position.set(SX+o,3.5,SZ);scene.add(sw);box(0.04,2.6,0.04,0x444444,-0.3,-1.3,0,sw);box(0.04,2.6,0.04,0x444444,0.3,-1.3,0,sw);box(0.7,0.08,0.35,0x222222,0,-2.6,0,sw);
+    const k=bsKid({bag:false});k.root.position.set(0,-3.15,0.05);bsSit(k,0.9);k.armL.rotation.x=k.armR.rotation.x=-2.6;sw.add(k.root);SCH.swings.push({sw,ph:rnd(0,6),k});}
+  // slide
+  const L=-318,LZ=-158;box(2,0.2,2,0x2a7ae8,L,2.6,LZ);for(const[a,b2]of[[-0.9,-0.9],[0.9,-0.9],[-0.9,0.9],[0.9,0.9]])box(0.15,2.6,0.15,0x2a7ae8,L+a,1.3,LZ+b2);
+  for(let i=0;i<6;i++)box(1,0.08,0.3,0xdddddd,L,0.4+i*0.4,LZ-1.2-i*0.0);const sl=box(1.2,0.12,4.4,0xffd21f,L,1.35,LZ+3.0);sl.rotation.x=0.62;
+  SCH.slide={x:L,z:LZ,k:bsKid({bag:false}),t:0};scene.add(SCH.slide.k.root);
+  // a few kids playing tag
+  for(let i=0;i<3;i++){const k=bsKid({bag:false});scene.add(k.root);SCH.kids.push({k,x:-310+rnd(-4,4),z:-162+rnd(-4,4),tx:-310,tz:-162,ph:0,t:0});}
+  // crossing guard with a STOP sign by the loading zone
+  const gd=makePerson({shirt:0xff7a00,pants:0x2a2a3a,skin:0xe0ac69});box(0.66,0.08,0.4,0xf0f040,0,1.3,0.19,gd.body);const ps=new THREE.Group();ps.position.set(0.45,0.9,0.15);gd.armR.add(ps);box(0.06,1.2,0.06,0x888888,0,-0.6,0,ps);
+  const st=bsTex(128,128,(q)=>{q.fillStyle='#e01010';q.beginPath();for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4;q.lineTo(64+60*Math.cos(a),64+60*Math.sin(a));}q.fill();q.fillStyle='#fff';q.font='900 40px Arial Black,Arial';q.textAlign='center';q.textBaseline='middle';q.fillText('STOP',64,66);});
+  const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.6,0.6),new THREE.MeshBasicMaterial({map:st.t,transparent:true,side:THREE.DoubleSide}));sp.position.set(0,-1.3,0);ps.add(sp);
+  gd.root.position.set(-312,0,-188.5);gd.root.rotation.y=Math.PI;scene.add(gd.root);SCH.guard=gd;
+  // bus stop signs around the city
+  for(const st2 of BUS_STOPS){if(st2.school)continue;const s=bsNear(BUS.path,st2.x,st2.z),hh=bsDir(BUS.path,s,2),nx=-Math.cos(hh),nz=Math.sin(hh);const x=st2.x+nx*5.5,z=st2.z+nz*5.5;
+    box(0.12,2.8,0.12,0x888888,x,1.4,z);m2Sign('BUS STOP','#ffae00','#111',1.3,0.5,x,2.6,z,hh+Math.PI/2,true);box(1.8,0.12,0.5,0x7a4a22,x-Math.sin(hh)*1.5,0.5,z-Math.cos(hh)*1.5);}
+  addPlace('school',X,Z+6,3,'School');}
+// ---------- driving along a path (shared by the bus and the ice cream truck) ----------
+function bsBlocked(M,len,wid,ignoreCars){const c=Math.cos(M.h),s=Math.sin(M.h);const chk=(x,z)=>{const dx=x-M.x,dz=z-M.z;const f=dx*s+dz*c,l=dx*c-dz*s;return f>len*0.5&&f<len*0.5+9&&Math.abs(l)<wid;};
+  if(!G.car&&!RIDE.on&&chk(player.x,player.z))return 2;if(!ignoreCars)for(const v of V){if(v.y>3)continue;if(chk(v.x,v.z))return v===G.car?2:1;}return 0;}
+function bsPush(M,len,wid){// keep people and cars out of a moving box
+  const c=Math.cos(M.h),s=Math.sin(M.h);const out=(o,r)=>{const dx=o.x-M.x,dz=o.z-M.z;const f=dx*s+dz*c,l=dx*c-dz*s;const pf=len/2+r-Math.abs(f),pl=wid/2+r-Math.abs(l);if(pf<=0||pl<=0)return false;
+    if(pl<pf){const k=Math.sign(l||1)*pl;o.x+=k*c;o.z-=k*s;}else{const k=Math.sign(f||1)*pf;o.x+=k*s;o.z+=k*c;}return true;};
+  if(!RIDE.on&&!G.car&&player.y<3.5)out(player,0.45);for(const v of V){if(v.y>3)continue;if(out(v,(v.r||1.5)*0.7)&&v===G.car)return v;}return null;}
+function bsDrive(M,dt,max,len,wid){const P=M.path;const a0=bsDir(P,M.s,1),a1=bsDir(P,M.s+12,1);const turn=Math.abs(angDiff(a0,a1));let want=max*(1-Math.min(0.6,turn*0.45));
+  const bl=bsBlocked(M,len,wid,M.blockT>6);if(bl){want=0;M.blockT+=dt;if(sCD('bhorn'+M.id,2.5)){try{SFX.horn();}catch(e){}popText('HONK!',M.x,4,M.z,'#fff',0.7);}}else M.blockT=0;
+  if(M.stopS!==undefined){const ds=((M.stopS-M.s)%P.len+P.len)%P.len;if(ds<30)want=Math.min(want,Math.max(1.2,ds*0.55));}
+  M.spd+=clamp(want-M.spd,-dt*7,dt*3);if(M.spd<0)M.spd=0;M.s=(M.s+M.spd*dt)%P.len;const p=bsAt(P,M.s);M.x=p[0];M.z=p[1];M.h+=angDiff(M.h,bsDir(P,M.s,3))*clamp(dt*6,0,1);}
+// ---------- bus brain ----------
+function bsNextStop(){const P=BUS.path;let best=null,bd=1e9;for(const st of BUS_STOPS){const ds=((st.s-BUS.s)%P.len+P.len)%P.len;if(ds>2&&ds<bd){bd=ds;best=st;}}return best;}
+function bsPlace(){const s=BUS.s;BUS.h=bsDir(BUS.path,s,3);const p=bsAt(BUS.path,s);BUS.x=p[0];BUS.z=p[1];}
+function bsPickTrip(){const sv0=bsSv();const fresh=BUS_TRIPS.filter(t=>!sv0.trips.includes(t.id));return pick(fresh.length?fresh:BUS_TRIPS);}
+function bsSayKid(t,col){if(!BUS.kids.length)return;const k=pick(BUS.kids);const w=new THREE.Vector3();k.head.getWorldPosition(w);popText(t,w.x,w.y+1.2,w.z,col||'#fff7a8',0.6);}
+function bsTick(dt){const B=BUS;if(!B.g)return;const far=Math.hypot(player.x-B.x,player.z-B.z);
+  B.g.visible=far<320||B.rider;if(B.inv>0)B.inv-=dt;if(B.ramCD>0)B.ramCD-=dt;
+  if(B.dead){B.respT-=dt;if(B.fireT>0){B.fireT-=dt;if(Math.random()<dt*8)puff(B.x+rnd(-1.5,1.5),3+rnd(0,1),B.z+rnd(-3,3),Math.random()<0.4?0xff8a20:0x333333,1.2,2,2.5,0.6);}
+    if(B.respT<0&&Math.hypot(player.x-B_SCHOOL()[0],player.z-B_SCHOOL()[1])>70&&far>60)bsRespawn();bsWalkers(dt);return;}
+  if(B.evac&&B.mode==='route'){B.spd=0;B.evT-=dt;if(B.evT<0&&far>90)bsRespawn();}
+  else if(B.mode==='route'){if(B.stopT>0){B.stopT-=dt;B.spd=0;bsDoor(1,dt);if(B.stopT<=0){play('train_dclose',0.35,1,0);B.since=0;}}
+    else{bsDoor(0,dt);B.since+=dt;const st=bsNextStop();B.id='bus';B.stopS=st?st.s:undefined;bsDrive(B,dt,11,11.8,3.1);
+      if(st){const ds=((st.s-B.s)%B.path.len+B.path.len)%B.path.len;if(ds<0.6&&!B.evac){B.s=st.s;bsArrive(st);}}
+      // field trip: off it goes when nobody is looking (or with you on board!)
+      if(B.trip&&!B.evac&&B.since>6&&B.stopT<=0){const d=B.trip;const ok=B.rider?(RIDE.t>9):(far>110&&Math.hypot(player.x-d.x,player.z-d.z)>110);if(ok)bsGoTrip();}}
+    const g=bsPush(B,11.8,3.1);if(g&&Math.abs(g.spd)>10&&B.ramCD<=0){B.ramCD=1;bsHit(14,'ram');SFX.crash&&SFX.crash();g.spd*=-0.3;}}
+  else if(B.mode==='trip')bsTripTick(dt);
+  // track crossing: wait for the train
+  if(B.mode==='route'&&!B.evac&&typeof TR!=='undefined'&&TR.cars&&TR.cars.length&&Math.abs(B.z+180)<6){const dx=B.x+284;const app=B.h<0?(dx>3&&dx<20):(dx<-3&&dx>-20);if(app)for(const c of TR.cars)if(Math.abs(c.x+284)<8&&Math.abs(c.z+180)<45){B.spd=0;B.s-=0;break;}}
+  B.y=heightAt(B.x,B.z);B.g.position.set(B.x,B.y,B.z);B.g.rotation.y=B.h;
+  // stop arm + flashing lights
+  const open=B.stopT>0||B.mode==='trip';B.arm.rotation.y+=((open?-Math.PI/2:0)-B.arm.rotation.y)*clamp(dt*5,0,1);const fl=open&&Math.floor(G.t*3)%2;B.armL[0].material.color.setHex(fl?0xff2020:0x550000);B.armL[1].material.color.setHex(!fl&&open?0xff2020:0x550000);
+  // kids bounce around in their seats
+  if(far<80)for(const k of B.kids){if(!k.root.visible)continue;k.ph+=dt*(2+B.spd*0.3);k.root.position.y=0.85+Math.abs(Math.sin(k.ph))*0.04;k.head.rotation.y=Math.sin(k.ph*0.37)*0.5;k.armR.rotation.x=Math.sin(k.ph*0.5)>0.8?-2.6:-0.3;}
+  if(far<40&&!B.evac&&Math.random()<dt*0.25)bsSayKid(pick(['Are we there yet?','I have to pee!','He touched me!','Field trip! Field trip!','Ms. Penny, I lost my shoe','Look, a hoodie guy!','I am SO hungry','Who farted?']));
+  // XT targets for guns, bats and bombs
+  for(let i=0;i<3;i++){const p=bsW(0,1.5,-3.6+i*3.6);const t=B.xt[i];t.x=p[0];t.z=p[2];t.y=B.y+1.6;}
+  B.place.x=bsW(0,0,-6.6)[0];B.place.z=bsW(0,0,-6.6)[2];
+  if(B.rider&&!RIDE.on)bsRiderOff();bsWalkers(dt);}
+function B_SCHOOL(){return bsAt(BUS.path,BUS_STOPS[0].s);}
+function bsDoor(o,dt){const d=BUS.door;if(!d)return;for(const[k,p]of d.children.entries())p.rotation.y+=((k?-1:1)*o*1.3-p.rotation.y)*clamp(dt*6,0,1);}
+function bsArrive(st){const B=BUS;B.spd=0;B.stopT=st.school?9:6;play('hydraulic',0.4,1);setTimeout(()=>play('train_dopen',0.35),400);
+  if(st.school){B.lap++;bsSign(B.trip?'FIELD TRIP':'HOOD CITY ELEM.');if(!B.trip&&B.lap%2===0){B.trip=bsPickTrip();bsSign('FIELD TRIP');}
+    if(Math.hypot(player.x-B.x,player.z-B.z)<40){play('bell_up',0.4);popText(B.trip?'Ms. Penny: Field trip day! Everybody on!':'Ms. Penny: All aboard, Hood City Elementary!',B.x,4.5,B.z,'#ffe38a',0.65);}}
+  else if(Math.hypot(player.x-B.x,player.z-B.z)<45)popText('Ms. Penny: '+st.name+' stop!',B.x,4.5,B.z,'#ffe38a',0.6);
+  // a couple of kids hop off (and walk away), some hop on
+  const n=st.school?3:1+(Math.random()<0.5?1:0);for(let i=0;i<n;i++)setTimeout(()=>{if(!B.evac&&!B.dead&&B.mode==='route')bsWalker('off');},300+i*700);}
+// ---------- walkers: kids (and Ms. Penny) out of the bus ----------
+function bsWalker(kind,o){o=o||{};if(BUS.walk.length>12)return null;const isD=kind==='penny';const P=isD?(()=>{const d=makePerson({shirt:0x2a5fc8,pants:0x2a2a3a,skin:0xc68642});box(0.5,0.5,0.18,0x3a2412,0,0.15,-0.28,d.head);box(0.52,0.1,0.52,0x3a2412,0,0.3,0,d.head);return d;})():bsKid();
+  const dp=bsW(-2.2,0,4.3);const w={P,x:dp[0],z:dp[2],h:BUS.h-Math.PI/2,kind,t:0,life:o.life||7,ph:rnd(0,6),tx:0,tz:0,spd:kind==='run'?6.5:2.4};
+  if(kind==='off'){const a=BUS.h-Math.PI/2+rnd(-0.7,0.7);w.tx=w.x+Math.sin(a)*14;w.tz=w.z+Math.cos(a)*14;}
+  else if(kind==='run'){const a=BUS.h-Math.PI/2+rnd(-1.4,1.4);w.tx=w.x+Math.sin(a)*40;w.tz=w.z+Math.cos(a)*40;w.life=4.5;}
+  else{w.tx=o.x;w.tz=o.z;w.life=1e9;}
+  P.root.position.set(w.x,heightAt(w.x,w.z),w.z);scene.add(P.root);BUS.walk.push(w);return w;}
+function bsWalkers(dt){for(let i=BUS.walk.length-1;i>=0;i--){const w=BUS.walk[i];w.t+=dt;const dx=w.tx-w.x,dz=w.tz-w.z,d=Math.hypot(dx,dz);
+    if(w.kind==='trip'||w.kind==='penny'){if(d<0.6){if(w.back){w.done=1;}else if(Math.random()<dt*0.6){const T=BUS.trip||BUS.atTrip;if(T){w.tx=T.gx+rnd(-7,7);w.tz=T.gz+rnd(-7,7);}}}}
+    let moving=d>0.5&&!(w.kind!=='run'&&w.wait>0);if(w.wait>0)w.wait-=dt;
+    if(moving){const sp=Math.min(d,w.spd*dt);w.x+=dx/d*sp;w.z+=dz/d*sp;w.h=Math.atan2(dx,dz);w.ph+=dt*(w.kind==='run'?14:8);}
+    animPerson(w.P,w.ph,moving?(w.kind==='run'?0.9:0.55):0,dt);if(w.kind==='run'){w.P.armL.rotation.x=w.P.armR.rotation.x=-2.8+Math.sin(w.ph)*0.3;}
+    w.P.root.position.set(w.x,heightAt(w.x,w.z),w.z);w.P.root.rotation.y=w.h;
+    if(w.kind==='trip'&&!w.back&&Math.random()<dt*0.05&&Math.hypot(player.x-w.x,player.z-w.z)<30){const T=BUS.atTrip;if(T)popText(pick(T.say),w.x,1.9,w.z,'#fff7a8',0.55);}
+    if(w.t>w.life||w.done){if(w.kind==='run'||w.kind==='off')puff(w.x,0.6,w.z,0xffffff,0.6,0.5,1,0.5);scene.remove(w.P.root);BUS.walk.splice(i,1);}}}
+// ---------- sneaking on ----------
+function bsBoard(){const B=BUS;if(B.dead||B.evac){feed('There is no bus to ride now.','#aaa');return;}if(G.car){hint('Get out of the car first');return;}
+  if(B.spd>0.6){feed('The bus is moving! Wait for it to stop.','#aaa');return;}if(B.mode==='trip'&&B.leaving){feed('Too late, the doors are closed!','#aaa');return;}
+  if(PET&&PET.ride)petRideOff();if(SK&&SK.on)skateOn(false);if(player.emote)emoteStop();
+  RIDE.on=true;RIDE.kind='bus';RIDE.t=0;RIDE.want=G.wanted;B.rider=true;B.sus=0;B.lookT=rnd(4,7);B.looking=0;B.roof.visible=false;
+  play('door_open',0.35,1.2);if(!B.trip&&B.mode==='route'){B.trip=bsPickTrip();bsSign('FIELD TRIP');}
+  if(B.mode==='route')feed('You snuck onto the school bus! Sit still when Ms. Penny looks in her mirror. Where is the field trip going...?','#ffe38a');
+  else feed('You snuck back on the bus. Back to school we go!','#ffe38a');
+  setTimeout(()=>bsSayKid(pick(['Psst... who is THAT?','Shh! Do not tell Ms. Penny!','Nice hoodie!','A stowaway! Cool!'])),900);
+  modeHud('SNEAKING ON THE BUS');}
+function bsRiderOff(){const B=BUS;B.rider=false;B.roof.visible=true;modeHud('');}
+function bsRideTick(dt){const B=BUS,P=player.P;RIDE.t+=dt;G.bust=0;
+  const p=bsW(-0.72,0.48,-4.0);player.x=p[0];player.y=p[1];player.z=p[2];player.h=B.h;bsSit(P);P.armL.rotation.x=P.armR.rotation.x=-0.3;
+  if(B.spd>3){Cam.yaw+=angDiff(Cam.yaw,B.h)*clamp(dt*1.5,0,1);Cam.lastMove=G.t;}
+  // Ms. Penny checks her mirror now and then: do not move!
+  const mov=K.KeyW||K.KeyA||K.KeyS||K.KeyD||K.ArrowUp||K.ArrowDown||K.ArrowLeft||K.ArrowRight||K.Space||(Touch.act&&Math.hypot(Touch.x,Touch.y)>0.3);
+  if(B.mode==='route'&&!B.evac){B.lookT-=dt;if(B.lookT<=0&&!B.looking){B.looking=1.8;B.lookT=rnd(5,9);popText('Ms. Penny looks in her mirror...',B.x,4.6,B.z,'#ffb0b0',0.6);play('servo1',0.25,1.4);}
+    if(B.looking>0){B.looking-=dt;B.driver.head.rotation.y=Math.PI*0.85;if(mov)B.sus+=dt*90;}else{B.driver.head.rotation.y*=0.9;if(mov)B.sus+=dt*14;else B.sus=Math.max(0,B.sus-dt*6);}
+    if(mov){P.armL.rotation.x=-2.4+Math.sin(G.t*14)*0.4;P.body.position.y=Math.abs(Math.sin(G.t*12))*0.12;}else P.body.position.y=0;
+    const bar='['+'#'.repeat(Math.round(B.sus/10))+'-'.repeat(10-Math.round(B.sus/10))+']';modeHud((B.looking>0?'SHE IS LOOKING! FREEZE!  ':'SNEAKING ON THE BUS  ')+'Spotted '+bar);
+    if(B.sus>=100){B.sus=0;bsKickOff();return;}}
+  else modeHud(B.mode==='trip'?'FIELD TRIP: '+(B.atTrip?B.atTrip.name.toUpperCase():'')+'  (E to hop off and look around)':'ON THE BUS');
+  P.root.position.set(player.x,player.y,player.z);P.root.rotation.y=player.h;}
+function bsKickOff(){const B=BUS;B.spd=0;B.stopT=Math.max(B.stopT,3);showMsg('BUSTED BY MS. PENNY!',2.5);popText('Ms. Penny: HEY! You are NOT in my class! OFF MY BUS!',B.x,4.8,B.z,'#ff9090',0.7);play('laughf',0.4);bsSayKid('Ooooooh, busted!');rideExit();}
+function bsRideExit(){const B=BUS,P=player.P;RIDE.on=false;P.legL.rotation.x=P.legR.rotation.x=0;P.body.position.y=0;player.vy=0;bsRiderOff();B.driver.head.rotation.y=0;
+  const p=bsW(-2.4,0,-3.5);const q={x:p[0],z:p[2]};collide(q,0.5,0);player.x=q.x;player.z=q.z;player.y=heightAt(q.x,q.z);play('door_close',0.3,1.2);
+  if(B.spd>3){knockPlayer(1.2,B.x,B.z);popText('OOF! Jumped off a moving bus!',player.x,2.5,player.z,'#fff',0.6);}}
+// ---------- the field trip ----------
+function bsGoTrip(){const B=BUS,T=B.trip;const go=()=>{B.mode='trip';B.atTrip=T;B.tt=0;B.leaving=0;B.spd=0;B.x=T.x;B.z=T.z;B.h=T.h;B.y=heightAt(T.x,T.z);B.g.position.set(B.x,B.y,B.z);B.g.rotation.y=B.h;bsSign('FIELD TRIP');
+    for(const w of B.walk.slice())scene.remove(w.P.root);B.walk.length=0;
+    if(B.rider){showMsg('FIELD TRIP: '+T.name.toUpperCase()+'!',3);play('bell_up',0.5);const sv0=bsSv();if(!sv0.trips.includes(T.id)){sv0.trips.push(T.id);cash(200,B.x,B.z);Jobs.add('stowaway',1);save();feed('You crashed the field trip to '+T.name+'! ('+sv0.trips.length+'/'+BUS_TRIPS.length+' trips found)','#7dff7d');}
+      else feed('Field trip to '+T.name+' again!','#ffe38a');feed('Press E to hop off and look around. Get back on the bus before it leaves!','#ffe38a');}};
+  if(B.rider){popText('Ms. Penny: Okay class, FIELD TRIP TIME!',B.x,4.8,B.z,'#ffe38a',0.7);setTimeout(()=>fadeDo(go),900);}else go();B.trip=null;}
+function bsTripTick(dt){const B=BUS,T=B.atTrip;B.tt+=dt;B.spd=0;const near=Math.hypot(player.x-B.x,player.z-B.z)<120;
+  if(B.tt>1&&!B.outDone){B.outDone=1;bsDoorSet(1);B.kids.forEach((k,i)=>{k.root.visible=false;if(i<7)setTimeout(()=>{if(B.mode==='trip'&&!B.evac)bsWalker('trip',{x:T.gx+rnd(-6,6),z:T.gz+rnd(-6,6)});},i*350);});
+    setTimeout(()=>{if(B.mode==='trip'&&!B.evac){const p=bsWalker('penny',{x:T.gx,z:T.gz});if(p)p.spd=2;B.driver.root.visible=false;}},2600);if(near)popText('Ms. Penny: Stay together, class!',B.x,4.6,B.z,'#ffe38a',0.6);}
+  if(B.tt>40&&!B.callBack){B.callBack=1;if(near){popText('Ms. Penny: EVERYBODY BACK ON THE BUS!',B.x,4.8,B.z,'#ffe38a',0.75);play('bell_up',0.4);}const dp=bsW(-2.2,0,4.3);for(const w of B.walk){w.back=1;w.tx=dp[0];w.tz=dp[2];w.spd=w.kind==='penny'?2.6:3.4;}}
+  if(B.tt>48&&!B.leaving){const far=!near&&Math.hypot(player.x-B_SCHOOL()[0],player.z-B_SCHOOL()[1])>110;if(B.rider||far||B.tt>110){B.leaving=1;const back=()=>bsBackToSchool();if(B.rider||near)fadeDo(back);else back();if(!B.rider&&near)feed('The school bus went back to school without you.','#aaa');}}}
+function bsDoorSet(o){for(const[k,p]of BUS.door.children.entries())p.rotation.y=(k?-1:1)*o*1.3;}
+function bsBackToSchool(){const B=BUS;for(const w of B.walk.slice())scene.remove(w.P.root);B.walk.length=0;B.kids.forEach(k=>k.root.visible=true);B.driver.root.visible=true;B.outDone=B.callBack=0;B.mode='route';B.atTrip=null;
+  B.s=BUS_STOPS[0].s;bsPlace();B.stopT=6;B.since=0;bsSign('HOOD CITY ELEM.');
+  if(B.rider){showMsg('BACK AT SCHOOL',2);setTimeout(()=>{if(B.rider){popText('Ms. Penny: Wait a minute... who are YOU?!',B.x,4.8,B.z,'#ff9090',0.7);rideExit();feed('You got off the bus at Hood City Elementary.','#ffe38a');}},1500);}}
+// ---------- smashing the bus (kids ALWAYS get off and run away first) ----------
+function bsHit(n,how){const B=BUS;if(B.dead)return;
+  if(!B.evac){B.evac=true;B.evT=60;B.outDone=B.callBack=0;B.inv=3;B.spd=0;B.stopT=0;bsDoorSet(1);if(B.rider){B.sus=0;rideExit();}
+    showMsg('EVERYBODY OFF THE BUS!',2.2);popText('Ms. Penny: EVERYBODY OFF! RUN!',B.x,4.8,B.z,'#ff9090',0.8);play(pk('scream1','scream2'),0.4);
+    for(const w of B.walk.slice())scene.remove(w.P.root);B.walk.length=0;B.kids.forEach((k,i)=>{k.root.visible=false;setTimeout(()=>{const w=bsWalker('run');if(w&&Math.random()<0.5)popText(pick(['AAAH!','RUN!','MOMMY!','WAIT FOR ME!']),w.x,1.6,w.z,'#fff',0.55);},i*120);});
+    B.driver.root.visible=false;setTimeout(()=>{const w=bsWalker('run');},200);if(B.mode==='trip'){B.mode='route';B.atTrip=null;B.s=bsNear(B.path,B.x,B.z);}
+    addWanted(1,'You attacked the school bus!');return;}
+  if(B.inv>0)return;B.hp-=n;if(Math.random()<0.5)puff(B.x+rnd(-1,1),2.5,B.z+rnd(-2,2),0x555555,0.9,1.2,2,0.6);try{play(pk('metal1','metal2','metal3'),0.3);}catch(e){}
+  if(B.hp<=0)bsWreck();}
+function bsWreck(){const B=BUS;B.dead=true;B.respT=45;B.fireT=14;B.spd=0;if(B.rider)rideExit();
+  const cm=mat(0x0a0908);B.g.traverse(o=>{if(o.isMesh&&o.userData.m0){if(o.userData.m0.transparent)o.visible=false;else o.material=cm;}});B.g.rotation.z=0.08;
+  explode(B.x,1.5,B.z,7,1.3);popText('KA-BOOM!',B.x,5,B.z,'#ffb030',1.2);showMsg('BUS WRECKED!',2.2);addWanted(2,'The school bus blew up!');const s=bsSv();s.wreck=(s.wreck||0)+1;Jobs.add('buswreck',1);save();
+  feed('Do not worry: everybody got off first. A new bus comes in a bit.','#ffe38a');}
+function bsRespawn(){const B=BUS;B.dead=false;B.evac=false;B.hp=60;B.g.rotation.z=0;B.g.traverse(o=>{if(o.isMesh&&o.userData.m0){o.material=o.userData.m0;o.visible=true;}});B.roof.visible=true;
+  B.kids.forEach(k=>k.root.visible=true);B.driver.root.visible=true;B.mode='route';B.trip=null;B.s=BUS_STOPS[0].s;bsPlace();B.stopT=6;bsDoorSet(0);bsSign('HOOD CITY ELEM.');}
+// ---------- Mr. Swirly's ice cream truck ----------
+function icBuild(){const g=new THREE.Group(),Wt=0xf6f2ee,Pk=0xff5ab0;box(2.3,2.4,4.6,Wt,0,1.75,-0.6,g);box(2.32,0.35,4.62,Pk,0,1.2,-0.6,g);box(2.2,1.6,1.8,Wt,0,1.35,2.6,g);
+  box(2.1,0.7,0.06,0x9fd4ff,0,1.8,3.51,g);box(2.3,0.3,0.2,0x333333,0,0.55,3.55,g);for(const sx of[-1,1])box(0.06,0.6,0.9,0x9fd4ff,sx*1.11,1.8,2.7,g);
+  box(0.06,1.0,2.2,0x3a2a1a,-1.16,2.1,-0.6,g);box(0.4,0.12,2.4,Pk,-1.35,1.6,-0.6,g);// serving window on the right side
+  for(const[x,z]of[[-1.1,2.4],[1.1,2.4],[-1.1,-2.1],[1.1,-2.1]]){const w=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,0.3,12),mat(0x141414));w.rotation.z=Math.PI/2;w.position.set(x,0.45,z);g.add(w);}
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(0.6,1.5,12),mat(0xd8a050));cone.rotation.x=Math.PI;cone.position.set(0,3.7,-0.6);g.add(cone);
+  const sc=new THREE.Mesh(SPH,mat(Pk));sc.scale.setScalar(0.7);sc.position.set(0,4.55,-0.6);g.add(sc);const sc2=new THREE.Mesh(SPH,mat(0xfff3d6));sc2.scale.setScalar(0.5);sc2.position.set(0,5.1,-0.6);g.add(sc2);
+  bsPlate("MR. SWIRLY'S ICE CREAM",'#ff5ab0','#fff',4.2,0.5,g,1.17,2.6,-0.6,Math.PI/2);bsPlate("MR. SWIRLY'S ICE CREAM",'#ff5ab0','#fff',4.2,0.5,g,-1.17,2.75,-0.6,-Math.PI/2);
+  const v=makePerson({shirt:0xffffff,pants:0x2a2a3a,skin:0xffdbac});box(0.46,0.36,0.46,0xffffff,0,0.4,0,v.head);v.root.position.set(-0.6,0.55,-0.6);v.root.rotation.y=-Math.PI/2;g.add(v.root);ICT.man=v;
+  scene.add(g);ICT.g=g;ICT.path=bsPath(ICT_PTS);ICT.s=60;ICT.id='ice';const p=bsAt(ICT.path,ICT.s);ICT.x=p[0];ICT.z=p[1];ICT.h=bsDir(ICT.path,ICT.s,3);addPlace('icecream',ICT.x,ICT.z,3.2,'Ice Cream');ICT.place=W.interact[W.interact.length-1];}
+function icTick(dt){const T=ICT;if(!T.g)return;const far=Math.hypot(player.x-T.x,player.z-T.z);T.g.visible=far<300;
+  if(T.stopT>0){T.stopT-=dt;T.spd=0;}else{T.stopS=undefined;bsDrive(T,dt,7,6.2,2.6);T.driveT+=dt;if(T.driveT>24){T.driveT=0;T.stopT=12;}}
+  bsPush(T,6.2,2.6);T.g.position.set(T.x,heightAt(T.x,T.z),T.z);T.g.rotation.y=T.h;  const c=Math.cos(T.h),s=Math.sin(T.h);T.place.x=T.x-2.4*c;T.place.z=T.z+2.4*s;
+  if(T.man&&far<60)T.man.armR.rotation.x=T.stopT>0?-1.6+Math.sin(G.t*4)*0.6:0;
+  T.jingle-=dt;if(far<45&&T.jingle<=0&&AU.ctx){T.jingle=6.5;const N=[784,659,784,880,784,659,523,587,659];const v=0.05*(1-far/45);N.forEach((f,i)=>tone(f,0.16,'triangle',v,0,i*0.19));}}
+function icBuy(){if(ICT.stopT<=0){feed('Wait for the truck to stop!','#aaa');return;}if(G.cash<5){feed('You need $5.','#ff8080');return;}cash(-5);player.hp=Math.min(100,player.hp+25);const s=bsSv();s.ice=(s.ice||0)+1;
+  popText(pick(['Brain freeze!','YUM!','Strawberry swirl!','Mint chip!']),player.x,2.6,player.z,'#ffb0e0',0.7);play('coin',0.4);feed("Mr. Swirly: Enjoy! (+25 health)",'#ffb0e0');}
+// ---------- pigeons ----------
+const PGN_SPOTS=[[-84,-8],[-60,-14],[48,-288],[-80,284],[14,292],[44,-60],[-120,-40]];
+function pgBuild(){const bm=mat(0x4a5466),hm=mat(0x323a48),nm=mat(0x1f7a4a),bk=mat(0xd8a040);
+  for(const[x,z]of PGN_SPOTS){const F={x,z,birds:[],gone:0,t:0};for(let i=0;i<7;i++){const g=new THREE.Group();box(0.22,0.18,0.34,bm,0,0.22,0,g);const h=new THREE.Group();h.position.set(0,0.36,0.14);g.add(h);box(0.14,0.14,0.15,hm,0,0.02,0.02,h);box(0.15,0.06,0.12,nm,0,-0.06,0,h);box(0.04,0.04,0.08,bk,0,0.0,0.12,h);
+      const wl=new THREE.Group();wl.position.set(-0.11,0.28,0);g.add(wl);box(0.02,0.1,0.26,hm,-0.01,-0.04,0,wl);const wr=new THREE.Group();wr.position.set(0.11,0.28,0);g.add(wr);box(0.02,0.1,0.26,hm,0.01,-0.04,0,wr);box(0.16,0.04,0.16,hm,0,0.18,-0.22,g);
+      const b={g,h,wl,wr,x:x+rnd(-3,3),z:z+rnd(-3,3),y:0,vx:0,vy:0,vz:0,hd:rnd(0,6),st:'peck',t:rnd(0,3),ph:rnd(0,6)};g.position.set(b.x,heightAt(b.x,b.z),b.z);g.rotation.y=b.hd;scene.add(g);F.birds.push(b);}PGN.flocks.push(F);}}
+function pgTick(dt){const pl=G.car||player;for(const F of PGN.flocks){const d=Math.hypot(pl.x-F.x,pl.z-F.z);if(d>110){continue;}
+    if(F.gone>0){F.gone-=dt;if(F.gone<=0){if(d>26){for(const b of F.birds){b.st='peck';b.x=F.x+rnd(-3,3);b.z=F.z+rnd(-3,3);b.y=0;b.g.visible=true;}}else F.gone=3;}continue;}
+    let scare=false;for(const b of F.birds){if(b.st==='fly')continue;const bd=Math.hypot(pl.x-b.x,pl.z-b.z);if(bd<(G.car?11:5.5)){scare=true;break;}}
+    if(scare){if(Math.hypot(player.x-F.x,player.z-F.z)<30)try{play(pk('whoosh1','whoosh2','swoosh'),0.22,1.6);}catch(e){}for(const b of F.birds)if(b.st!=='fly'){b.st='fly';const a=Math.atan2(b.x-pl.x,b.z-pl.z)+rnd(-0.8,0.8);b.vx=Math.sin(a)*rnd(4,7);b.vz=Math.cos(a)*rnd(4,7);b.vy=rnd(4,7);b.hd=a;}}
+    let air=0;for(const b of F.birds){b.t-=dt;b.ph+=dt;
+      if(b.st==='fly'){air++;b.x+=b.vx*dt;b.z+=b.vz*dt;b.y+=b.vy*dt;b.vy=Math.max(2,b.vy-dt*1.5);const f=Math.sin(G.t*30+b.ph)*1.1;b.wl.rotation.z=f;b.wr.rotation.z=-f;if(b.y>26){b.g.visible=false;}}
+      else{b.wl.rotation.z=b.wr.rotation.z=0;if(b.t<=0){b.t=rnd(0.6,2.5);b.st=Math.random()<0.6?'peck':'hop';if(b.st==='hop')b.hd+=rnd(-1.5,1.5);}
+        if(b.st==='peck')b.h.rotation.x=Math.max(0,Math.sin(b.ph*9))*0.9;else{b.h.rotation.x=0;const sp=dt*0.8;b.x+=Math.sin(b.hd)*sp;b.z+=Math.cos(b.hd)*sp;b.y=Math.abs(Math.sin(b.ph*12))*0.08;
+          if(Math.hypot(b.x-F.x,b.z-F.z)>5)b.hd=Math.atan2(F.x-b.x,F.z-b.z);}}
+      b.g.position.set(b.x,heightAt(b.x,b.z)+b.y,b.z);b.g.rotation.y=b.hd;}
+    if(air&&F.birds.every(b=>b.st==='fly'&&!b.g.visible))F.gone=25;}}
+// ---------- playground ----------
+function schTick(dt){const d=Math.hypot(player.x-SCH.x,player.z-SCH.z);if(d>130)return;const t=G.t;
+  for(const s of SCH.swings){s.sw.rotation.x=Math.sin(t*1.8+s.ph)*0.7;s.k.legL.rotation.x=s.k.legR.rotation.x=-1.3+Math.sin(t*1.8+s.ph)*0.4;}
+  const S=SCH.slide;S.t=(S.t+dt)%6;const k=S.k;let x=S.x,y=0,z=S.z,h=0;
+  if(S.t<2.5){const q=S.t/2.5;z=S.z-1.6-0.0;y=q*2.4;k.legL.rotation.x=Math.sin(S.t*10)*0.6;k.legR.rotation.x=-k.legL.rotation.x;h=Math.PI;z=S.z-1.5+q*0.6;}
+  else if(S.t<4){const q=(S.t-2.5)/1.5;y=2.4-q*2.2;z=S.z+0.8+q*4;bsSit(k);k.armL.rotation.x=k.armR.rotation.x=-2.8;if(q<0.05&&d<40&&sCD('wee',5))popText('WHEEE!',x,3.5,z,'#fff',0.6);}
+  else{const q=(S.t-4)/2;y=0;z=S.z+4.8-q*6.3;x=S.x+1.6*Math.sin(q*Math.PI);h=Math.PI;k.legL.rotation.x=Math.sin(S.t*12)*0.8;k.legR.rotation.x=-k.legL.rotation.x;k.armL.rotation.x=k.armR.rotation.x=0;}
+  k.root.position.set(x,y,z);k.root.rotation.y=h;
+  for(const q of SCH.kids){q.t-=dt;if(q.t<=0){q.t=rnd(1,3);q.tx=-312+rnd(-9,9);q.tz=-161+rnd(-6,6);}const dx=q.tx-q.x,dz=q.tz-q.z,dd=Math.hypot(dx,dz);const mv=dd>0.4;
+    if(mv){q.x+=dx/dd*Math.min(dd,dt*5);q.z+=dz/dd*Math.min(dd,dt*5);q.ph+=dt*13;}animPerson(q.k,q.ph,mv?0.9:0,dt);q.k.root.position.set(q.x,0,q.z);if(mv)q.k.root.rotation.y=Math.atan2(dx,dz);
+    if(d<35&&Math.random()<dt*0.04)popText(pick(['TAG, YOU ARE IT!','Cannot catch me!','Recess!','Ha ha!']),q.x,1.8,q.z,'#fff',0.5);}
+  SCH.flag.rotation.y=Math.sin(t*2)*0.25;if(SCH.clock){const m=G.time%60,hh=(G.time/60)%12;SCH.clock[0].rotation.z=-m/60*Math.PI*2;SCH.clock[1].rotation.z=-hh/12*Math.PI*2;}
+  // crossing guard holds up the sign when the bus is at the school
+  if(SCH.guard){const up=BUS.stopT>0&&BUS_STOPS[0].s===BUS.s;SCH.guard.armR.rotation.x+=((up?-1.6:-0.2)-SCH.guard.armR.rotation.x)*clamp(dt*4,0,1);}
+  SCH.bellT-=dt;if(SCH.bellT<=0){SCH.bellT=90;if(d<60){play('bell_up',0.35);popText('RIIIING!',SCH.x,12,SCH.z+3,'#fff',0.9);}}}
+// ---------- hooking it all in ----------
+function busInit(){for(const j of BUS_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);
+  try{BUS.path=bsPath(BUS_PTS);for(const st of BUS_STOPS)st.s=bsNear(BUS.path,st.x,st.z);bsBuild();BUS.s=BUS_STOPS[0].s;bsPlace();BUS.stopT=4;BUS.on=true;
+    addPlace('busdoor',BUS.x,BUS.z,2.6,'School Bus');BUS.place=W.interact[W.interact.length-1];
+    for(let i=0;i<3;i++){const t={on:true,x:0,y:1.6,z:0,r:2.2,hh:2.2,hit(n){bsHit(n);}};Object.defineProperty(t,'on',{get(){return !BUS.dead&&BUS.g&&BUS.g.visible&&!BUS.rider;}});XT.push(t);BUS.xt.push(t);}
+    schBuild();icBuild();pgBuild();}catch(e){console.warn('bus build',e);}
+  {const _t=rideTick;rideTick=function(dt){if(RIDE.kind==='bus'){bsRideTick(dt);return;}return _t(dt);};}
+  {const _x=rideExit;rideExit=function(){if(RIDE.kind==='bus'){bsRideExit();return;}return _x();};}
+  {const _c=rideCam;rideCam=function(dt){if(RIDE.on&&RIDE.kind==='bus'){const B=BUS;const back=bsW(0,0,-11);const des=new THREE.Vector3(back[0],B.y+8.5,back[2]);camPos.lerp(des,clamp(dt*4,0,1));camera.position.copy(camPos);
+      const lk=bsW(0,1.4,-0.5);camLook.lerp(new THREE.Vector3(lk[0],lk[1],lk[2]),clamp(dt*6,0,1));camera.lookAt(camLook);return true;}return _c(dt);};}}
+function busTick(dt){try{if(!BUS.on)return;if(typeof rccIn==='function'&&rccIn())return;bsTick(dt);icTick(dt);pgTick(dt);schTick(dt);}catch(e){console.warn('bus',e);}}
+{const _l=extraLabel3;extraLabel3=function(d){const k=d.kind;
+  if(k==='busdoor'){if(BUS.dead||BUS.evac||BUS.rider)return '';if(BUS.spd>0.6)return 'The bus is moving!';if(BUS.mode==='trip')return BUS.leaving?'':'Press E: Sneak back onto the bus';return 'Press E: Sneak onto the school bus (back door)';}
+  if(k==='icecream')return ICT.stopT>0?"Press E: Mr. Swirly's Ice Cream ($5, +25 health)":'';
+  if(k==='school')return 'Hood City Elementary (Press E)';return _l(d);};}
+{const _p=extraPlace3;extraPlace3=function(d){const k=d.kind;if(k==='busdoor'){bsBoard();return true;}if(k==='icecream'){icBuy();return true;}
+  if(k==='school'){feed(pick(['Principal Fizz: No running in the halls! ...and NO hoodies in class!','The door is locked. School is in session.','You hear a class singing the Hood City song. Badly.','A sign says: FIELD TRIP DAY EVERY OTHER BUS RIDE!']),'#ffe38a');return true;}return _p(d);};}
+{const _i=extraIcons3;extraIcons3=function(l){_i(l);l.push([SCH.x,SCH.z,'SC','#ffae00']);if(BUS.g&&!BUS.dead)l.push([BUS.x,BUS.z,'BU','#ffd400']);if(ICT.g)l.push([ICT.x,ICT.z,'IC','#ff8ad0']);};}
+
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
 // far away but still updated every frame (thousands of objects and extra lights). Now each area is packed into its own group that is only attached
@@ -10391,7 +10683,7 @@ function loopBody(now){let dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
     for(const v of V){if(v.type==='plane'&&!v.broken)continue;vehicleVisual(v,dt);}
     if(G.car&&G.car.broken&&G.car.type==='plane'&&G.car.y<=0.1){}
     if(player.hp<=0){player.hp=1;knockedOut();}
-    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
+    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
     // engine + siren audio
     if(AU.ctx){const v=G.car;AU.engG.gain.setTargetAtTime(v?0.05+Math.min(0.06,Math.abs(v.spd)*0.002):0,AU.ctx.currentTime,0.1);if(v)AU.eng.frequency.setTargetAtTime(v.type==='plane'?60+v.throttle*80:40+Math.abs(v.spd)*3,AU.ctx.currentTime,0.1);
       let near=1e9;for(const c of COPS)near=Math.min(near,dist2(c.x,c.z,player.x,player.z));const sv=G.wanted>0&&near<150*150?0.06*(1-Math.sqrt(near)/150):0;AU.sirG.gain.setTargetAtTime(sv,AU.ctx.currentTime,0.2);AU.sir.frequency.setTargetAtTime(Math.floor(G.t*1.5)%2?950:700,AU.ctx.currentTime,0.05);sndTick(dt);radioTick();AU.radioGain.gain.value=G.car?0.35:0.12;}
@@ -10409,7 +10701,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
