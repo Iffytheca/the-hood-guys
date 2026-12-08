@@ -10509,22 +10509,23 @@ function crewTick(dt){const L=crewSv();if(L.length!==CREW.list.length||CREW.list
     if(!P.root.visible){P.root.visible=true;m.x=cx+Math.cos(i*1.3)*2.5;m.z=cz+Math.sin(i*1.3)*2.5;}
     if(!stay&&dist2(m.x,m.z,pl.x,pl.z)>70*70){m.x=pl.x+rnd(-2,2);m.z=pl.z+rnd(-2,2);}m.t-=dt;
     // who to fight
-    let tgt=null,bd=(T==='bruiser'?18:16)**2;const chk=(x,z,o,k)=>{const d=dist2(x,z,m.x,m.z);if(d<bd&&dist2(x,z,cx,cz)<24*24){bd=d;tgt={x,z,o,k};}};
+    if(m.downT>G.t){P.body.rotation.x=-1.4;P.body.position.set(0,0.25,-0.8);P.root.position.set(m.x,heightAt(m.x,m.z),m.z);m.place.x=m.place.z=99999;if(Math.random()<dt*0.5)popText('@_@',m.x,1.2,m.z,'#ccc',0.6);return;}if(m.wasDown){m.wasDown=false;resetPose(P);}
+    let tgt=null,bd=(T==='bruiser'?12:10)**2;const chk=(x,z,o,k)=>{const d=dist2(x,z,m.x,m.z);if(d<bd&&dist2(x,z,cx,cz)<14*14){bd=d;tgt={x,z,o,k};}};
     for(const p of GANG.list)if(p.state!=='fly'&&p.state!=='down'&&!p.beaten)chk(p.x,p.z,p,'ped');for(const p of COPM.robbers)if(p.state!=='fly'&&p.state!=='down')chk(p.x,p.z,p,'ped');
     for(const z of ZB.list)if(z.on&&z.state!=='rise')chk(z.x,z.z,z,'z');for(const s of SNOWMEN)if(s.on&&!s.big)chk(s.x,s.z,s,'s');for(const d of MDR)if(d.on)chk(d.x,d.z,d,'d');
     if(R.cops&&G.wanted>0&&T!=='medic')for(const p of PEDS)if(p.kind==='cop'&&p.state!=='fly'&&p.state!=='down')chk(p.x,p.z,p,'cop');
     // stealing: walk up to someone, YOINK
     if(!tgt&&R.steal&&!m.act&&CREW.stealT<=0&&(T==='sneak'||Math.random()<0.25)){let best=null,b2=14*14;for(const p of PEDS){if(p.kind!=='walker'&&p.kind!=='ped'&&p.kind!==undefined)continue;if(p.state!=='walk'&&p.state!=='idle')continue;const d=dist2(p.x,p.z,m.x,m.z);if(d<b2){b2=d;best=p;}}
-      if(best){m.act={p:best};m.actT=8;CREW.stealT=T==='sneak'?rnd(5,9):rnd(10,16);}else CREW.stealT=3;}
+      if(best){m.act={p:best};m.actT=8;CREW.stealT=T==='sneak'?rnd(15,25):rnd(25,40);}else CREW.stealT=3;}
     let tx,tz,spd;
-    if(tgt){tx=tgt.x;tz=tgt.z;spd=T==='bruiser'?8.5:7.5;if(bd<(T==='bruiser'?2.2:1.6)**2&&m.t<=0){m.t=T==='bruiser'?1.2:0.9;P.armR.rotation.x=-2.3;SFX.bonk();
-        const pw=T==='bruiser'?8:5;popText(pick(T==='bruiser'?['SMASH!','BOOM!','OUTTA HERE!']:['POW!','BAM!','HEY!']),tgt.x,2.6,tgt.z,'#c8f',0.7);
-        if(tgt.k==='cop'){if(CREW.copCD<=0){CREW.copCD=1.2;const w=G.wanted;knockPed(tgt.o,(tgt.x-m.x)*pw,pw,(tgt.z-m.z)*pw);if(Math.random()<0.7)G.wanted=w;if(Math.random()<0.3)crewSay(m,pick(['Not my crew!','Back off, copper!','RUN, BOSS!']));}}
+    if(tgt){tx=tgt.x;tz=tgt.z;spd=T==='bruiser'?8.5:7.5;if(bd<(T==='bruiser'?2.2:1.6)**2&&m.t<=0){m.t=T==='bruiser'?1.6:1.3;P.armR.rotation.x=-2.3;SFX.bonk();
+        const pw=T==='bruiser'?6:4;popText(pick(T==='bruiser'?['SMASH!','BOOM!','OUTTA HERE!']:['POW!','BAM!','HEY!']),tgt.x,2.6,tgt.z,'#c8f',0.7);
+        if(tgt.k==='cop'){if(CREW.copCD<=0){CREW.copCD=4;knockPed(tgt.o,(tgt.x-m.x)*pw,pw,(tgt.z-m.z)*pw);if(Math.random()<(T==='bruiser'?0.25:0.4)){m.downT=G.t+20;m.wasDown=true;crewSay(m,pick(['OOF!','Ow ow ow...','I need a minute!']),'#ccc');}if(Math.random()<0.3)crewSay(m,pick(['Not my crew!','Back off, copper!','RUN, BOSS!']));}}
         else if(tgt.k==='ped')knockPed(tgt.o,(tgt.x-m.x)*pw,pw,(tgt.z-m.z)*pw);else if(tgt.k==='z')zHit(tgt.o,T==='bruiser'?7:4);else if(tgt.k==='s')snowHit(tgt.o,2);else mdHit(tgt.o,T==='bruiser'?5:3);}}
     else if(m.act){const p=m.act.p;m.actT-=dt;tx=p.x;tz=p.z;spd=5.5;if(m.actT<=0||p.state==='fly'||p.state==='down'||!PEDS.includes(p)){m.act=null;}
-      else if(dist2(p.x,p.z,m.x,m.z)<1.4*1.4){m.act=null;const amt=T==='sneak'?Math.floor(rnd(15,45)):Math.floor(rnd(5,20));cash(amt,m.x,m.z);popText('YOINK!',m.x,3.2,m.z,'#7dff7d',0.8);
+      else if(dist2(p.x,p.z,m.x,m.z)<1.4*1.4){m.act=null;const amt=T==='sneak'?Math.floor(rnd(5,16)):Math.floor(rnd(2,8));cash(amt,m.x,m.z);popText('YOINK!',m.x,3.2,m.z,'#7dff7d',0.8);
         p.state='flee';p.flee=5;p.fx=m.x;p.fz=m.z;if(Math.random()<0.5)popText(pick(['HEY! MY WALLET!','THIEF!','Where did my money go?']),p.x,2.6,p.z,'#fff',0.6);
-        const seen=Math.random()<(R.cops?0.12:0.18)*(CREW.list.some(q=>q.c.type==='lookout')?0.5:1);if(seen)addWanted(1,'Someone saw your crew stealing!');Jobs.add('crewsteal',1);}}
+        const seen=Math.random()<0.35*(CREW.list.some(q=>q.c.type==='lookout')?0.5:1);if(seen)addWanted(1,'Someone saw your crew stealing!');Jobs.add('crewsteal',1);}}
     else if(stay){const a=i*1.05;tx=R.gx+Math.sin(a)*2.5;tz=R.gz+Math.cos(a)*2.5;const d=Math.hypot(tx-m.x,tz-m.z);spd=d>1?4:0;}
     else{const a=pl.h+Math.PI+(i-(CREW.list.length-1)/2)*0.55;const r=2.6+Math.floor(i/3)*1.4;tx=pl.x+Math.sin(a)*r;tz=pl.z+Math.cos(a)*r;const d=Math.hypot(tx-m.x,tz-m.z);spd=d>8?10:d>1?4:0;}
     const dx=tx-m.x,dz=tz-m.z,d=Math.hypot(dx,dz);if(spd&&d>0.3){m.h+=angDiff(m.h,Math.atan2(dx,dz))*clamp(dt*8,0,1);const s=Math.min(spd,d/dt);m.x+=Math.sin(m.h)*s*dt;m.z+=Math.cos(m.h)*s*dt;m.ph+=dt*spd*2;animPerson(P,m.ph,clamp(spd*0.1,0.2,0.8),dt,spd>5);}
@@ -10532,10 +10533,10 @@ function crewTick(dt){const L=crewSv();if(L.length!==CREW.list.length||CREW.list
     if(m.t<0.5)P.armR.rotation.x=lerp(P.armR.rotation.x,0,dt*8);const q={x:m.x,z:m.z};collide(q,0.4,0);m.x=q.x;m.z=q.z;m.y=heightAt(m.x,m.z);P.root.position.set(m.x,m.y,m.z);P.root.rotation.y=m.h;
     // helping
     const near=dist2(m.x,m.z,pl.x,pl.z)<14*14;
-    if(R.help&&near&&!stay){if(T==='medic'&&pl.hp<70&&pl.hp>0&&!(m.healT>G.t)){m.healT=G.t+8;pl.hp=Math.min(100,pl.hp+20);crewSay(m,'+20 HEALTH',"#7dff7d");play('powerup1',0.3,1.3);}
-      if(G.bust>0&&(R.cops||T==='bruiser')){G.bust=Math.max(0,G.bust-dt*(T==='bruiser'?0.9:0.4));if(CREW.talkT<=0){CREW.talkT=4;crewSay(m,pick(['LEAVE THE BOSS ALONE!','NOT TODAY!','YOU AIN\'T TAKING THEM!']));}}
-      if(pl.state==='down'&&pl.downT>0.5){pl.downT=Math.max(0.5,pl.downT-dt*0.8);if(CREW.talkT<=0){CREW.talkT=4;crewSay(m,pick(['Get up, boss!','I got you!','You okay?!']));}}
-      if(T==='lookout'&&G.wanted>0){G.escapeT+=dt*0.5;if(CREW.talkT<=0&&G.copsSee){CREW.talkT=5;crewSay(m,pick(['COPS! THIS WAY!','Duck, boss!','They are coming!']),'#9f9');}}}
+    if(R.help&&near&&!stay){if(T==='medic'&&pl.hp<70&&pl.hp>0&&!(m.healT>G.t)){m.healT=G.t+20;pl.hp=Math.min(100,pl.hp+10);crewSay(m,'+10 HEALTH',"#7dff7d");play('powerup1',0.3,1.3);}
+      if(G.bust>0&&(R.cops||T==='bruiser')){G.bust=Math.max(0,G.bust-dt*(T==='bruiser'?0.3:0.12));if(CREW.talkT<=0){CREW.talkT=4;crewSay(m,pick(['LEAVE THE BOSS ALONE!','NOT TODAY!','YOU AIN\'T TAKING THEM!']));}}
+      if(pl.state==='down'&&pl.downT>0.5){pl.downT=Math.max(0.5,pl.downT-dt*0.3);if(CREW.talkT<=0){CREW.talkT=4;crewSay(m,pick(['Get up, boss!','I got you!','You okay?!']));}}
+      if(T==='lookout'&&G.wanted>0){G.escapeT+=dt*0.15;if(CREW.talkT<=0&&G.copsSee){CREW.talkT=5;crewSay(m,pick(['COPS! THIS WAY!','Duck, boss!','They are coming!']),'#9f9');}}}
     if(!tgt&&!m.act&&near&&Math.random()<dt*0.012)crewSay(m,pick(['This city is ours.','Hoodies forever!','Nice day for crime.','What we doing, boss?','I am hungry.','Rexy scares me a little.']),'#ddd');});}
 // ---------- talking to a crew member ----------
 const CREW_TALK={brawler:['I got your back, boss. Always.','Who are we bonking today?','My fists are ready.'],sneak:['Shhh. I am not here.','I found a wallet. It was in someone\'s pocket.','Fast hands, quiet feet.'],
@@ -10554,9 +10555,9 @@ function crewPanel(){const L=crewSv(),R=crewRules();panel('YOUR HOOD CREW',c=>{
   c.insertAdjacentHTML('beforeend','<h3 style="margin:10px 0 4px">Crew rules</h3>');
   const W2={follow:'Follow me',stay:'Guard this spot',home:'Hang out at the Hideout'};
   row(c,'Where','Now: '+W2[R.where],'Change','b',()=>{R.where={follow:'stay',stay:'home',home:'follow'}[R.where];if(R.where==='stay'){R.gx=player.x;R.gz=player.z;}save();feed('Crew: '+W2[R.where]+'!','#d8b0ff');crewPanel();});
-  row(c,'Fight the police','Now: '+(R.cops?'YES - they bonk cops and stop arrests':'NO - they stay out of it'),R.cops?'Turn off':'Turn on','b',()=>{R.cops=!R.cops;save();crewPanel();});
+  row(c,'Fight the police','Now: '+(R.cops?'YES - they bonk cops and slow down arrests (they can get knocked out)':'NO - they stay out of it'),R.cops?'Turn off':'Turn on','b',()=>{R.cops=!R.cops;save();crewPanel();});
   row(c,'Steal','Now: '+(R.steal?'YES - they swipe wallets (cops might notice!)':'NO'),R.steal?'Turn off':'Turn on','b',()=>{R.steal=!R.steal;save();crewPanel();});
-  row(c,'Help me','Now: '+(R.help?'YES - heal you, pick you up, block arrests':'NO'),R.help?'Turn off':'Turn on','b',()=>{R.help=!R.help;save();crewPanel();});
+  row(c,'Help me','Now: '+(R.help?'YES - heal you a little and help you up':'NO'),R.help?'Turn off':'Turn on','b',()=>{R.help=!R.help;save();crewPanel();});
   c.insertAdjacentHTML('beforeend','<h3 style="margin:10px 0 4px">Recruit new members</h3>');
   for(const k in CREW_TYPES){const T=CREW_TYPES[k];row(c,T.name,T.desc+' - $'+T.price,'Recruit','g',()=>{if(cxOn&&cxOn()){cheatNo();return;}if(L.length>=CREW_MAX){feed('Your crew is full (6). Kick someone out first.','#aaa');return;}if(G.cash<T.price){feed('Not enough cash.');return;}
     cash(-T.price);const used=L.map(q=>q.name);const nm=pick(CREW_NAMES.filter(n=>!used.includes(n)))||('Hood Guy '+(L.length+1));L.push({type:k,name:nm});save();crewSync();if(L.length>=CREW_MAX)Jobs.add('fullcrew',1);feed(nm+' the '+T.name+' joined your crew!','#d8b0ff');play('levelup',0.4,1.2);crewPanel();},L.length>=CREW_MAX);}});}
