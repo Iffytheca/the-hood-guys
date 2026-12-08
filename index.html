@@ -10311,7 +10311,8 @@ function hseBuild(){if(HSE.built)return;HSE.built=true;const X=HSE.X,Z=HSE.Z;con
 // little models for furniture and stuff
 function hseModel(t,id,g){const B=(w,h,d,c,x,y,z)=>box(w,h,d,c,x,y,z,g);
   if(t==='i'){const it=ITEMS[id]||{};B(0.7,0.6,0.7,0xf4f4f4,0,0.3,0);B(0.76,0.06,0.76,0xffd21f,0,0.62,0);const top=0.65;
-    if(id==='goldrex'||id==='plush_rex'){const gm=id==='goldrex'?new THREE.MeshPhongMaterial({color:0xc07800,emissive:0x4a2600,shininess:80,specular:0xffe080}):mat(0x2a9a2a);const m=(w,h,d,x,y,z)=>{const o=new THREE.Mesh(BOX,gm);o.scale.set(w,h,d);o.position.set(x,top+y,z);g.add(o);};m(0.3,0.32,0.45,0,0.3,0);m(0.26,0.24,0.34,0,0.6,0.22);m(0.1,0.2,0.1,-0.1,0.08,0.05);m(0.1,0.2,0.1,0.1,0.08,0.05);m(0.1,0.1,0.35,0,0.22,-0.35);B(0.04,0.04,0.02,0x111111,-0.08,top+0.65,0.39);B(0.04,0.04,0.02,0x111111,0.08,top+0.65,0.39);if(id==='goldrex')HSE.lamps.push({o:g,gold:1});}
+    if(id==='goldrex'&&typeof TREX_B64!=='undefined'&&THREE.GLTFLoader){stRealGoldRex(g,top);HSE.lamps.push({o:g,gold:1});}
+    else if(id==='goldrex'||id==='plush_rex'){const gm=id==='goldrex'?new THREE.MeshPhongMaterial({color:0xc07800,emissive:0x4a2600,shininess:80,specular:0xffe080}):mat(0x2a9a2a);const m=(w,h,d,x,y,z)=>{const o=new THREE.Mesh(BOX,gm);o.scale.set(w,h,d);o.position.set(x,top+y,z);g.add(o);};m(0.3,0.32,0.45,0,0.3,0);m(0.26,0.24,0.34,0,0.6,0.22);m(0.1,0.2,0.1,-0.1,0.08,0.05);m(0.1,0.2,0.1,0.1,0.08,0.05);m(0.1,0.1,0.35,0,0.22,-0.35);B(0.04,0.04,0.02,0x111111,-0.08,top+0.65,0.39);B(0.04,0.04,0.02,0x111111,0.08,top+0.65,0.39);if(id==='goldrex')HSE.lamps.push({o:g,gold:1});}
     else if(id==='firegem'){const o=new THREE.Mesh(new THREE.OctahedronGeometry(0.3),new THREE.MeshLambertMaterial({color:0xff3a20,emissive:0xaa1a00}));o.position.y=top+0.4;g.add(o);HSE.lamps.push({o,spin:1});}
     else if(id==='duck'){B(0.3,0.22,0.36,0xffd21f,0,top+0.12,0);B(0.2,0.2,0.2,0xffd21f,0,top+0.32,0.1);B(0.1,0.05,0.1,0xff8a00,0,top+0.3,0.24);}
     else if(id==='poster'){B(0.06,1.1,0.06,0x5a3a1a,0,1.2,-0.05);bsPlate('THE HOOD GUYS','#ff8a3a','#111',1.4,0.8,g,0,2.0,0.0,0);}
@@ -10414,6 +10415,18 @@ function jbHit(i){const P=TAL.judges[i];if(!P)return;TAL.jDown[i]=G.t+6;try{play
   if(TAL.cards[i]){scene.remove(TAL.cards[i]);}const card=textSprite('10','#7dff7d',1.4);card.position.set(jx,3.4,TAL.z+10.6);scene.add(card);TAL.cards[i]=card;
   Jobs.add('badreview',1);addWanted(1,'You bonked a judge!');
   setTimeout(()=>{P.root.rotation.x=0;P.root.position.y=0;if(P.dizzy)P.dizzy.visible=false;popText(pick(['Ow...','Harsh crowd today.','I need a new job.']),jx,2.6,jz,'#fff',0.6);},6000);}
+
+// the REAL golden T-Rex model (same as the one in the mall) for your house (Irfan: "display the trex not the blocky trex")
+function stRealGoldRex(g,top){const tok=(g.userData.tok=(g.userData.tok||0)+1);let bin;try{bin=Uint8Array.from(atob(TREX_B64),c=>c.charCodeAt(0)).buffer;}catch(e){return;}
+  const gm=new THREE.MeshPhongMaterial({color:0xc98a00,emissive:0x3a2200,specular:0xfff0a0,shininess:110});
+  if(typeof TREX_NML!=='undefined')new THREE.TextureLoader().load(TREX_NML,t=>{t.flipY=false;gm.normalMap=t;gm.normalScale.set(0.6,0.6);gm.needsUpdate=true;});
+  new THREE.GLTFLoader().parse(bin,'',G2=>{if(g.userData.tok!==tok||!g.parent)return;const m=G2.scene;m.traverse(o=>{if(o.isMesh){o.material=gm;o.frustumCulled=false;o.castShadow=true;}});
+    const B={};m.traverse(o=>{if(o.isBone)B[o.name]=o;});const mixer=new THREE.AnimationMixer(m);mixer.clipAction(G2.animations[0]).play();
+    const holder=new THREE.Group();holder.add(m);const sc=0.16;m.scale.setScalar(sc);m.position.x=-0.85*sc;
+    try{const st=rexStandPose(B,mixer,holder);mixer.setTime(st.tL);for(const[b,q]of st.pose)b.quaternion.copy(q);}catch(e){}
+    if(B.bn_Neck)B.bn_Neck.rotation.z-=0.25;if(B.bn_Jaw)B.bn_Jaw.rotation.z-=0.35;
+    holder.updateMatrixWorld(true);const v=new THREE.Vector3();let mn=1e9;for(const n in B){B[n].getWorldPosition(v);if(/Foot|Ball/.test(n))mn=Math.min(mn,v.y);}
+    m.position.y=-mn+0.02;holder.position.y=top;holder.rotation.y=0.45;g.add(holder);},e=>console.warn('house gold rex',e));}
 
 // ===== SHADOWS + LIGHTING (2026-12-08, Irfan: "add shadow and lighting in game like game needs shadow and lighting") =====
 // 1. The sun now really moves across the sky (low in the morning and evening = long shadows, a moon at night). It used to sit almost straight up.
