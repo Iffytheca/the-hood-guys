@@ -5894,7 +5894,7 @@ function buildExtras(){
     box(0.15,1.1,0.15,0x5a3a1a,H.x+6.5,0.55,H.z-15);box(0.5,0.4,0.7,0x2a5ab8,H.x+6.5,1.25,H.z-15);
     {const pth=new THREE.Mesh(new THREE.PlaneGeometry(1.8,8),plainMat(0xc8b89a));pth.rotation.x=-Math.PI/2;pth.position.set(H.x,0.02,H.z-11.5);scene.add(pth);}
     addSolid(H.x-8,H.z-6,H.x+16,H.z+6,7,'house');const dw=new THREE.Mesh(new THREE.PlaneGeometry(8,40),plainMat(0x777777));dw.rotation.x=-Math.PI/2;dw.position.set(H.x+12,0.015,H.z-24);scene.add(dw);
-    H.sale=signAt('FOR SALE $15000','#c02828','#fff',8,1.8,H.x-6,2.6,H.z-16,Math.PI);H.home=makeSign('HOME SWEET HOME','#2fa84f','#fff',8,1.8);H.home.position.set(H.x-6,4.4,H.z-16);H.home.rotation.y=Math.PI;scene.add(H.home);H.home.visible=false;
+    H.sale=signAt('FOR SALE $5000','#c02828','#fff',8,1.8,H.x-6,2.6,H.z-16,Math.PI);H.home=makeSign('HOME SWEET HOME','#2fa84f','#fff',8,1.8);H.home.position.set(H.x-6,4.4,H.z-16);H.home.rotation.y=Math.PI;scene.add(H.home);H.home.visible=false;
     addPlace('house',H.x,H.z-8,4,'House');
     H.cups=[];for(let k=0;k<6;k++){const c=new THREE.Group();const cm=new THREE.MeshLambertMaterial({color:0xffd21f,emissive:0x664400});const cup=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.18,0.6,10),cm);cup.position.y=0.5;c.add(cup);box(0.5,0.2,0.5,0x333333,0,0.1,0,c);c.position.set(H.x+(k<3?-1:1)*(3.6+(k%3)*1.4),1.2,H.z-6.45);c.visible=false;scene.add(c);H.cups.push(c);}for(const k of[-1,1])box(4.4,1.1,0.8,0x6a3a1a,H.x+k*5,0.55,H.z-6.5);}
   // ---- skate park ----
@@ -5923,7 +5923,7 @@ function extraLabel(d){const k=d.kind;{const r=extraLabel2(d);if(r)return r;}
   if(k==='race')return RACE.on?'Race in progress!':'Bring a car here and press E to start a race';
   if(k==='pizza')return PIZZA.on?'Deliver the pizzas!':'Press E: Pizza Place (delivery job)';
   if(k==='pets')return 'Press E: Pet Shop';if(k==='ferris')return 'Press E: Ride the Big Wheel ($10)';if(k==='coaster')return 'Press E: Ride the Roller Coaster ($10)';
-  if(k==='house')return SAVE.house?'Press E: Go inside your house':'Press E: House for sale ($15000)';if(k==='skate')return 'Press E: Skate Park';return null;}
+  if(k==='house')return SAVE.house?'Press E: Go inside your house':'Press E: House for sale ($5000)';if(k==='skate')return 'Press E: Skate Park';return null;}
 function extraPlace(d){const k=d.kind;if(extraPlace2(d))return true;
   if(k==='race'){hint('You need a car to race. Hop in one of the cars here!');return true;}
   if(k==='ferris'||k==='coaster'){if(G.cash<10){feed('Rides cost $10.');return true;}cash(-10);rideStart(k);return true;}
@@ -6071,7 +6071,7 @@ function copTick(dt){if(!COPM.on)return;COPM.t-=dt;G.wanted=0;G.maxWant=0;
 
 // ---------- house ----------
 function housePanel(){const H=HOUSE;if(!SAVE.house){panel('HOUSE FOR SALE',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">A cozy house by the highway. Comes with a garage for your cars, a trophy room for your badges, a bed, and a yard for a dog.</div>');
-    row(c,'Buy the house','$15000 (you have $'+G.cash+')','Buy','g',()=>{if(G.cash<15000){feed('Not enough cash. Earn badges and do heists to save up!');return;}cash(-15000);SAVE.house=true;Jobs.add('house',1);houseVisual();save();SFX.win();showMsg('YOU BOUGHT A HOUSE!',3);housePanel();});});return;}
+    row(c,'Buy the house','$5000 (you have $'+G.cash+')','Buy','g',()=>{if(G.cash<5000){feed('Not enough cash. Earn badges and do heists to save up!');return;}cash(-5000);SAVE.house=true;Jobs.add('house',1);houseVisual();save();SFX.win();showMsg('YOU BOUGHT A HOUSE!',3);housePanel();});});return;}
   panel('YOUR HOUSE',c=>{row(c,'Bed','Heal to full and skip to morning','Sleep','g',()=>{player.hp=100;G.time=8*60;G.day++;closePanels();feed('Good morning! Day '+G.day,'#ffe9a8');});row(c,'Couch','Relax until 8 PM','Wait','g',()=>{if(G.time>=20*60)G.day++;G.time=20*60;closePanels();save();feed('You chilled on the couch. It is 8 PM now.','#ffe9a8');});
     row(c,'Save game','Cash $'+G.cash,'Save','',()=>{save();feed('Saved.','#7dff7d');});
     c.insertAdjacentHTML('beforeend','<h3 style="margin:10px 0 4px">Garage</h3>');if(!SAVE.cars.length)c.insertAdjacentHTML('beforeend','<div style="opacity:.7">No cars yet. Buy some at the Car Lot.</div>');
@@ -10202,6 +10202,207 @@ function busTick(dt){try{if(!BUS.on)return;if(typeof rccIn==='function'&&rccIn()
   if(k==='school'){feed(pick(['Principal Fizz: No running in the halls! ...and NO hoodies in class!','The door is locked. School is in session.','You hear a class singing the Hood City song. Badly.','A sign says: FIELD TRIP DAY EVERY OTHER BUS RIDE!']),'#ffe38a');return true;}return _p(d);};}
 {const _i=extraIcons3;extraIcons3=function(l){_i(l);l.push([SCH.x,SCH.z,'SC','#ffae00']);if(BUS.g&&!BUS.dead)l.push([BUS.x,BUS.z,'BU','#ffd400']);if(ICT.g)l.push([ICT.x,ICT.z,'IC','#ff8ad0']);};}
 
+// ===== YOUR STUFF + YOUR HOUSE (2026-12-08, Irfan: "things you buy are in inventory like if I go to mall and spend on keychain it does nothing...
+// stealing golden trex adds it in inventory and make house feel better you can place item you stole, enter and buy furniture and reduce house cost")
+// Mall buys go in your bag and DO something: accessories you can wear, toys you can use, plushies and trophies you can show off at home.
+// The house ($5000 now) has a real inside: buy furniture from the catalog, put furniture and your stuff on 14 spots, use the fridge, jukebox, TV...
+Object.assign(ITEMS,{
+  keychain:{name:'Controller Keychain',desc:'Wear it on your belt',col:'#5ad0ff',stack:1,price:15,acc:'hip'},
+  sunglasses:{name:'Cool Sunglasses',desc:'Wear them. Look cool.',col:'#ffd21f',stack:1,price:150,acc:'face'},
+  headphones:{name:'Headphones',desc:'Wear them over your hood',col:'#ff5ab0',stack:1,price:400,acc:'head'},
+  watch:{name:'Gold Watch',desc:'Wear it. Tells the real game time.',col:'#ffd21f',stack:1,price:800,acc:'wrist'},
+  chain:{name:'Gold Chain',desc:'Wear it. BLING.',col:'#ffd21f',stack:1,price:2500,acc:'neck'},
+  yoyo:{name:'Yo-Yo',desc:'Use it to do yo-yo tricks',col:'#e83030',stack:1,price:15,toy:1},
+  bubbles:{name:'Bubble Wand',desc:'Use it to blow bubbles',col:'#8ad8ff',stack:1,price:10,toy:1},
+  duck:{name:'Rubber Duck',desc:'Squeeze it. Or show it off at home.',col:'#ffd21f',stack:3,price:5,toy:1,deco:1},
+  poster:{name:'Hood Guys Poster',desc:'Hang it in your house',col:'#ff8a3a',stack:3,price:25,deco:1},
+  plush_cow:{name:'Cow Plushie',desc:'Hug it, or show it off at home',col:'#ffffff',stack:3,price:30,toy:1,deco:1},
+  plush_rex:{name:'Rex Plushie',desc:'Hug it, or show it off at home',col:'#5ad05a',stack:3,price:30,toy:1,deco:1},
+  plush_bob:{name:'Bob Plushie',desc:'Hug it, or show it off at home',col:'#ffb070',stack:3,price:30,toy:1,deco:1},
+  plush_cheese:{name:'Cheese Plushie',desc:'Hug it, or show it off at home',col:'#ffd21f',stack:3,price:30,toy:1,deco:1},
+  plush_shark:{name:'Shark Plushie',desc:'Hug it, or show it off at home',col:'#8ab8d8',stack:3,price:30,toy:1,deco:1},
+  plush_alien:{name:'Alien Plushie',desc:'Hug it, or show it off at home',col:'#7dff7d',stack:3,price:30,toy:1,deco:1},
+  goldrex:{name:'Golden T-Rex Plushie',desc:'STOLEN from the Hood Mall. Show it off at home!',col:'#ffb000',stack:5,price:500,toy:1,deco:1},
+  firegem:{name:'Fire Gem',desc:'From the top of Volcano Island. Still warm.',col:'#ff4020',stack:1,price:500,toy:1,deco:1}});
+const ACC_IDS=['keychain','sunglasses','headphones','watch','chain'];
+const PLUSH=[['plush_cow','COW'],['plush_rex','REX'],['plush_bob','BOB'],['plush_cheese','CHEESE'],['plush_shark','SHARK'],['plush_alien','ALIEN']];
+const STF={yoyo:0,yoyoO:null,bub:0,shine:0,accG:[]};
+function stHome(){sv();if(!SAVE.home)SAVE.home={furn:{},spots:[],store:[],fridge:-1};const h=SAVE.home;if(!h.furn)h.furn={};if(!h.spots)h.spots=[];if(!h.store)h.store=[];return h;}
+function stAcc(){sv();if(!SAVE.acc||typeof SAVE.acc!=='object')SAVE.acc={};return SAVE.acc;}
+// give an item: into the bag, or to the house storage when the bag is full
+function stGive(id,n,quiet){n=n||1;const k=invAdd(id,n);const left=n-k;if(left>0){const h=stHome();for(let i=0;i<left;i++)h.store.push(id);save();feed('Your bag is full, so the '+ITEMS[id].name+' was sent to your house storage.','#ffe38a');}
+  else if(!quiet)feed('Put the '+ITEMS[id].name+' in your bag (press I).','#7dff7d');return true;}
+// ---------- wearing accessories ----------
+function stWorn(id){const a=stAcc(),it=ITEMS[id];return !!(it&&it.acc&&a[it.acc]===id);}
+function stWear(id){const a=stAcc(),it=ITEMS[id];if(!it||!it.acc)return;if(a[it.acc]===id){delete a[it.acc];feed('Took off the '+it.name+'.','#aaa');}else{a[it.acc]=id;feed('Wearing the '+it.name+'!','#7dff7d');play('cloth',0.5);}save();accVisual();}
+function stAccCheck(){const a=stAcc();for(const k in a)if(invCount(a[k])<1)delete a[k];}
+function accVisual(){const P=player.P;if(!P)return;for(const o of STF.accG)if(o.parent)o.parent.remove(o);STF.accG=[];stAccCheck();const a=stAcc();const add=(par,fn)=>{const g=new THREE.Group();par.add(g);fn(g);STF.accG.push(g);};
+  if(a.face)add(P.head,g=>{box(0.42,0.04,0.03,0x111111,0,0.3,0.215,g);for(const s of[-1,1]){box(0.15,0.1,0.03,0x101018,s*0.1,0.26,0.225,g);box(0.05,0.03,0.01,0x6a8aff,s*0.12,0.28,0.242,g);}});
+  if(a.head)add(P.head,g=>{box(0.5,0.06,0.1,0x222222,0,0.57,0,g);for(const s of[-1,1]){box(0.06,0.24,0.1,0x222222,s*0.27,0.42,0,g);box(0.08,0.2,0.2,0xff5ab0,s*0.29,0.25,0,g);}});
+  if(a.neck)add(P.body,g=>{const gm=new THREE.MeshLambertMaterial({color:0xffc000,emissive:0x553300});for(let i=0;i<7;i++){const t=(i-3)/3;const l=box(0.07,0.05,0.04,gm,t*0.15,1.52-(1-t*t)*0.16,0.2,g);}const pd=box(0.12,0.14,0.04,gm,0,1.32,0.21,g);});
+  if(a.wrist)add(P.armL,g=>{box(0.2,0.07,0.22,0x222222,0,-0.53,0,g);box(0.1,0.08,0.08,0xffc000,0,-0.53,0.11,g);});
+  if(a.hip)add(P.body,g=>{box(0.04,0.14,0.04,0xc0c0c0,0.28,0.9,0.15,g);const c=box(0.16,0.08,0.05,0x2a2a3a,0.28,0.78,0.15,g);box(0.03,0.03,0.01,0xff3a3a,0.32,0.79,0.18,g);box(0.03,0.03,0.01,0x3a8aff,0.24,0.79,0.18,g);});}
+// ---------- toys ----------
+function stToy(id){const P=player;
+  if(id==='yoyo'){STF.yoyo=2.2;if(!STF.yoyoO){const o=new THREE.Group();const b=new THREE.Mesh(SPH,mat(0xe83030));b.scale.setScalar(0.12);o.add(b);const s=box(0.01,1,0.01,0xffffff,0,0.5,0,o);s.name='str';STF.yoyoO=o;}scene.add(STF.yoyoO);play('swoosh',0.3,1.8);popText(pick(['WALK THE DOG!','AROUND THE WORLD!','SLEEPER!']),P.x,2.8,P.z,'#ff9090',0.7);return;}
+  if(id==='bubbles'){STF.bub=3;play('magic',0.3,1.6);return;}
+  if(id==='duck'){try{play('duck',0.6,rnd(1.1,1.4));}catch(e){}popText('QUACK!',P.x,2.6,P.z,'#ffe060',0.8);return;}
+  if(id==='goldrex'){STF.shine=2;play('levelup',0.4,1.3);popText('SO SHINY!',P.x,2.8,P.z,'#ffd21f',0.9);return;}
+  if(id==='firegem'){for(let i=0;i<10;i++)puff(P.x+rnd(-0.5,0.5),1.6+rnd(0,1),P.z+rnd(-0.5,0.5),pick([0xff4020,0xffa020]),0.3,1,2,0.8);popText('It is still warm!',P.x,2.6,P.z,'#ff8040',0.7);return;}
+  if(id.startsWith('plush_')){play('cloth',0.5,1.2);popText(pick(['HUG!','So soft!','Best friend!']),P.x,2.6,P.z,'#ffb0e0',0.8);P.P.armL.rotation.x=P.P.armR.rotation.x=-1.3;return;}}
+function stTick(dt){const P=player;
+  if(STF.yoyo>0&&STF.yoyoO){STF.yoyo-=dt;const h=player.P.armR;const w=new THREE.Vector3(0,-0.7,0.05);h.localToWorld(w);const d=0.2+Math.abs(Math.sin(STF.yoyo*5))*0.9;STF.yoyoO.position.set(w.x,w.y-d,w.z);const s=STF.yoyoO.getObjectByName('str');s.scale.y=d;s.position.y=d/2;STF.yoyoO.children[0].rotation.x+=dt*30;if(STF.yoyo<=0)scene.remove(STF.yoyoO);}
+  if(STF.bub>0){STF.bub-=dt;if(Math.random()<dt*14)puff(P.x+Math.sin(P.h)*0.8+rnd(-0.3,0.3),1.7+rnd(0,0.3),P.z+Math.cos(P.h)*0.8+rnd(-0.3,0.3),pick([0xbfefff,0xffd0f0,0xd0ffd0]),rnd(0.2,0.4),3,1,0.35);}
+  if(STF.shine>0){STF.shine-=dt;if(Math.random()<dt*20)puff(P.x+rnd(-0.8,0.8),1+rnd(0,1.5),P.z+rnd(-0.8,0.8),0xffd21f,0.15,0.8,1.5,0.9);}
+  if(HSE.in)hseTick(dt);}
+// ---------- the backpack panel (now with Wear, toys and stuff for your house) ----------
+invPanel=function(){invInit();stAccCheck();panel('BACKPACK',c=>{const B=BAGS[SAVE.bag];c.insertAdjacentHTML('beforeend','<div style="opacity:.85;margin-bottom:8px">'+B.name+': '+SAVE.inv.length+' / '+B.slots+' slots used.'+(SAVE.bag<2?' Buy a bigger backpack at the Hoodie Shop.':'')+'</div>');
+  const g=document.createElement('div');g.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px';c.appendChild(g);
+  for(let i=0;i<B.slots;i++){const s=SAVE.inv[i];const d=document.createElement('div');const it=s&&ITEMS[s.id];d.style.cssText='border:2px solid '+(it?it.col:'#555')+';border-radius:10px;padding:6px;min-height:86px;background:rgba(255,255,255,0.06);display:flex;flex-direction:column;gap:4px;font-size:13px';
+    if(it){const worn=stWorn(s.id);d.innerHTML='<b style="color:'+it.col+'">'+it.name+(s.n>1?' x'+s.n:'')+'</b><small style="opacity:.75">'+it.desc+(worn?' <b style="color:#7dff7d">(WEARING)</b>':'')+(it.deco?' <i>Can go in your house.</i>':'')+'</small>';
+      const u=document.createElement('button');u.className='btn s g';
+      if(it.acc){u.textContent=worn?'Take off':'Wear';u.onclick=()=>{SFX.click();stWear(s.id);invPanel();};}
+      else if(it.toy||it.deco){u.textContent=it.toy?(s.id.startsWith('plush_')?'Hug':'Use'):'Look';u.onclick=()=>{SFX.click();closePanels();if(it.toy)stToy(s.id);else feed(it.name+': '+it.desc,'#ffe38a');};}
+      else{u.textContent='Use';u.onclick=()=>{SFX.click();const ok=invUse(i);if(ok&&(s.id==='firework'||s.id==='smoke'||s.id==='repair'||s.id==='energy'))closePanels();else invPanel();};}
+      const x=document.createElement('button');x.className='btn s d';x.textContent='Drop';x.onclick=()=>{SFX.click();invTake(i);stAccCheck();accVisual();play('dland',0.4,1.2);invPanel();};
+      for(const bb of[u,x])bb.style.cssText='padding:5px 8px;font-size:12px;flex:1;min-width:0';const r=document.createElement('div');r.style.cssText='display:flex;gap:4px;margin-top:auto';r.appendChild(u);r.appendChild(x);d.appendChild(r);}
+    else d.innerHTML='<small style="opacity:.4;margin:auto">empty</small>';g.appendChild(d);}
+  c.insertAdjacentHTML('beforeend','<div style="opacity:.7;margin-top:8px;font-size:13px">Buy items at the Gas Station and the Hood Mall. Put your stuff on show in your house. Got a code? Pause menu, Secret code.</div>');});};
+// ---------- the mall shops now give you real stuff ----------
+function stBuy(c,id,price,re,label){const it=ITEMS[id];const own=invCount(id);row(c,label||it.name,it.desc+' - $'+price+(own?' (you have '+own+')':''),'Buy','g',()=>{if(cxOn&&cxOn()){cheatNo();return;}if(G.cash<price){feed('Not enough cash.');play('ui_err',0.5);return;}
+  if(it.acc&&invCount(id)>0){feed('You already have one.','#aaa');return;}cash(-price);mallSpend(price);stGive(id,1);play('coin',0.4);re();});}
+function stMallAcc(c){c.insertAdjacentHTML('beforeend','<h3 style="margin:12px 0 4px">Accessories (wear them from your bag)</h3>');for(const[id,p]of[['sunglasses',150],['headphones',400],['watch',800],['chain',2500]])stBuy(c,id,p,()=>mallPanel('mallhood'));}
+function stClaw(){const s=b3Sv();panel('CLAW MACHINE',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Grab a plushie! $5 a try. Plushies won: <b>'+s.plush+'</b>. Plushies go in your bag.</div>');
+  row(c,'Try the claw','The claw is... a little weak','Try $5','g',()=>{if(G.cash<5){feed('Not enough cash.');return;}cash(-5);mallSpend(5);play('servo1',0.5);
+    if(Math.random()<0.22){s.plush++;save();Jobs.add('claw',1);play('levelup',0.5);const p=pick(PLUSH);showMsg('YOU WON A '+p[1]+' PLUSHIE!',2.5);stGive(p[0],1);}else showMsg(pick(['SO CLOSE!','It slipped!','The claw said no.']),1.6);stClaw();});});}
+// ---------- the house ----------
+const HSE={in:false,X:-650,Z:2600,spotG:[],built:false,tv:[],fish:[],lamps:[],disco:[],music:0,jT:0};
+const HSE_SPOTS=[[-5.5,-7,0],[-2,-7,0],[1.5,-7,0],[4.5,-7,0],[9,0.5,-Math.PI/2],[9,4,-Math.PI/2],[3.5,7,Math.PI],[-4,7,Math.PI],[-7.5,7,Math.PI],[-9,4.5,Math.PI/2],[-9,1.5,Math.PI/2],[3,1.5,0],[-5.5,1.5,0],[0,4,0]];
+const FURN=[
+  {id:'tv',name:'Big TV',price:300,desc:'Watch Hood TV',use:1},{id:'game',name:'Gaming Setup',price:600,desc:'Desk, screen and a comfy chair',use:1},{id:'fish',name:'Fish Tank',price:500,desc:'Three little fish swim around'},
+  {id:'lava',name:'Lava Lamp',price:120,desc:'Blobs go up and down'},{id:'books',name:'Bookshelf',price:200,desc:'Full of comic books'},{id:'plant',name:'Big Plant',price:80,desc:'Very green'},
+  {id:'rug',name:'Round Rug',price:100,desc:'Soft and colourful'},{id:'arcade',name:'Arcade Machine',price:1500,desc:'Play for a high score',use:1},{id:'fridge',name:'Fridge',price:400,desc:'A free soda every day',use:1},
+  {id:'juke',name:'Jukebox',price:900,desc:'Plays music in your house',use:1},{id:'tramp',name:'Mini Trampoline',price:600,desc:'BOING',use:1},{id:'disco',name:'Disco Ball',price:700,desc:'Party lights',use:1},
+  {id:'chair',name:'Armchair',price:250,desc:'Sit and chill',use:1},{id:'bean',name:'Beanbag',price:150,desc:'Squishy'},{id:'statue',name:'Rex Statue',price:2500,desc:'A big green Rex. RAWR.'},
+  {id:'throne',name:'Golden Throne',price:10000,desc:'For the King of the Hood',use:1}];
+function stF(id){return FURN.find(f=>f.id===id);}
+function hseAdd(o){if(typeof ZN!=='undefined'&&ZN.done&&ZN.groups.house)ZN.groups.house.add(o);else scene.add(o);}
+function hseBuild(){if(HSE.built)return;HSE.built=true;const X=HSE.X,Z=HSE.Z;const n0=scene.children.length;
+  const gr=new THREE.Mesh(new THREE.PlaneGeometry(90,90),mat(0x2f7a1a));gr.rotation.x=-Math.PI/2;gr.position.set(X,-0.02,Z);gr.receiveShadow=true;scene.add(gr);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(20,16),mat(0x8a4512));fl.rotation.x=-Math.PI/2;fl.position.set(X,0.01,Z);fl.receiveShadow=true;scene.add(fl);
+  for(let i=0;i<10;i++)box(0.05,0.02,16,0x4a2008,X-9+i*2,0.02,Z);
+  const wp=0xc89a50,tr=0xffffff;const wall=(x,z,w,d)=>{box(w,3.2,d,wp,x,1.6,z);box(w+0.02,0.25,d+0.02,0x8a5a2a,x,0.12,z);box(w+0.04,0.18,d+0.04,tr,x,3.25,z);};
+  wall(X,Z-8,20.3,0.3);wall(X-10,Z,0.3,16.3);wall(X+10,Z,0.3,16.3);wall(X-5.75,Z+8,8.8,0.3);wall(X+5.75,Z+8,8.8,0.3);box(2.7,0.6,0.3,wp,X,2.9,Z+8);
+  box(2.4,0.05,1.2,0x2fa84f,X,0.03,Z+6.9);// door mat
+  for(const[x,z,ry]of[[X-4,Z-7.84,0],[X+3,Z-7.84,0],[X-9.84,Z-4,Math.PI/2],[X+9.84,Z-5,-Math.PI/2],[X+9.84,Z+2,-Math.PI/2]]){const g=new THREE.Group();g.position.set(x,1.9,z);g.rotation.y=ry;scene.add(g);box(2.2,1.5,0.05,tr,0,0,0,g);box(1.9,1.25,0.06,0x8ad0ff,0,0,0.01,g);box(0.08,1.25,0.07,tr,0,0,0.02,g);box(1.9,0.08,0.07,tr,0,0,0.02,g);}
+  // fixed: bed, couch, desk with the furniture catalog, trophy shelf, storage chest
+  box(3,0.5,4.4,0x4a2408,X+8,0.25,Z-5.4);box(2.8,0.3,4.2,0xffffff,X+8,0.6,Z-5.4);box(2.8,0.32,2.6,0x1030a0,X+8,0.75,Z-4.6);box(1.2,0.25,0.7,0xffffff,X+8,0.85,Z-7.1);box(3,1.4,0.2,0x4a2408,X+8,0.7,Z-7.7);
+  box(3.2,0.5,1.1,0x6a0a0a,X-2,0.45,Z-2.6);box(3.2,0.8,0.3,0x6a0a0a,X-2,0.9,Z-2.1);for(const s of[-1,1])box(0.3,0.75,1.1,0x6a0a0a,X-2+s*1.6,0.6,Z-2.6);
+  box(2.2,0.1,1,0x6a4a2a,X-8.4,0.85,Z-6.9);for(const[a,b]of[[-1,-0.4],[1,-0.4],[-1,0.4],[1,0.4]])box(0.08,0.85,0.08,0x5a3a1a,X-8.4+a,0.42,Z-6.9+b);box(0.8,0.05,0.55,0x333333,X-8.4,0.93,Z-6.8);const lt=box(0.78,0.5,0.04,0x333333,X-8.4,1.18,Z-7.08);lt.rotation.x=-0.2;box(0.7,0.42,0.02,0x3a8aff,X-8.4,1.18,Z-7.05);
+  m2Sign('FURNITURE','#2a5ab8','#fff',1.4,0.35,X-8.4,2.1,Z-7.8,0,false);
+  box(0.5,2.4,3.4,0x6a4a2a,X-9.6,1.2,Z-1.4);for(let i=0;i<3;i++)box(0.6,0.08,3.4,0x8a5a2a,X-9.5,0.6+i*0.7,Z-1.4);m2Sign('TROPHIES','#6a5410','#ffd21f',2,0.4,X-9.32,2.6,Z-1.4,Math.PI/2,false);
+  HSE.cups=[];for(let i=0;i<9;i++){const cup=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.06,0.3,8),new THREE.MeshLambertMaterial({color:0xffd21f,emissive:0x664400}));cup.position.set(X-9.45,0.82+Math.floor(i/3)*0.7,Z-2.6+(i%3)*1.2);scene.add(cup);HSE.cups.push(cup);}
+  box(1.6,0.9,0.9,0x8a5a2a,X+7.5,0.45,Z+7.1);box(1.65,0.15,0.95,0x6a4a2a,X+7.5,0.95,Z+7.1);box(0.25,0.25,0.05,0xffd21f,X+7.5,0.7,Z+6.63);
+  addPlace('hsexit',X,Z+7.4,1.5,'Door');addPlace('hsbed',X+8,Z-3,1.8,'Bed');addPlace('hscouch',X-2,Z-1.6,1.6,'Couch');addPlace('hscat',X-8.4,Z-6,1.6,'Furniture');addPlace('hstroph',X-8.8,Z-1.4,1.6,'Trophies');addPlace('hschest',X+7.5,Z+6.2,1.5,'Storage');
+  // the 14 spots
+  HSE_SPOTS.forEach((s,i)=>{const g=new THREE.Group();g.position.set(X+s[0],0,Z+s[1]);g.rotation.y=s[2];scene.add(g);const mk=new THREE.Mesh(new THREE.RingGeometry(0.55,0.7,20),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.35}));mk.rotation.x=-Math.PI/2;mk.position.y=0.03;g.add(mk);
+    const ob=new THREE.Group();g.add(ob);HSE.spotG.push({g,mk,ob});addPlace('hspot',X+s[0],Z+s[1],1.3,'spot'+i);});
+  if(typeof ZN!=='undefined'&&ZN.done)zoneAdopt('house',n0);hseRefresh();}
+// little models for furniture and stuff
+function hseModel(t,id,g){const B=(w,h,d,c,x,y,z)=>box(w,h,d,c,x,y,z,g);
+  if(t==='i'){const it=ITEMS[id]||{};B(0.7,0.6,0.7,0xf4f4f4,0,0.3,0);B(0.76,0.06,0.76,0xffd21f,0,0.62,0);const top=0.65;
+    if(id==='goldrex'||id==='plush_rex'){const gm=id==='goldrex'?new THREE.MeshPhongMaterial({color:0xc07800,emissive:0x4a2600,shininess:80,specular:0xffe080}):mat(0x2a9a2a);const m=(w,h,d,x,y,z)=>{const o=new THREE.Mesh(BOX,gm);o.scale.set(w,h,d);o.position.set(x,top+y,z);g.add(o);};m(0.3,0.32,0.45,0,0.3,0);m(0.26,0.24,0.34,0,0.6,0.22);m(0.1,0.2,0.1,-0.1,0.08,0.05);m(0.1,0.2,0.1,0.1,0.08,0.05);m(0.1,0.1,0.35,0,0.22,-0.35);B(0.04,0.04,0.02,0x111111,-0.08,top+0.65,0.39);B(0.04,0.04,0.02,0x111111,0.08,top+0.65,0.39);if(id==='goldrex')HSE.lamps.push({o:g,gold:1});}
+    else if(id==='firegem'){const o=new THREE.Mesh(new THREE.OctahedronGeometry(0.3),new THREE.MeshLambertMaterial({color:0xff3a20,emissive:0xaa1a00}));o.position.y=top+0.4;g.add(o);HSE.lamps.push({o,spin:1});}
+    else if(id==='duck'){B(0.3,0.22,0.36,0xffd21f,0,top+0.12,0);B(0.2,0.2,0.2,0xffd21f,0,top+0.32,0.1);B(0.1,0.05,0.1,0xff8a00,0,top+0.3,0.24);}
+    else if(id==='poster'){B(0.06,1.1,0.06,0x5a3a1a,0,1.2,-0.05);bsPlate('THE HOOD GUYS','#ff8a3a','#111',1.4,0.8,g,0,2.0,0.0,0);}
+    else if(id.startsWith('plush_')){const c={plush_cow:0xffffff,plush_bob:0xffb070,plush_cheese:0xffd21f,plush_shark:0x8ab8d8,plush_alien:0x7dff7d}[id]||0xffffff;B(0.34,0.36,0.3,c,0,top+0.2,0);B(0.3,0.28,0.28,c,0,top+0.52,0.02);B(0.05,0.05,0.02,0x111111,-0.07,top+0.56,0.17);B(0.05,0.05,0.02,0x111111,0.07,top+0.56,0.17);
+      if(id==='plush_cow'){B(0.1,0.1,0.02,0x111111,0.1,top+0.25,0.16);B(0.06,0.1,0.06,0xd8c8a0,-0.12,top+0.7,0);B(0.06,0.1,0.06,0xd8c8a0,0.12,top+0.7,0);}if(id==='plush_bob')B(0.32,0.06,0.32,0xd02020,0,top+0.68,0.02);if(id==='plush_alien'){B(0.04,0.18,0.04,0x7dff7d,0,top+0.74,0);}if(id==='plush_shark')B(0.06,0.2,0.18,0x8ab8d8,0,top+0.4,-0.18);}
+    else B(0.3,0.3,0.3,parseInt((it.col||'#ffffff').slice(1),16),0,top+0.15,0);return;}
+  if(id==='tv'){B(1.8,0.5,0.5,0x3a2a1a,0,0.25,0);B(2.2,1.3,0.12,0x111111,0,1.3,-0.1);const s=new THREE.Mesh(new THREE.PlaneGeometry(2,1.1),new THREE.MeshBasicMaterial({color:0x3a8aff}));s.position.set(0,1.3,-0.03);g.add(s);HSE.tv.push(s);}
+  else if(id==='game'){B(1.6,0.08,0.7,0x222222,0,0.8,-0.1);for(const s of[-0.7,0.7])B(0.08,0.8,0.6,0x222222,s,0.4,-0.1);B(0.9,0.55,0.05,0x111111,0,1.2,-0.3);const s=new THREE.Mesh(new THREE.PlaneGeometry(0.8,0.45),new THREE.MeshBasicMaterial({color:0x7dff7d}));s.position.set(0,1.2,-0.27);g.add(s);HSE.tv.push(s);B(0.6,0.1,0.6,0xd02020,0,0.5,0.6);B(0.6,0.7,0.1,0xd02020,0,0.85,0.88);B(0.4,0.04,0.15,0x333333,0,0.86,0.05);}
+  else if(id==='fish'){B(1.6,0.7,0.6,0x3a2a1a,0,0.35,0);const gl=new THREE.Mesh(BOX,new THREE.MeshLambertMaterial({color:0x2a9ad8,transparent:true,opacity:0.45,depthWrite:false}));gl.scale.set(1.5,0.9,0.55);gl.position.y=1.15;g.add(gl);B(1.4,0.1,0.5,0xd8c070,0,0.75,0);
+    for(let k=0;k<3;k++){const f=box(0.16,0.1,0.06,pick([0xff8a00,0xffd21f,0xff4080]),0,1.1,0,g);HSE.fish.push({o:f,ph:rnd(0,6),y:0.95+k*0.15});}}
+  else if(id==='lava'){B(0.3,0.2,0.3,0x333333,0,0.1,0);const gl=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.16,0.7,10),new THREE.MeshLambertMaterial({color:0xff60c0,transparent:true,opacity:0.6}));gl.position.y=0.55;g.add(gl);const b=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:0xffd21f}));b.scale.setScalar(0.08);b.position.y=0.4;g.add(b);HSE.lamps.push({o:b,lava:1});}
+  else if(id==='books'){B(1.6,2.2,0.45,0x6a4a2a,0,1.1,-0.05);for(let r=0;r<4;r++)for(let k=0;k<7;k++)B(0.16,0.36,0.3,pick([0xd02020,0x2050d0,0x20a040,0xffd21f,0xa040e0]),-0.6+k*0.2,0.3+r*0.52,0.05);}
+  else if(id==='plant'){B(0.6,0.6,0.6,0xb5523a,0,0.3,0);for(let k=0;k<6;k++){const l=new THREE.Mesh(new THREE.IcosahedronGeometry(0.4,0),mat(0x2f8f2f));l.position.set(rnd(-0.3,0.3),1+rnd(0,0.8),rnd(-0.3,0.3));g.add(l);}}
+  else if(id==='rug'){const r=new THREE.Mesh(new THREE.CircleGeometry(1.3,24),mat(0xb83a8a));r.rotation.x=-Math.PI/2;r.position.y=0.03;g.add(r);const r2=new THREE.Mesh(new THREE.CircleGeometry(0.8,24),mat(0xffd21f));r2.rotation.x=-Math.PI/2;r2.position.y=0.04;g.add(r2);}
+  else if(id==='arcade'){B(0.9,1.9,0.8,0x2a1a5a,0,0.95,-0.1);const s=new THREE.Mesh(new THREE.PlaneGeometry(0.7,0.5),new THREE.MeshBasicMaterial({color:0xff40c0}));s.position.set(0,1.45,0.31);g.add(s);HSE.tv.push(s);B(0.8,0.15,0.35,0x111111,0,1.0,0.35);B(0.08,0.15,0.08,0xff2020,-0.2,1.12,0.38);B(0.08,0.08,0.08,0x2080ff,0.15,1.1,0.4);}
+  else if(id==='fridge'){B(1,2,0.8,0xe8eef2,0,1,0);B(0.05,0.5,0.06,0x888888,0.4,1.4,0.42);B(0.05,0.3,0.06,0x888888,0.4,0.6,0.42);B(0.98,0.03,0.02,0xbbbbbb,0,1.0,0.41);}
+  else if(id==='juke'){B(1,1.6,0.6,0x8a3a1a,0,0.8,0);const a=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,0.6,16,1,false,0,Math.PI),mat(0xff8a3a));a.rotation.z=Math.PI/2;a.rotation.y=Math.PI/2;a.position.y=1.6;g.add(a);const s=new THREE.Mesh(new THREE.PlaneGeometry(0.7,0.5),new THREE.MeshBasicMaterial({color:0xffd21f}));s.position.set(0,1.0,0.31);g.add(s);HSE.tv.push(s);}
+  else if(id==='tramp'){const t=new THREE.Mesh(new THREE.CylinderGeometry(0.9,0.9,0.1,20),mat(0x222222));t.position.y=0.35;g.add(t);const rim=new THREE.Mesh(new THREE.TorusGeometry(0.9,0.06,6,20),mat(0x2a7ae8));rim.rotation.x=Math.PI/2;rim.position.y=0.38;g.add(rim);for(let k=0;k<4;k++)B(0.06,0.35,0.06,0x888888,Math.cos(k*1.57)*0.8,0.17,Math.sin(k*1.57)*0.8);}
+  else if(id==='disco'){B(0.05,2.4,0.05,0x888888,0,1.2,0);const b=new THREE.Mesh(new THREE.IcosahedronGeometry(0.4,1),new THREE.MeshPhongMaterial({color:0xdddddd,shininess:150,specular:0xffffff,flatShading:true}));b.position.y=2.6;g.add(b);HSE.disco.push(b);}
+  else if(id==='chair'){B(1,0.45,1,0x2a6a8a,0,0.35,0);B(1,0.9,0.25,0x2a6a8a,0,0.8,-0.38);for(const s of[-1,1])B(0.2,0.6,1,0x2a6a8a,s*0.5,0.5,0);}
+  else if(id==='bean'){const b=new THREE.Mesh(SPH,mat(0xff5ab0));b.scale.set(0.7,0.45,0.7);b.position.y=0.4;g.add(b);}
+  else if(id==='statue'){B(1,0.4,1,0x888888,0,0.2,0);const gm=mat(0x3fa03f);const m=(w,h,d,x,y,z)=>{const o=new THREE.Mesh(BOX,gm);o.scale.set(w,h,d);o.position.set(x,y,z);g.add(o);};m(0.7,0.8,1.1,0,1.1,0);m(0.6,0.55,0.8,0,1.75,0.5);m(0.25,0.6,0.25,-0.22,0.6,0.1);m(0.25,0.6,0.25,0.22,0.6,0.1);m(0.25,0.25,1,0,0.8,-0.8);B(0.1,0.1,0.02,0x111111,-0.15,1.85,0.91);B(0.1,0.1,0.02,0x111111,0.15,1.85,0.91);for(let k=0;k<5;k++)B(0.06,0.1,0.04,0xffffff,-0.2+k*0.1,1.55,0.91);}
+  else if(id==='throne'){const gm=new THREE.MeshPhongMaterial({color:0xd9a000,emissive:0x3a2200,shininess:100,specular:0xffffff});const m=(w,h,d,x,y,z)=>{const o=new THREE.Mesh(BOX,gm);o.scale.set(w,h,d);o.position.set(x,y,z);g.add(o);};m(1.3,0.6,1.1,0,0.3,0);m(1.3,2.2,0.25,0,1.4,-0.45);for(const s of[-1,1])m(0.2,0.6,1.1,s*0.6,0.9,0);B(1.1,0.12,0.9,0xb01030,0,0.66,0.05);for(let k=0;k<3;k++)m(0.15,0.3,0.15,-0.4+k*0.4,2.6,-0.45);B(0.2,0.2,0.05,0x30a0ff,0,2.1,-0.31);}}
+function hseRefresh(){const h=stHome();HSE.tv=[];HSE.fish=[];HSE.lamps=[];HSE.disco=[];HSE.spotG.forEach((S,i)=>{while(S.ob.children.length)S.ob.remove(S.ob.children[0]);const p=h.spots[i];S.mk.visible=!p;if(p){hseModel(p.t,p.id,S.ob);S.ob.rotation.y=p.r||0;}});
+  const n=JOBS.filter(j=>SAVE.done[j.id]).length;if(HSE.cups)HSE.cups.forEach((c,i)=>c.visible=i<Math.ceil(n/4));}
+function hseFurnFree(id){const h=stHome();const placed=h.spots.filter(p=>p&&p.t==='f'&&p.id===id).length;return(h.furn[id]||0)-placed;}
+function hseEnter(){hseBuild();fadeDo(()=>{b3Enter(HSE,HSE.X,HSE.Z+6.2,Math.PI,'HOME SWEET HOME');Cam.yaw=Math.PI;hseRefresh();const h=stHome();if(!h.seen){h.seen=1;save();setTimeout(()=>feed('Your house! Buy furniture at the desk (FURNITURE), then walk to a white circle and press E to put furniture or your stuff there.','#ffe38a'),800);}});play('house_door',0.5);}
+function hseLeave(){fadeDo(()=>{HSE.in=false;b3Leave(HOUSE.x,HOUSE.z-10,Math.PI);HSE.music=0;});play('house_door',0.5);}
+function hseTick(dt){const X=HSE.X,Z=HSE.Z,p=player;if(Math.abs(p.x-X)>40||Math.abs(p.z-Z)>40){HSE.in=false;return;}
+  p.x=clamp(p.x,X-9.45,X+9.45);p.z=clamp(p.z,Z-7.45,Z+7.5);if(p.y<0){p.y=0;p.vy=0;}G.wanted=0;
+  // bump into placed furniture
+  const h=stHome();HSE_SPOTS.forEach((s,i)=>{const q=h.spots[i];if(!q||q.id==='rug'||q.id==='tramp')return;const dx=p.x-(X+s[0]),dz=p.z-(Z+s[1]),d=Math.hypot(dx,dz);if(d<0.85&&d>0.001){p.x+=dx/d*(0.85-d);p.z+=dz/d*(0.85-d);}});
+  const t=G.t;for(const s of HSE.tv)s.material.color.setHSL((t*0.05+HSE.tv.indexOf(s)*0.3)%1,0.7,0.5+Math.sin(t*7)*0.05);
+  for(const f of HSE.fish){f.ph+=dt;f.o.position.set(Math.sin(f.ph*0.8)*0.6,f.y+Math.sin(f.ph*2)*0.05,Math.cos(f.ph*1.3)*0.15);f.o.rotation.y=Math.cos(f.ph*0.8)>0?0:Math.PI;}
+  for(const l of HSE.lamps){if(l.lava)l.o.position.y=0.3+((t*0.25)%1)*0.5;if(l.spin){l.o.rotation.y+=dt;}if(l.gold&&Math.random()<dt*3){const w=new THREE.Vector3();l.o.getWorldPosition(w);puff(w.x+rnd(-0.3,0.3),w.y+1+rnd(0,0.5),w.z+rnd(-0.3,0.3),0xffd21f,0.08,0.7,0.6,0.9);}}
+  for(const b of HSE.disco){b.rotation.y+=dt*1.5;if(HSE.party&&Math.random()<dt*10){const w=new THREE.Vector3();b.getWorldPosition(w);puff(X+rnd(-9,9),0.1,Z+rnd(-7,7),pick([0xff3a3a,0x3a8aff,0x7dff7d,0xffd21f,0xff5ab0]),0.5,0.6,0,0.7);}}
+  if(HSE.music>0){HSE.jT-=dt;if(HSE.jT<=0&&AU.ctx){HSE.jT=3.2;const N=[[523,659,784,659],[440,554,659,554],[392,494,587,494],[349,440,523,440]][Math.floor(t/3.2)%4];N.forEach((f,i)=>{tone(f,0.25,'square',0.035,0,i*0.4);tone(f/2,0.35,'triangle',0.04,0,i*0.4);});tone(N[0]/4,0.2,'sine',0.06,0,0);tone(N[0]/4,0.2,'sine',0.06,0,1.6);}}}
+// place / use panels
+function hseSpotPanel(i){const h=stHome();const p=h.spots[i];
+  if(p){const nm=p.t==='f'?stF(p.id).name:ITEMS[p.id].name;panel(nm.toUpperCase(),c=>{if(p.t==='f'&&stF(p.id).use)row(c,'Use it',stF(p.id).desc,'Use','g',()=>{closePanels();hseUse(p.id);});
+    row(c,'Turn it','Spin it to face another way','Turn','b',()=>{p.r=((p.r||0)+Math.PI/2)%(Math.PI*2);save();hseRefresh();hseSpotPanel(i);});
+    row(c,'Pick it up',p.t==='f'?'Back into your furniture list':'Back into your bag','Pick up','d',()=>{h.spots[i]=null;if(p.t==='i'){if(invAdd(p.id,1)<1){h.store.push(p.id);feed('Bag full: it went to your storage chest.','#ffe38a');}}save();hseRefresh();closePanels();});});return;}
+  panel('PUT SOMETHING HERE',c=>{let any=false;c.insertAdjacentHTML('beforeend','<h3 style="margin:4px 0">Your furniture</h3>');
+    for(const f of FURN){const free=hseFurnFree(f.id);if(free>0){any=true;row(c,f.name,f.desc+' (you have '+free+' not placed)','Place','g',()=>{h.spots[i]={t:'f',id:f.id,r:0};save();hseRefresh();closePanels();play('wood',0.5);});}}
+    if(!FURN.some(f=>hseFurnFree(f.id)>0))c.insertAdjacentHTML('beforeend','<div style="opacity:.7">No furniture yet. Buy some at the FURNITURE desk.</div>');
+    c.insertAdjacentHTML('beforeend','<h3 style="margin:10px 0 4px">Your stuff (from your bag)</h3>');let st=false;const seen={};
+    for(let k=0;k<SAVE.inv.length;k++){const s=SAVE.inv[k];const it=ITEMS[s.id];if(!it||!(it.deco||it.toy||it.acc)||seen[s.id])continue;seen[s.id]=1;st=true;row(c,it.name,it.desc,'Place','g',()=>{const j=SAVE.inv.findIndex(q=>q.id===s.id);if(j<0)return;invTake(j);stAccCheck();accVisual();h.spots[i]={t:'i',id:s.id,r:0};save();hseRefresh();closePanels();play('cloth',0.5);});}
+    if(!st)c.insertAdjacentHTML('beforeend','<div style="opacity:.7">Nothing to show off yet. Steal the Golden Plushie, win plushies at the claw machine, or buy toys at the Hood Mall!</div>');
+    if(h.store.length){c.insertAdjacentHTML('beforeend','<h3 style="margin:10px 0 4px">From your storage chest</h3>');const sn={};for(const id of h.store){if(sn[id])continue;sn[id]=1;const it=ITEMS[id];if(!it)continue;row(c,it.name,it.desc,'Place','g',()=>{const j=h.store.indexOf(id);if(j<0)return;h.store.splice(j,1);h.spots[i]={t:'i',id,r:0};save();hseRefresh();closePanels();});}}});}
+function hseCatalog(){const h=stHome();panel('FURNITURE CATALOG',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Buy furniture, then put it on a white circle in your house. Cash: <b>$'+G.cash+'</b></div>');
+  for(const f of FURN){const own=h.furn[f.id]||0;row(c,f.name,f.desc+' - $'+f.price+(own?' (you have '+own+')':''),'Buy','g',()=>{if(cxOn&&cxOn()){cheatNo();return;}if(G.cash<f.price){feed('Not enough cash.');play('ui_err',0.5);return;}cash(-f.price);h.furn[f.id]=own+1;save();play('coin',0.4);feed('Bought: '+f.name+'! Walk to a white circle and press E to put it there.','#7dff7d');
+    if(FURN.filter(q=>h.furn[q.id]).length>=5)Jobs.add('decorator',1);hseCatalog();});}});}
+function hseChest(){const h=stHome();panel('STORAGE CHEST',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Things that did not fit in your bag end up here.</div>');if(!h.store.length)c.insertAdjacentHTML('beforeend','<div style="opacity:.7">Empty.</div>');
+  h.store.forEach((id,k)=>{const it=ITEMS[id];if(!it)return;row(c,it.name,it.desc,'Take','g',()=>{if(invAdd(id,1)<1){feed('Your bag is full.','#ff9');return;}h.store.splice(k,1);save();hseChest();});});});}
+function hseUse(id){const P=player;
+  if(id==='tv'){try{const s=(typeof TV!=='undefined'&&TV.q&&TV.q.length)?pick(TV.q):'Breaking news: a hoodie kid bought a TV.';feed('HOOD TV: '+s,'#ffe38a');}catch(e){}play('click',0.4);}
+  else if(id==='game'){showMsg('YOU PLAYED THE HOOD GUYS IN THE HOOD GUYS',2.5);feed('Whoa. A game inside the game.','#c8f');}
+  else if(id==='arcade'){const sc=Math.floor(rnd(1,999))*10;const h=stHome();h.best=Math.max(h.best||0,sc);save();play('laser',0.3,1.5);showMsg('SCORE: '+sc+(sc>=h.best?' NEW BEST!':''),2.2);}
+  else if(id==='fridge'){const h=stHome();if(h.fridge===G.day){feed('The fridge is empty. More soda tomorrow!','#aaa');return;}h.fridge=G.day;save();stGive('soda',1);play('bottle',0.5);}
+  else if(id==='juke'){HSE.music=HSE.music?0:1;HSE.jT=0;feed(HSE.music?'The jukebox is playing! (use it again to stop)':'Music off.','#ffe38a');}
+  else if(id==='tramp'){P.vy=13;P.y=Math.max(P.y,0.4);play('boing',0.5,1.1);popText('BOING!',P.x,3,P.z,'#9cf',0.8);}
+  else if(id==='disco'){HSE.party=!HSE.party;HSE.music=HSE.party?1:HSE.music;HSE.jT=0;showMsg(HSE.party?'PARTY TIME!':'Party over.',2);}
+  else if(id==='chair'){showMsg('Chilling...',1.5);P.hp=Math.min(100,P.hp+20);}
+  else if(id==='throne'){showMsg('KING OF THE HOOD',2.5);play('levelup',0.4,0.8);}}
+const ST_JOBS=[{id:'decorator',name:'Interior Designer',desc:'Own 5 different kinds of furniture in your house.',goal:1,reward:500}];
+function stInit(){for(const j of ST_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);stHome();stAcc();
+  try{if(typeof ZONES!=='undefined'&&!ZONES.some(z=>z.id==='house'))ZONES.push({id:'house',hit:(c)=>Math.abs(c.x-HSE.X)<50&&Math.abs(c.z-HSE.Z)<50,on:()=>HSE.in});hseBuild();}catch(e){console.warn('house',e);}
+  {const _b=b3In;b3In=function(){return _b()||HSE.in;};}
+  {const _hp=housePanel;HSE.old=_hp;housePanel=function(){if(SAVE.house&&!HSE.in){try{lwSet(d=>{d.house=(d.house|0)+1;});}catch(e){}hseEnter();return;}return _hp.apply(this,arguments);};}
+  {const _mp=mallPanel;mallPanel=function(k){
+    if(k==='malltoy'){panel('TOY STORE',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Everything goes in your bag (press I). Plushies and toys can go in your house too!</div>');
+      for(const[id,p]of[['yoyo',15],['bubbles',10],['duck',5],['plush_rex',40],['plush_cow',40]])stBuy(c,id,p,()=>mallPanel(k));for(const[id,p]of[['firework',20],['smoke',300],['energy',40]])stBuy(c,id,p,()=>mallPanel(k));});return;}
+    if(k==='mallgame'){panel('GAME SHOP',c=>{c.insertAdjacentHTML('beforeend','<div style="line-height:1.5;margin-bottom:8px">The shelves are full of games called "The Hood Guys". There is a poster: <b>"THE HOOD GUYS 3: COMING SOON?"</b><br>The shop guy says: "Have you tried the Boss Rush? It is by the Monster Arena."</div>');
+      stBuy(c,'keychain',15,()=>mallPanel(k),'Game Controller Keychain');stBuy(c,'poster',25,()=>mallPanel(k));stBuy(c,'headphones',400,()=>mallPanel(k),'Gamer Headphones');});return;}
+    if(k==='mallclaw'){stClaw();return;}
+    const r=_mp(k);if(k==='mallhood'){const c=document.querySelector('#pnl .box > div');if(c)stMallAcc(c);}return r;};}
+  {const _ce=m2ChaseEnd;m2ChaseEnd=function(won){const had=!!HM2.chase;const r=_ce.apply(this,arguments);if(won&&had){stGive('goldrex',1,true);setTimeout(()=>feed('The Golden T-Rex Plushie is in your bag! Press I. Put it on show in your house!','#ffd21f'),1200);}return r;};}
+  {const _vg=volGem;volGem=function(){const had=!!b3Sv().gem;const r=_vg.apply(this,arguments);if(!had&&b3Sv().gem)stGive('firegem',1);return r;};}
+  {const _bp=buildPlayerModel;buildPlayerModel=function(){const r=_bp.apply(this,arguments);try{accVisual();}catch(e){}return r;};}
+  {const _c=rideCam;rideCam=function(dt){if(HSE.in&&!RIDE.on){if(K.KeyQ)Cam.yaw+=dt*2,Cam.lastMove=G.t;if(K.KeyZ)Cam.yaw-=dt*2,Cam.lastMove=G.t;
+      if(G.t-Cam.lastMove>1.4&&(K.KeyW||K.ArrowUp||(Touch.act&&Math.abs(Touch.y)>0.3)))Cam.yaw+=angDiff(Cam.yaw,player.h)*clamp(dt*1.2,0,1);
+      const des=new THREE.Vector3(player.x-Math.sin(Cam.yaw)*6,player.y+7.5,player.z-Math.cos(Cam.yaw)*6);camPos.lerp(des,clamp(dt*5,0,1));camera.position.copy(camPos);camLook.lerp(new THREE.Vector3(player.x,player.y+1,player.z),clamp(dt*8,0,1));camera.lookAt(camLook);return true;}return _c(dt);};}
+  setTimeout(()=>{try{accVisual();}catch(e){}},300);}
+{const _l=extraLabel3;extraLabel3=function(d){const k=d.kind;
+  if(k==='hspot'){const p=stHome().spots[+d.name.slice(4)];return p?'Press E: '+(p.t==='f'?stF(p.id).name:ITEMS[p.id].name):'Press E: Put something here';}
+  const L={hsexit:'Press E: Go outside',hsbed:'Press E: Sleep (heal + morning)',hscouch:'Press E: Chill until 8 PM',hscat:'Press E: Furniture catalog',hstroph:'Press E: Trophies, garage and more',hschest:'Press E: Storage chest'};if(L[k])return L[k];return _l(d);};}
+{const _p=extraPlace3;extraPlace3=function(d){const k=d.kind;
+  if(k==='hspot'){hseSpotPanel(+d.name.slice(4));return true;}if(k==='hsexit'){hseLeave();return true;}if(k==='hscat'){hseCatalog();return true;}if(k==='hschest'){hseChest();return true;}if(k==='hstroph'){HSE.old();return true;}
+  if(k==='hsbed'){player.hp=100;G.time=8*60;G.day++;save();showMsg('GOOD MORNING!',2);feed('Good morning! Day '+G.day,'#ffe9a8');return true;}
+  if(k==='hscouch'){if(G.time>=20*60)G.day++;G.time=20*60;save();showMsg('Chilling... it is 8 PM now.',2);return true;}return _p(d);};}
+
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
 // far away but still updated every frame (thousands of objects and extra lights). Now each area is packed into its own group that is only attached
@@ -10248,7 +10449,7 @@ const GUIDE_LIST=[
   {id:'backrooms',name:'Glitch into the Backrooms',how:'A darker square of grass east of the city, south of the farm. Stand on it.',at:()=>[BRSQ.x,BRSQ.z]},
   {id:'ratking',name:'Beat the Rat King',how:'Go down into the subway and hit the cracked wall at the end of the tunnel.',at:()=>[-54,-22]},
   {id:'ghostbuster',name:'Bust the ghosts',how:'The Haunted House, at NIGHT. Bonk the ghosts.',at:()=>[HAUNT.x,HAUNT.z-14]},
-  {id:'house',name:'Buy your own house',how:'$15000. It has a bed and a couch.',at:()=>[-340,40]},
+  {id:'house',name:'Buy your own house',how:'$5000. Go inside, buy furniture and show off your stuff.',at:()=>[-340,40]},
   {id:'cowiest',name:'The Cowiest Challenge',how:'The hardest challenge in the game. The board is at Happy Acres Farm.',at:()=>[430,24]}];
 const GD={t:null,beam:null,el:null};
 function guideNext(){return GUIDE_LIST.filter(g=>!(SAVE.done&&SAVE.done[g.id])&&JOBS.some(j=>j.id===g.id));}
@@ -10683,7 +10884,7 @@ function loopBody(now){let dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
     for(const v of V){if(v.type==='plane'&&!v.broken)continue;vehicleVisual(v,dt);}
     if(G.car&&G.car.broken&&G.car.type==='plane'&&G.car.y<=0.1){}
     if(player.hp<=0){player.hp=1;knockedOut();}
-    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
+    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);stTick(dt);roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
     // engine + siren audio
     if(AU.ctx){const v=G.car;AU.engG.gain.setTargetAtTime(v?0.05+Math.min(0.06,Math.abs(v.spd)*0.002):0,AU.ctx.currentTime,0.1);if(v)AU.eng.frequency.setTargetAtTime(v.type==='plane'?60+v.throttle*80:40+Math.abs(v.spd)*3,AU.ctx.currentTime,0.1);
       let near=1e9;for(const c of COPS)near=Math.min(near,dist2(c.x,c.z,player.x,player.z));const sv=G.wanted>0&&near<150*150?0.06*(1-Math.sqrt(near)/150):0;AU.sirG.gain.setTargetAtTime(sv,AU.ctx.currentTime,0.2);AU.sir.frequency.setTargetAtTime(Math.floor(G.t*1.5)%2?950:700,AU.ctx.currentTime,0.05);sndTick(dt);radioTick();AU.radioGain.gain.value=G.car?0.35:0.12;}
@@ -10701,7 +10902,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
