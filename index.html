@@ -9427,7 +9427,7 @@ function talTick(dt){for(const P of TAL.crowd){const k=TAL.on&&TAL.t>0?1:0.3;P.r
     if(n.el)n.el.style.top=(262-11-dtn*115)+'px';if(dtn<-0.25){n.done=true;n.missed=true;if(n.el)n.el.remove();}}
   if(TAL.t>25.5)talEnd();}
 function talEnd(){TAL.on=false;emoteStop();if(TAL.ui){TAL.ui.remove();TAL.ui=null;}Cam.lastMove=G.t;Cam.dist=TAL.camD||7;const acc=TAL.total?Math.max(0,(TAL.hits-TAL.miss*0.3)/TAL.total):0;
-  const sc=[0,1,2].map(i=>clamp(Math.round(3.6+acc*6.6+rnd(-0.6,0.6)+(TAL.score/TAL.total>0.5?0.4:0)),1,10));const total=sc[0]+sc[1]+sc[2];const s=b2Sv();s.best=Math.max(s.best,total);
+  const sc=[0,1,2].map(i=>clamp(Math.round(3.6+acc*6.6+rnd(-0.6,0.6)+(TAL.score/TAL.total>0.5?0.4:0)),1,10));const total=sc[0]+sc[1]+sc[2];TAL.sc=sc;TAL.madT=G.t+90;TAL.jDown=[0,0,0];const s=b2Sv();s.best=Math.max(s.best,total);
   for(const c of TAL.cards)scene.remove(c);TAL.cards=[];for(let i=0;i<3;i++){const P=TAL.judges[i];const card=textSprite(String(sc[i]),sc[i]>=9?'#7dff7d':sc[i]>=6?'#ffd21f':'#ff7070',1.4);card.position.set(TAL.x-3+i*3,3.4,TAL.z+10.6);scene.add(card);TAL.cards.push(card);P.armR.rotation.z=2.8;}
   setTimeout(()=>{for(const c of TAL.cards)scene.remove(c);TAL.cards=[];for(const P of TAL.judges)P.armR.rotation.z=0;},9000);
   const win=total>=27;const first=win&&!s.talent;if(win)s.talent++;save();
@@ -10377,7 +10377,7 @@ function hseUse(id){const P=player;
   else if(id==='chair'){showMsg('Chilling...',1.5);P.hp=Math.min(100,P.hp+20);}
   else if(id==='throne'){showMsg('KING OF THE HOOD',2.5);play('levelup',0.4,0.8);}}
 const ST_JOBS=[{id:'decorator',name:'Interior Designer',desc:'Own 5 different kinds of furniture in your house.',goal:1,reward:500}];
-function stInit(){for(const j of ST_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);stHome();stAcc();
+function stInit(){try{jbInit();}catch(e){console.warn('jb',e);}for(const j of ST_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);stHome();stAcc();
   try{if(typeof ZONES!=='undefined'&&!ZONES.some(z=>z.id==='house'))ZONES.push({id:'house',hit:(c)=>Math.abs(c.x-HSE.X)<50&&Math.abs(c.z-HSE.Z)<50,on:()=>HSE.in});hseBuild();}catch(e){console.warn('house',e);}
   {const _b=b3In;b3In=function(){return _b()||HSE.in;};}
   {const _hp=housePanel;HSE.old=_hp;housePanel=function(){if(SAVE.house&&!HSE.in){try{lwSet(d=>{d.house=(d.house|0)+1;});}catch(e){}hseEnter();return;}return _hp.apply(this,arguments);};}
@@ -10402,6 +10402,18 @@ function stInit(){for(const j of ST_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push
   if(k==='hspot'){hseSpotPanel(+d.name.slice(4));return true;}if(k==='hsexit'){hseLeave();return true;}if(k==='hscat'){hseCatalog();return true;}if(k==='hschest'){hseChest();return true;}if(k==='hstroph'){HSE.old();return true;}
   if(k==='hsbed'){player.hp=100;G.time=8*60;G.day++;save();showMsg('GOOD MORNING!',2);feed('Good morning! Day '+G.day,'#ffe9a8');return true;}
   if(k==='hscouch'){if(G.time>=20*60)G.day++;G.time=20*60;save();showMsg('Chilling... it is 8 PM now.',2);return true;}return _p(d);};}
+
+// ---------- Hood's Got Talent: bonk the judges who gave you a bad score (Irfan 2026-12-08) ----------
+const JB_JOBS=[{id:'badreview',name:'Bad Review',desc:'Bonk a Talent Show judge who gave you a bad score.',goal:1,reward:200}];
+function jbInit(){for(const j of JB_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);
+  for(let i=0;i<3;i++)XT.push({jb:1,get on(){return !!(TAL.sc&&TAL.sc[i]<6&&G.t<TAL.madT&&!TAL.on&&!(TAL.jDown&&TAL.jDown[i]>G.t));},get x(){return TAL.x-3+i*3;},y:1.1,get z(){return TAL.z+11;},r:0.9,hh:1.3,hit(n){jbHit(i);}});
+  {const _e=talEnd;talEnd=function(){const r=_e.apply(this,arguments);try{if(TAL.sc&&TAL.sc.some(v=>v<6))setTimeout(()=>feed('A judge gave you a BAD score? Go bonk them! (bat, punch or anything)','#ff9090'),1500);}catch(e){}return r;};}}
+function jbHit(i){const P=TAL.judges[i];if(!P)return;TAL.jDown[i]=G.t+6;try{play(pk('punch1','punch2','punch3'),0.6);play(pk('hurtm1','hurtm2','hurtm3'),0.4);}catch(e){}shake(0.15);
+  const jx=TAL.x-3+i*3,jz=TAL.z+11;P.root.rotation.x=-1.3;P.root.position.y=0.4;if(P.dizzy)P.dizzy.visible=true;for(let k=0;k<6;k++)puff(jx+rnd(-0.6,0.6),1.4,jz+rnd(-0.6,0.6),0xffe060,0.25,0.6,2,0.9);
+  const old=TAL.sc[i];TAL.sc[i]=10;popText(pick(['OW! OKAY OKAY, 10!','FINE! TEN! TEN!','I CHANGED MY MIND! 10!']),jx,3.2,jz,'#ffd21f',0.8);
+  if(TAL.cards[i]){scene.remove(TAL.cards[i]);}const card=textSprite('10','#7dff7d',1.4);card.position.set(jx,3.4,TAL.z+10.6);scene.add(card);TAL.cards[i]=card;
+  Jobs.add('badreview',1);addWanted(1,'You bonked a judge!');
+  setTimeout(()=>{P.root.rotation.x=0;P.root.position.y=0;if(P.dizzy)P.dizzy.visible=false;popText(pick(['Ow...','Harsh crowd today.','I need a new job.']),jx,2.6,jz,'#fff',0.6);},6000);}
 
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
