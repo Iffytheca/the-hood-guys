@@ -9829,7 +9829,7 @@ function m2Tick(dt){try{m2RichTick();if(MALL.in&&!HM2.wasIn){const s=m2Sv();if(!
   if(!MALL.in&&HM2.wasIn){if(HM2.race)m2RaceEnd(false);if(HM2.chase&&!HM2.chase.done){HM2.chase.done=1;const C=HM2.chase;HM2.chase=null;HM2.cops.forEach(c=>scene.remove(c.m.root));HM2.cops=[];HM2.idle.forEach(c=>c.root.visible=true);if(HM2.red)HM2.red.style.opacity=0;if(HM2.plush)HM2.plush.visible=true;modeHud('');}}
   HM2.wasIn=MALL.in;if(HM2.plush)HM2.plush.rotation.y+=dt*1.2;for(const t of HM2.tramps)t.sq=Math.max(0,t.sq-dt*4);if(!MALL.in)return;
   if(HM2.race)m2RaceTick(dt);if(HM2.chase)m2ChaseTick(dt);m2TrampTick(dt);m2TalkTick(dt);}catch(e){console.warn('m2',e);}}
-{const _l=extraLabel3;extraLabel3=function(d){const k=d.kind;if(k==='mallcart')return HM2.race?'':'Press E: Shopping Cart Race';if(k==='mallplush')return HM2.chase?'':(m2Sv().plushT>G.t?'The plushie is locked away for now':'Press E: Grab the Golden Plushie (uh oh)');if(k==='mallout'&&HM2.chase)return 'RUN!';return _l(d);};}
+{const _l=extraLabel3;extraLabel3=function(d){const k=d.kind;if(k==='mallcart')return HM2.race?'':'Press E: Shopping Cart Race';if(k==='mallplush')return HM2.chase?'':(m2Sv().plushT>G.t?'The plushie is locked away. Back in '+Math.ceil((m2Sv().plushT-G.t)/60)+' min':'Press E: Grab the Golden Plushie (uh oh)');if(k==='mallout'&&HM2.chase)return 'RUN!';return _l(d);};}
 {const _p=extraPlace3;extraPlace3=function(d){const k=d.kind;if(k==='mallcart'){m2RaceStart();return true;}if(k==='mallplush'){m2Grab();return true;}if(k==='mallout'&&HM2.chase){m2ChaseEnd(true);return true;}if(k==='mallout'&&HM2.race){m2RaceEnd(false);}return _p(d);};}
 // ------------------------------------------------------------------ the inside of the mall (rebuilt 2026-12-07: "IT LOOKS BAD")
 function m2Sign(text,bg,fg,w,h,x,y,z,ry,both){const a=makeSign(text,bg,fg,w,h);a.material.side=THREE.FrontSide;a.position.set(x,y,z);a.rotation.y=ry||0;scene.add(a);
@@ -10377,7 +10377,7 @@ function hseUse(id){const P=player;
   else if(id==='chair'){showMsg('Chilling...',1.5);P.hp=Math.min(100,P.hp+20);}
   else if(id==='throne'){showMsg('KING OF THE HOOD',2.5);play('levelup',0.4,0.8);}}
 const ST_JOBS=[{id:'decorator',name:'Interior Designer',desc:'Own 5 different kinds of furniture in your house.',goal:1,reward:500}];
-function stInit(){try{jbInit();}catch(e){console.warn('jb',e);}for(const j of ST_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);stHome();stAcc();
+function stInit(){try{const m=m2Sv();if(m.plushT>G.t+300)m.plushT=0;}catch(e){}try{jbInit();}catch(e){console.warn('jb',e);}for(const j of ST_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);stHome();stAcc();
   try{if(typeof ZONES!=='undefined'&&!ZONES.some(z=>z.id==='house'))ZONES.push({id:'house',hit:(c)=>Math.abs(c.x-HSE.X)<50&&Math.abs(c.z-HSE.Z)<50,on:()=>HSE.in});hseBuild();}catch(e){console.warn('house',e);}
   {const _b=b3In;b3In=function(){return _b()||HSE.in;};}
   {const _hp=housePanel;HSE.old=_hp;housePanel=function(){if(SAVE.house&&!HSE.in){try{lwSet(d=>{d.house=(d.house|0)+1;});}catch(e){}hseEnter();return;}return _hp.apply(this,arguments);};}
