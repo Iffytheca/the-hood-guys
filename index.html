@@ -9,6 +9,12 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0b0d12">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<script>(function(){try{var c=document.createElement('canvas');if(c.getContext('webgl2')||c.getContext('webgl')||c.getContext('experimental-webgl'))return;}catch(e){}
+addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:999;background:#0b0d12;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font:700 20px Arial;padding:24px';
+d.textContent='The Hood Guys needs 3D graphics (WebGL). Please turn on hardware acceleration in your browser settings, or try Chrome, Edge, Safari or Firefox.';document.body.appendChild(d);});})();</script>
 <script>if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -10488,6 +10494,7 @@ const CREW_NAMES=['Dre','Tiny','Big Mo','Jojo','Skeeter','Kev','Lil Z','Ray Ray'
 const CREW_MAX=6;
 const CREW={list:[],stealT:5,copCD:0,talkT:0};
 function crewSv(){sv();if(!Array.isArray(SAVE.crew)){SAVE.crew=[];for(let i=0;i<(SAVE.buddies||0);i++)SAVE.crew.push({type:'brawler',name:CREW_NAMES[i]});}
+  SAVE.crew=SAVE.crew.filter(m=>m&&typeof m==='object'&&CREW_TYPES[m.type]).slice(0,CREW_MAX);for(const m of SAVE.crew)m.name=String(m.name||'Hood Guy').replace(/[^A-Za-z0-9 .'-]/g,'').slice(0,16)||'Hood Guy';
   if(!SAVE.crewRules)SAVE.crewRules={where:'follow',cops:true,steal:false,help:true,gx:0,gz:0};return SAVE.crew;}
 function crewRules(){crewSv();return SAVE.crewRules;}
 function crewMake(c){const T=CREW_TYPES[c.type]||CREW_TYPES.brawler;const P=makePerson({hood:true,shirt:T.col,pants:c.type==='sneak'?0x111111:0x2a3550,shoe:0xeeeeee});
@@ -10874,7 +10881,7 @@ function h2Init(){for(const f of FURN){if(f.id!=='rug')f.use=1;}
     if(id==='tramp'){g.userData.net=g.children[0];g.userData.sq=0;}
     if(id==='lava'){g.userData.glass=g.children[1];g.children[1].material=g.children[1].material.clone();g.userData.blob=g.children[2];}
     if(id==='plant'){const lv=new THREE.Group();for(const c of g.children.slice(1))lv.add(c);g.add(lv);g.userData.leaves=lv;}};}
-  {const _r=hseRefresh;hseRefresh=function(){H2.screens=H2.screens.filter(S=>false);const r=_r.apply(this,arguments);for(const f of HSE.fish)f.y0=f.y;return r;};}
+  {const _r=hseRefresh;hseRefresh=function(){for(const S of H2.screens){try{S.tx.dispose();S.mesh.material.dispose();}catch(e){}}H2.screens=[];const r=_r.apply(this,arguments);for(const f of HSE.fish)f.y0=f.y;return r;};}
   hseUse=function(id){const i=h2NearSpot(id);if(i>=0)h2Use(i);};
   {const _c=hseCatalog;hseCatalog=function(){_c.apply(this,arguments);const c=document.querySelector('#pnl .box > div');if(!c)return;const h=stHome();const placed=h.spots.map((p,i)=>[p,i]).filter(q=>q[0]&&q[0].t==='f');
     if(placed.length){c.insertAdjacentHTML('beforeend','<h3 style="margin:10px 0 4px">Move furniture</h3><div style="opacity:.8;margin-bottom:4px">Put something away, then place it on another white circle.</div>');for(const[p,i]of placed)row(c,stF(p.id).name,'Circle '+(i+1),'Put away','b',()=>{if(p.id==='juke')muSet('juke',0);h2PutAway(i);hseCatalog();});}};}
@@ -10894,6 +10901,53 @@ function h2Init(){for(const f of FURN){if(f.id!=='rug')f.use=1;}
   if(k==='hsbed'){h2Sleep('bed');return true;}
   if(k==='hspot'){const i=+d.name.slice(4),p=stHome().spots[i];if(p&&p.t==='f'){h2Use(i);return true;}}
   return _p(d);};}
+
+// ===== STRONGER CODE + NEWER DEVICES (v76, Irfan 2026-12-09: "make its code stronger, adaptable to newer devices, strong code and few vulnerabilities") =====
+// 1. Phone sleep / tab switch: the game saves and pauses its sound, then picks up again cleanly.
+// 2. Sound unlock on the first tap (iPhone/iPad and new Android browsers block sound until you touch the screen).
+// 3. Screen changes: rotation, split screen, folding phones and browser bars all resize the game properly.
+// 4. Notches and rounded corners: buttons and the HUD stay inside the safe area.
+// 5. Any stray error anywhere is caught and counted (the game keeps running), plus a save checker for the newer systems.
+const RBS={hidden:false,lastSave:0,unlocked:false};
+function rbAudioUnlock(){try{if(AU.ctx&&AU.ctx.state!=='running'&&!RBS.hidden)AU.ctx.resume();}catch(e){}}
+function rbResize(){try{onResize();}catch(e){}}
+function rbSaveNow(){try{if(G.started){save();RBS.lastSave=Date.now();}}catch(e){}}
+// keep newer save parts sane (house, crew, high scores, music settings)
+function rbCheck(){if(!G.started)return;const num=(v,lo,hi,d)=>{v=+v;return isFinite(v)?Math.max(lo,Math.min(hi,v)):d;};
+  try{const h=SAVE.home;if(h&&typeof h==='object'){if(!Array.isArray(h.spots))h.spots=[];h.spots.length=Math.min(h.spots.length,HSE_SPOTS.length);
+      for(let i=0;i<h.spots.length;i++){const q=h.spots[i];if(q&&!(q.t==='f'&&stF(q.id))&&!(q.t==='i'&&ITEMS[q.id]))h.spots[i]=null;}
+      if(!h.furn||typeof h.furn!=='object')h.furn={};for(const k in h.furn){if(!stF(k))delete h.furn[k];else h.furn[k]=Math.floor(num(h.furn[k],0,20,0));}
+      if(h.hi&&typeof h.hi==='object')for(const k in h.hi)h.hi[k]=Math.floor(num(h.hi[k],0,99999,0));h.plant=Math.floor(num(h.plant||0,0,999,0));}
+    if(!isFinite(G.time))G.time=8*60;if(!isFinite(G.day)||G.day<1)G.day=1;
+    if(H2&&!isFinite(H2.vol))H2.vol=1;}catch(e){}}
+function rbInit(){
+  // tab hidden / phone locked: save + quiet; back again: resume sound, no giant time jump
+  document.addEventListener('visibilitychange',()=>{RBS.hidden=document.hidden;if(document.hidden){rbSaveNow();try{if(AU.ctx&&AU.ctx.state==='running')AU.ctx.suspend();}catch(e){}}
+    else{try{if(AU.ctx&&G.started)AU.ctx.resume();}catch(e){}try{lastT=performance.now();}catch(e){}rbResize();}});
+  addEventListener('pagehide',rbSaveNow);addEventListener('freeze',rbSaveNow);
+  for(const ev of['pointerdown','touchend','keydown','click'])addEventListener(ev,rbAudioUnlock,{passive:true});
+  // rotation, split screen, foldables, browser bars
+  addEventListener('orientationchange',()=>{setTimeout(rbResize,250);setTimeout(rbResize,800);});
+  if(window.visualViewport)visualViewport.addEventListener('resize',rbResize);
+  if(window.ResizeObserver)try{new ResizeObserver(()=>rbResize()).observe(document.documentElement);}catch(e){}
+  if(window.matchMedia)try{matchMedia('(resolution: '+(window.devicePixelRatio||1)+'dppx)').addEventListener('change',()=>{try{PERF.base=Math.min(devicePixelRatio||1,IS_TOUCH?1.25:1.5);}catch(e){}rbResize();});}catch(e){}
+  // catch stray errors from timers, sound loading and promises too
+  addEventListener('error',e=>{try{GUARD.errs++;}catch(_){}});
+  addEventListener('unhandledrejection',e=>{try{GUARD.errs++;e.preventDefault();}catch(_){}});
+  // auto save every 60 s while playing, in case the browser gets closed
+  setInterval(()=>{if(G.started&&!G.paused&&Date.now()-RBS.lastSave>60000)rbSaveNow();},15000);
+  setInterval(rbCheck,3000);
+  // notch / rounded-corner safe areas
+  const st=document.createElement('style');st.textContent='#hud{top:env(safe-area-inset-top,0px);right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px);left:env(safe-area-inset-left,0px)}'+
+    '#touch{top:env(safe-area-inset-top,0px);right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px);left:env(safe-area-inset-left,0px)}'+
+    '.panel{padding:max(14px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}#gcon{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}'+
+    '@media (prefers-reduced-motion: reduce){#stars.flash .st.on{animation:none}}'+
+    // short landscape phones (most new phones turned sideways): smaller top bar, HUD and a bottom row for GUN/BOMB/EMOTE so nothing overlaps
+    '@media (max-height:520px){#topbtns .btn{white-space:nowrap;letter-spacing:0;padding:4px 8px!important;font-size:11px!important}#money{font-size:22px!important;top:6px}#stars{top:34px}#stars .st{width:18px;height:18px}#hp{top:56px;width:130px;height:9px}#clock{top:68px;font-size:12px}#wep{top:86px!important;font-size:12px}'+
+    'body.touch #tbGun{right:390px!important;bottom:16px!important}body.touch #tbBomb{right:330px!important;bottom:16px!important}body.touch #tbEmote{right:270px!important;bottom:16px!important}body.touch #tbGun,body.touch #tbBomb,body.touch #tbEmote{width:52px!important;height:52px!important;font-size:12px}}'+
+    // tall narrow phones (portrait): top buttons wrap into 2 rows on the right, the money and health go under them
+    '@media (max-width:600px) and (orientation:portrait){body.touch #topbtns{left:136px!important;right:6px!important;transform:none!important;flex-wrap:wrap;justify-content:flex-end;top:6px!important;gap:4px}body.touch #topbtns .btn{white-space:nowrap;letter-spacing:0;padding:4px 7px!important;font-size:10px!important}'+
+    '#money{top:98px!important;font-size:22px!important}#stars{top:126px}#stars .st{width:18px;height:18px}#hp{top:148px;width:120px;height:9px}#clock{top:160px;font-size:12px}#wep{top:176px!important;font-size:12px}body.touch #radio{top:194px}#feed{top:214px!important;right:14px;font-size:12px}}';document.head.appendChild(st);}
 
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
@@ -11394,7 +11448,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
