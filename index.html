@@ -10920,7 +10920,7 @@ function rbCheck(){if(!G.started)return;const num=(v,lo,hi,d)=>{v=+v;return isFi
       if(h.hi&&typeof h.hi==='object')for(const k in h.hi)h.hi[k]=Math.floor(num(h.hi[k],0,99999,0));h.plant=Math.floor(num(h.plant||0,0,999,0));}
     if(!isFinite(G.time))G.time=8*60;if(!isFinite(G.day)||G.day<1)G.day=1;
     if(H2&&!isFinite(H2.vol))H2.vol=1;}catch(e){}}
-function rbInit(){
+function rbInit(){try{rbTapInit();}catch(e){console.warn('tap',e);}
   // tab hidden / phone locked: save + quiet; back again: resume sound, no giant time jump
   document.addEventListener('visibilitychange',()=>{RBS.hidden=document.hidden;if(document.hidden){rbSaveNow();try{if(AU.ctx&&AU.ctx.state==='running')AU.ctx.suspend();}catch(e){}}
     else{try{if(AU.ctx&&G.started)AU.ctx.resume();}catch(e){}try{lastT=performance.now();}catch(e){}rbResize();}});
@@ -10978,7 +10978,26 @@ function rbDeclutter(){if(!IS_TOUCH)return;const tb=$('topbtns');
   // no HIT button on foot: a quick tap on the screen hits / fires (Irfan: "remove hit button you can tap instead")
   {const taps={};canvas.addEventListener('touchstart',e=>{for(const t of e.changedTouches)taps[t.identifier]={x:t.clientX,y:t.clientY,t:performance.now()};},{passive:true});
     canvas.addEventListener('touchend',e=>{for(const t of e.changedTouches){const s=taps[t.identifier];delete taps[t.identifier];if(!s||G.paused||!G.started||G.car)continue;
-      if(performance.now()-s.t<280&&Math.hypot(t.clientX-s.x,t.clientY-s.y)<14){Touch.tankP=true;Touch.actP=true;Touch.fireP=true;Touch.fire=true;setTimeout(()=>{Touch.fire=false;},120);}}},{passive:true});}}
+      if(performance.now()-s.t<280&&Math.hypot(t.clientX-s.x,t.clientY-s.y)<14){Touch.tankP=true;Touch.actP=true;Touch.fireP=true;Touch.fire=true;setTimeout(()=>{Touch.fire=false;},120);try{rbTapCount();}catch(e){}}}},{passive:true});}}
+// ===== TAP MASTER HOODIE (v79, Irfan: "add special mobile hoodie, how it should look and name") =====
+// Only on phones and tablets: tap the screen 25 times to hit something and you unlock it.
+// Look: phone-black hoodie with a glowing phone screen on the chest (tiny Hood Guy + app icons), cyan "tap ripple" rings on the sleeves,
+// and "TAP MASTER" with signal bars on the back.
+function rbTapTex(){return hdTex('tapfront',128,160,(g,W,H)=>{g.fillStyle='#0b0d14';g.fillRect(0,0,W,H);g.fillStyle='#3ad8ff';g.fillRect(6,6,W-12,H-12);
+  const gr=g.createLinearGradient(0,10,0,H-10);gr.addColorStop(0,'#1b3a7a');gr.addColorStop(1,'#5a2a9a');g.fillStyle=gr;g.fillRect(10,16,W-20,H-30);
+  g.fillStyle='#0b0d14';g.fillRect(W/2-12,8,24,5);g.fillStyle='#fff';g.fillRect(W/2-10,H-10,20,3);
+  const ic=['#ffd21f','#2fa84f','#e83030','#ff8a00'];for(let i=0;i<4;i++){g.fillStyle=ic[i];g.fillRect(18+i*24,24,16,16);}
+  g.fillStyle='#262626';g.fillRect(48,70,32,30);g.fillStyle='#ffd8b0';g.fillRect(54,58,20,18);g.fillStyle='#262626';g.fillRect(50,54,28,8);g.fillStyle='#111';g.fillRect(58,64,4,4);g.fillRect(66,64,4,4);g.fillStyle='#2a3550';g.fillRect(50,100,12,22);g.fillRect(66,100,12,22);
+  g.font='900 18px Arial';g.textAlign='center';g.fillStyle='#fff';g.fillText('TAP!',W/2,H-18);});}
+function rbTapBack(){return hdTex('tapback',256,96,(g,W,H)=>{g.clearRect(0,0,W,H);g.font='900 40px Impact,Arial Black,sans-serif';g.textAlign='center';g.fillStyle='#3ad8ff';g.strokeStyle='#000';g.lineWidth=6;g.strokeText('TAP MASTER',W/2,60);g.fillText('TAP MASTER',W/2,60);
+  for(let i=0;i<4;i++){g.fillStyle=i<4?'#3ad8ff':'#555';g.fillRect(W/2-22+i*12,84-(i+1)*7,8,(i+1)*7);}});}
+function rbTapInit(){if(!HOODIES.some(h=>h.id==='tapmaster'))HOODIES.push({id:'tapmaster',name:'Tap Master Hoodie',col:0x0c0e16,price:0,secret:true});
+  if(!JOBS.some(j=>j.id==='tapmaster'))JOBS.push({id:'tapmaster',name:'Tap Master',desc:'Phones and tablets only: tap the screen 25 times to hit things.',goal:1,reward:500});
+  {const _d=hoodieDeco;hoodieDeco=function(P,id){if(id!=='tapmaster')return _d.apply(this,arguments);const B=P.body;
+    hdDecal(rbTapTex(),0.22,0.27,0,1.33,0.212,B,0,true);hdDecal(rbTapBack(),0.56,0.21,0,1.34,-0.203,B,Math.PI,true);
+    const glow=hdGlow(0x3ad8ff);for(const a of[P.armL,P.armR]){for(const y of[-0.32,-0.5]){const r=new THREE.Mesh(BOX,glow);r.scale.set(0.2,0.04,0.22);r.position.set(0,y,0);a.add(r);}}
+    const cuff=new THREE.Mesh(BOX,glow);cuff.scale.set(0.64,0.05,0.38);cuff.position.set(0,0.94,0);B.add(cuff);};}}
+function rbTapCount(){if(!IS_TOUCH)return;SAVE.tapN=(SAVE.tapN|0)+1;if(SAVE.tapN===25&&!(SAVE.hoodies||[]).includes('tapmaster')){unlockHoodie('tapmaster','Tap Master Hoodie');Jobs.add('tapmaster',1);showMsg('TAP MASTER HOODIE UNLOCKED!',3);try{SFX.win();}catch(e){}save();}}
 
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
