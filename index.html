@@ -10960,13 +10960,25 @@ function rbDeclutter(){if(!IS_TOUCH)return;const tb=$('topbtns');
   const f=$('feed');if(f&&window.MutationObserver)new MutationObserver(()=>{while(f.children.length>2)f.lastChild.remove();}).observe(f,{childList:true});
   const st=document.createElement('style');st.textContent=
     'body.touch #topbtns .btn:not(#bMenu){display:none!important}body.touch #topbtns{top:max(8px,env(safe-area-inset-top,0px))!important}body.touch #bMenu{padding:6px 16px!important;font-size:13px!important;opacity:.9}'+
-    'body.touch #tbRadio,body.touch #tbEmote{display:none!important}body.touch #touch .tb{background:#ffffff18;border-color:#ffffff45;color:#ffffffd0}'+
+    'body.touch #tbRadio{display:none!important}body.touch:not(.moreon) #tbGun,body.touch:not(.moreon) #tbBomb,body.touch:not(.moreon) #tbEmote{display:none!important}body.touch.onfoot #tbHit{display:none!important}'+
+    'body.touch #tbMore{right:270px!important;bottom:16px!important;width:52px!important;height:52px!important;font-size:12px}body.touch.moreon #tbMore{background:#ffffff55}'+
+    'body.touch #tbGun,body.touch #tbBomb,body.touch #tbEmote{bottom:76px!important;width:52px!important;height:52px!important;font-size:12px}body.touch #tbGun{right:270px!important}body.touch #tbBomb{right:330px!important}body.touch #tbEmote{right:390px!important}body.touch #touch .tb{background:#ffffff18;border-color:#ffffff45;color:#ffffffd0}'+
     'body.touch #mini{width:104px;height:104px;opacity:.9}body.touch #feed{top:122px;font-size:12px;max-width:min(60vw,420px);opacity:.85}body.touch #feed div{padding:3px 8px!important}'+
     'body.touch #msg{font-size:clamp(20px,5vw,34px)}body.touch #hint{font-size:13px;padding:5px 12px}body.touch #obj{font-size:12px;max-width:200px;opacity:.85}'+
     'body.touch #money{font-size:22px}body.touch #stars .st{width:18px;height:18px}body.touch #stars{top:36px}body.touch #hp{top:58px;width:120px;height:8px}body.touch #clock{top:70px;font-size:12px}body.touch #wep{top:86px!important;font-size:12px}body.touch #radio{top:104px!important}'+
-    '@media (max-height:520px){body.touch #tbGun{right:270px!important}body.touch #tbBomb{right:330px!important}}'+'@media (orientation:portrait){body.touch #hint{bottom:auto;top:46%}}';
+    '@media (orientation:portrait){body.touch #hint{bottom:auto;top:46%}body.touch #tbMore{right:40px!important;bottom:104px!important}body.touch #tbGun{right:40px!important;bottom:270px!important}body.touch #tbBomb{right:40px!important;bottom:330px!important}body.touch #tbEmote{right:40px!important;bottom:390px!important}}';
   {const _h=hint;hint=function(t){return _h(typeof t==='string'?t.replace(/^Press E( to)?:?\s*/,'Tap USE: ').replace(/Press E/g,'Tap USE'):t);};}
-  document.head.appendChild(st);}
+  document.head.appendChild(st);
+  // MORE button: tap to show GUN, BOMB, EMOTE (Irfan: "maybe bomb and gun and emote in more"). Closes by itself after 5 s.
+  {const T=$('touch');if(T&&!$('tbMore')){const m=document.createElement('div');m.className='tb';m.id='tbMore';m.textContent='MORE';T.appendChild(m);let t=0;
+    const close=()=>{document.body.classList.remove('moreon');m.textContent='MORE';};
+    m.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();const on=document.body.classList.toggle('moreon');m.textContent=on?'CLOSE':'MORE';clearTimeout(t);if(on)t=setTimeout(close,5000);},{passive:false});
+    for(const id of['tbGun','tbBomb','tbEmote']){const b=$(id);if(b)b.addEventListener('touchstart',()=>{clearTimeout(t);t=setTimeout(close,5000);},{passive:true});}
+    setInterval(()=>{m.style.display=G.car?'none':'flex';if(G.car)close();document.body.classList.toggle('onfoot',!G.car);},250);}}
+  // no HIT button on foot: a quick tap on the screen hits / fires (Irfan: "remove hit button you can tap instead")
+  {const taps={};canvas.addEventListener('touchstart',e=>{for(const t of e.changedTouches)taps[t.identifier]={x:t.clientX,y:t.clientY,t:performance.now()};},{passive:true});
+    canvas.addEventListener('touchend',e=>{for(const t of e.changedTouches){const s=taps[t.identifier];delete taps[t.identifier];if(!s||G.paused||!G.started||G.car)continue;
+      if(performance.now()-s.t<280&&Math.hypot(t.clientX-s.x,t.clientY-s.y)<14){Touch.tankP=true;Touch.actP=true;Touch.fireP=true;Touch.fire=true;setTimeout(()=>{Touch.fire=false;},120);}}},{passive:true});}}
 
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
