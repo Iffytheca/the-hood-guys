@@ -11108,7 +11108,7 @@ function dcVerdict(k){if(DC.verdict)return;DC.verdict=k;closePanels();const J=DC
   else{popText('WHAT?!',DC.jh.x,4.6,DC.jh.z+1,'#ff6a4a',1.4);feed('Judge Antlers: "ROAST THE DEER?! ...COURT IS IN RECESS. BONK TIME!"','#ff6a4a');if(typeof play==='function')play('wood',1);DC.jump=0;}
   for(const d of DC.jury)d.head.rotation.x=k==='sorry'?0.3:-0.35;save();}
 function dcLeave(){DC.in=false;const x=DC.rx,z=DC.rz;fadeDo(()=>{b3Leave(x,z,0);if(DC.verdict==='roast')setTimeout(()=>{showMsg('BONKER DEER!',2.5);feed('Every deer is a BONKER deer until tomorrow (real day). They will chase you and bonk you!','#ff9a6a');},600);DC.verdict='';});}
-function dcTick(dt){
+function dcTick(dt){try{djTick(dt);}catch(e){}
   // waiting to be summoned (after the 50th different deer)
   if(DC.pending>0&&!DC.in){DC.pending-=dt;if(DC.pending<=0){if(G.paused||player.state==='down'||b3In()||(typeof FB!=='undefined'&&FB.on))DC.pending=2;else dcSummon();}}
   if(!DC.in)return;const J=DC.judge;
@@ -11118,13 +11118,13 @@ function dcTick(dt){
   if(DC.verdict==='roast'&&DC.jump>=0&&J){DC.jump+=dt;const t=clamp(DC.jump/0.9,0,1);const tx=player.x,tz=player.z-1.4;
     J.o.position.set(lerp(DC.jh.x,tx,t),lerp(DC.jh.y,0,t)+Math.sin(t*Math.PI)*3.2,lerp(DC.jh.z,tz,t));J.o.rotation.x=-Math.sin(t*Math.PI)*0.5;
     if(t>=1&&!DC.bonked){DC.bonked=true;popText('BONK!',player.x,2.8,player.z,'#ffd21f',1.5);if(typeof play==='function')play('punch2',0.8);shake(0.5);
-      player.hp=Math.max(5,player.hp-15);knockPlayer(3,J.o.position.x,J.o.position.z);dcSv().bonk=dcToday();Jobs.add('deerroast',1);DC.leaveT=3.6;save();}}
+      player.hp=Math.max(5,player.hp-15);knockPlayer(3,J.o.position.x,J.o.position.z);dcSv().bonk=dcToday();dcSv().roasted=1;Jobs.add('deerroast',1);DC.leaveT=3.6;save();}}
   if(DC.leaveT>0){DC.leaveT-=dt;if(DC.leaveT<=0)dcLeave();}}
 // count shots on different deer
 function dcShot(d){if(!d||d.dcHit||!G.started)return;d.dcHit=1;const s=dcSv();s.n++;const left=(s.trials+1)*DC_NEED-s.n;
   if(left===40||left===25||left===10)feed(pick(['The deer are whispering about you...','You hear angry deer noises in the woods...','Somewhere, a deer is writing your name down.']),'#c8a070');
   if(left<=0&&!DC.pending&&!DC.in)DC.pending=1.5;}
-function dcInit(){try{dcHoodieInit();}catch(e){console.warn('ohdeer',e);}for(const j of DC_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);
+function dcInit(){try{dcHoodieInit();}catch(e){console.warn('ohdeer',e);}try{djInit();}catch(e){console.warn('dj',e);}for(const j of DC_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);
   {const _b=b3In;b3In=function(){return _b()||DC.in;};}
   {const _h=hitThing;hitThing=function(h,dx,dz,pw,w){if(h&&h.kind==='deer'&&w)try{dcShot(h.obj);}catch(e){}return _h.apply(this,arguments);};}
   try{if(typeof ZONES!=='undefined'&&!ZONES.some(z=>z.id==='dcourt'))ZONES.push({id:'dcourt',hit:(c)=>Math.abs(c.x-DC.X)<50&&Math.abs(c.z-DC.Z)<50,on:()=>DC.in});}catch(e){}
@@ -11151,6 +11151,64 @@ function dcHoodieInit(){if(!HOODIES.some(h=>h.id==='ohdeer'))HOODIES.push({id:'o
 function dcWearing(){return G.started&&SAVE.hoodie==='ohdeer';}
 // what the deer say when you wear it (kind teasing, no mean words)
 const DC_MOCK=['NICE COSTUME!','FAKE DEER!','COPYCAT!','HA HA HA!','THOSE ANTLERS ARE PLASTIC!','OH DEER, LOOK AT YOU!','NOT A REAL DEER!','GET HIM!'];
+// ===== SECRET BOSS: JUDGE ANTLERS in the SUPREME DEER COURT (Irfan: only appears after the Deer Court judge bonks you) =====
+// The building shows up in the west woods at (-700,150). Inside is a round courtroom (its own area far away) where Judge Antlers fights:
+// he throws gavels, jumps and slams the floor, and gets dizzy after a slam (hit him then!).
+const DJ={in:false,X:-1950,Z:2600,R:34,built:false,out:false,OX:-700,OZ:150,chk:0,crowd:[]};
+function djUnlocked(){const s=dcSv();return !!(s.roasted||(SAVE.done&&SAVE.done.deerroast));}
+function djBuildOut(){if(DJ.out)return;DJ.out=true;const X=DJ.OX,Z=DJ.OZ,wm=0xeee6d6;
+  box(16,9,14,wm,X,4.5,Z);box(17,0.8,15,0xd8ccb4,X,9.2,Z);addSolid(X-8,Z-7,X+8,Z+7,9.6,'djhouse');
+  const roof=new THREE.Mesh(new THREE.CylinderGeometry(0,11,4,4),mat(0x8a5a32));roof.rotation.y=Math.PI/4;roof.scale.set(1,1,0.85);roof.position.set(X,11.6,Z);roof.castShadow=true;scene.add(roof);
+  for(let k=-2;k<=2;k++){const c=new THREE.Mesh(CYL,mat(0xf8f2e4));c.scale.set(0.55,8.4,0.55);c.position.set(X+9.2,4.2,Z+k*2.8);c.castShadow=true;scene.add(c);}
+  box(2.4,0.6,14,0xd8ccb4,X+9.2,8.6,Z);box(3,0.4,7,0xbdb29a,X+9.6,0.2,Z);
+  box(0.3,5,3.4,0x4a2a12,X+8.05,2.5,Z);const sg=makeSign('SUPREME DEER COURT','#2a1a0a','#ffd21f',10,1.8);sg.position.set(X+10.5,10.4,Z);sg.rotation.y=Math.PI/2;scene.add(sg);
+  // golden antlers on the roof
+  const gold=new THREE.MeshLambertMaterial({color:0xffcc33,emissive:0x553300});for(const s of[-1,1]){const a=box(0.5,4,0.5,gold,X,15,Z+s*1.4);a.rotation.x=s*0.4;const b=box(0.4,2,0.4,gold,X,16,Z+s*2.6);b.rotation.x=s*1.1;const c=box(0.4,1.8,0.4,gold,X+0.8,16.4,Z+s*1.6);c.rotation.z=-0.6;}
+  addPlace('djdoor',X+11,Z,2.6,'Supreme Deer Court');}
+function djBuild(){if(DJ.built)return;DJ.built=true;const X=DJ.X,Z=DJ.Z,R=DJ.R,n0=scene.children.length;
+  const gr=new THREE.Mesh(new THREE.PlaneGeometry(140,140),mat(0x2a2a30));gr.rotation.x=-Math.PI/2;gr.position.set(X,-0.03,Z);scene.add(gr);
+  const fl=new THREE.Mesh(new THREE.CircleGeometry(R+2,48),mat(0xe8e0d0));fl.rotation.x=-Math.PI/2;fl.position.set(X,0.01,Z);fl.receiveShadow=true;scene.add(fl);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(10,11,40),mat(0x8a1a1a));ring.rotation.x=-Math.PI/2;ring.position.set(X,0.03,Z);scene.add(ring);
+  const seal=new THREE.Mesh(new THREE.CircleGeometry(4,32),mat(0xd8b040));seal.rotation.x=-Math.PI/2;seal.position.set(X,0.03,Z);scene.add(seal);
+  const wall=new THREE.Mesh(new THREE.CylinderGeometry(R+2,R+2,14,48,1,true),new THREE.MeshLambertMaterial({color:0xd8ccb4,side:THREE.BackSide}));wall.position.set(X,7,Z);wall.receiveShadow=true;scene.add(wall);
+  for(let k=0;k<16;k++){const a=k/16*Math.PI*2;const c=new THREE.Mesh(CYL,mat(0xf8f2e4));c.scale.set(0.8,13,0.8);c.position.set(X+Math.sin(a)*(R+0.6),6.5,Z+Math.cos(a)*(R+0.6));c.castShadow=true;scene.add(c);}
+  // judge's bench at the back, banner, jury stands around the edge with deer watching
+  box(16,4,3,0x5a321a,X,2,Z-R+1);box(17,0.4,3.6,0x3a1e0e,X,4.2,Z-R+1);const sg=makeSign('SUPREME DEER COURT','#2a1a0a','#ffd21f',14,2.4);sg.position.set(X,10,Z-R-1);scene.add(sg);
+  DJ.crowd=[];for(let k=0;k<14;k++){const a=Math.PI*0.25+k/13*Math.PI*1.5;const r=R-0.5;const x=X+Math.sin(a)*r,z=Z-Math.cos(a)*r;box(3,1.2,2.2,0x6a3a1a,x,0.6,z);
+    const d=dcDeer(x,z,Math.atan2(X-x,Z-z),0.8,k%4===0);d.o.position.y=1.2;DJ.crowd.push(d);}
+  box(4,6,0.6,0x4a2a12,X,3,Z+R+1.6);addPlace('djexit',X,Z+R-2,2.6,'Exit');
+  zoneAdopt('djc',n0);}
+function djMake(){const o=new THREE.Group(),b=new THREE.Group();o.add(b);const fur=mat(0x8a5a32),rb=mat(0x15151c),wig=mat(0xf4f2ea),ant=mat(0xd8c8a0),dark=mat(0x2a1a10);
+  for(const s of[-1,1]){box(0.5,2,0.55,fur,s*0.5,1,0,o);box(0.56,0.3,0.7,dark,s*0.5,0.12,0.06,o);}
+  box(2.2,2.8,1.4,rb,0,3.2,0,b);box(2.4,0.9,1.6,rb,0,2.1,0,b);box(0.6,0.8,0.1,mat(0xffffff),0,4.2,0.72,b);
+  const head=new THREE.Group();head.position.set(0,5.1,0.1);b.add(head);box(0.9,0.9,1.2,fur,0,0,0.25,head);box(0.5,0.38,0.25,dark,0,-0.12,0.9,head);
+  for(const s of[-1,1]){box(0.18,0.18,0.06,0xffffff,s*0.3,0.18,0.86,head);box(0.09,0.09,0.06,0x111111,s*0.3,0.18,0.9,head);const br=box(0.32,0.08,0.06,dark,s*0.3,0.36,0.88,head);br.rotation.z=s*0.4;
+    const e=box(0.2,0.5,0.15,fur,s*0.55,0.45,-0.05,head);e.rotation.z=s*0.9;
+    const a=box(0.14,1.3,0.14,ant,s*0.35,1.05,-0.05,head);a.rotation.z=-s*0.35;const a2=box(0.12,0.8,0.12,ant,s*0.75,1.55,0.15,head);a2.rotation.z=-s*0.9;const a3=box(0.12,0.7,0.12,ant,s*0.6,1.75,-0.25,head);a3.rotation.x=-0.6;
+    for(let k=0;k<3;k++){const w=new THREE.Mesh(SPH,wig);w.scale.set(0.28,0.28,0.28);w.position.set(s*0.55,0.05-k*0.32,-0.15);head.add(w);}}
+  const wt=new THREE.Mesh(SPH,wig);wt.scale.set(0.55,0.3,0.65);wt.position.set(0,0.48,0);head.add(wt);
+  const arm=(s)=>{const g=new THREE.Group();g.position.set(s*1.3,4.3,0);b.add(g);box(0.55,1.8,0.6,rb,0,-0.8,0,g);box(0.45,0.35,0.5,dark,0,-1.8,0,g);return g;};
+  const aL=arm(-1),aR=arm(1);const gv=new THREE.Group();gv.position.set(0,-1.9,0.3);aR.add(gv);box(0.18,0.18,1.6,0x6a3a1a,0,0,0.6,gv);box(0.7,0.7,1.1,0x5a3010,0,0,1.5,gv);box(0.74,0.16,1.14,0xd8b040,0,0,1.5,gv);
+  o.scale.setScalar(1.4);o.traverse(c=>{if(c.isMesh)c.castShadow=true;});return{o,parts:{aL,aR,b,head}};}
+function djEnter(){if(FB.on){feed('Finish the other fight first.','#ff9');return;}if(G.wanted>=3){feed('The court is closed while the cops are chasing you!','#ff9');return;}djBuild();
+  fadeDo(()=>{b3Enter(DJ,DJ.X,DJ.Z+DJ.R-6,Math.PI,'SUPREME DEER COURT');Cam.yaw=Math.PI;
+    const first=!dcSv().judge;cutscene('SUPREME DEER COURT',(first?'<b>JUDGE ANTLERS:</b> YOU AGAIN?! You said you would ROAST the deer!<br>This is the SUPREME Deer Court. No jury. No lawyers. Just me and my GAVEL.<br><br>Court is in session... BONK TIME!':'<b>JUDGE ANTLERS:</b> Back for a retrial? Fine. ORDER IN THE COURT!'),()=>{djFight();},'Bring it on!');});}
+function djFight(){if(!DJ.in||FB.on)return;const X=DJ.X,Z=DJ.Z;
+  fcBossStart('deerjudge',{x:X,z:Z-12,name:'JUDGE ANTLERS',beh:'chimpo',hp:300,pk:0x5a3010,arena:{X,Z,R:DJ.R,trees:[]},make:djMake,onWin:djWin});
+  try{const tag=FB.o.children.find(c=>c.isSprite);if(tag)tag.position.y=6.4;}catch(e){}play('wood',1);setTimeout(()=>play('wood',1),250);}
+function djWin(){const s=dcSv();const first=!s.judge;s.judge=1;s.bonk='';SFX.win();for(const d of DJ.crowd)d.head.rotation.x=0.3;
+  if(first){Jobs.add('deerjudge',1);cutscene('CASE DISMISSED!','Judge Antlers drops his gavel, sits down on the floor and takes off his wig.<br><br><b>"Fine. FINE. You win. Court is closed. The deer will calm down... for today."</b><br><br>The Bonker Deer go back to normal.',null,'Yes!');}
+  else{cash(300,DJ.X,DJ.Z);showMsg('RETRIAL WON!',2.5);}save();}
+function djLeave(){if(FB.on&&FB.id==='deerjudge')fcBossEnd(false,true);DJ.in=false;fadeDo(()=>{b3Leave(DJ.OX+13,DJ.OZ,Math.PI/2);});}
+function djTick(dt){DJ.chk-=dt;if(DJ.chk<=0){DJ.chk=2;if(!DJ.out&&G.started&&djUnlocked()){djBuildOut();const s=dcSv();if(!s.djSeen){s.djSeen=1;save();setTimeout(()=>{showMsg('SOMETHING APPEARED...',3);feed('A huge courthouse with golden antlers appeared in the west woods. Judge Antlers is waiting...','#ffd21f');},2500);}}}
+  if(!DJ.in)return;const p=player,dx=p.x-DJ.X,dz=p.z-DJ.Z,dd=Math.hypot(dx,dz),L=DJ.R-1.2;if(dd>L){p.x=DJ.X+dx/dd*L;p.z=DJ.Z+dz/dd*L;}if(G.wanted)G.wanted=0;
+  for(let i=0;i<DJ.crowd.length;i++){const d=DJ.crowd[i];d.o.position.y=1.2+(FB.on?Math.abs(Math.sin(G.t*6+i))*0.25:0);}}
+function djInit(){if(!JOBS.some(j=>j.id==='deerjudge'))JOBS.push({id:'deerjudge',name:'Case Dismissed',desc:'Secret: beat Judge Antlers in the Supreme Deer Court.',goal:1,reward:3000});
+  try{if(typeof ZONES!=='undefined'&&!ZONES.some(z=>z.id==='djc'))ZONES.push({id:'djc',hit:(c)=>Math.abs(c.x-DJ.X)<75&&Math.abs(c.z-DJ.Z)<75,on:()=>DJ.in});}catch(e){}
+  {const _b=b3In;b3In=function(){return _b()||DJ.in;};}
+  {const _l=extraLabel3;extraLabel3=function(d){if(d.kind==='djdoor')return 'Press E: Enter the Supreme Deer Court';if(d.kind==='djexit')return FB.on?'Press E: Run away (gives up the fight)':'Press E: Leave the court';return _l(d);};}
+  {const _p=extraPlace3;extraPlace3=function(d){if(d.kind==='djdoor'){djEnter();return true;}if(d.kind==='djexit'){djLeave();return true;}return _p(d);};}
+  {const _k=knockedOut;knockedOut=function(){if(DJ.in){if(FB.on&&FB.id==='deerjudge')fcBossEnd(false,true);DJ.in=false;feed('Judge Antlers: "GUILTY of being knocked out! Come back when you are ready."','#ff9a6a');}return _k.apply(this,arguments);};}}
 
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
