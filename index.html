@@ -5406,12 +5406,18 @@ function deerTick(dt){if(!G.started)return;deerSigns();const pl=G.car||player;
     else{d.o.rotation.z=0;
       // scared by you, cars, guns, bombs
       const near=G.car?(Math.abs(G.car.spd)>3&&dd<28*28):dd<16*16;
-      if(d.state!=='flee'&&d.state!=='cross'&&d.state!=='freeze'&&(near||(G.gunT>G.t&&dd<70*70))){d.state='flee';d.t=rnd(5,8);d.fx=pl.x;d.fz=pl.z;}
+      const bk=typeof dcBonkers==='function'&&dcBonkers();if(bk&&d.state!=='bonk'&&dd<45*45&&!b3In()){d.state='bonk';d.bcd=1;popText(pick(['GRR!','BONK TIME!','ROAST ME?!']),d.x,2.6,d.z,'#ff6a4a',0.8);}
+      if(d.state!=='flee'&&d.state!=='cross'&&d.state!=='freeze'&&d.state!=='bonk'&&(near||(G.gunT>G.t&&dd<70*70))){d.state='flee';d.t=rnd(5,8);d.fx=pl.x;d.fz=pl.z;}
       if(d.state==='cross'&&G.car&&d.freezeOk&&dd<30*30){d.state='freeze';d.t=rnd(1,2);d.freezeOk=false;popText('!',d.x,2.6,d.z,'#fff',0.8);}
       if(d.state==='graze'){if(d.t<=0){d.state=Math.random()<0.5?'walk':'graze';d.t=rnd(2,6);d.th=d.h+rnd(-1.5,1.5);}d.head.rotation.x=lerp(d.head.rotation.x,1.1,dt*3);}
       else if(d.state==='walk'){spd=1.3;anim=0.5;d.h+=angDiff(d.h,d.th)*dt*2;if(d.t<=0){d.state='graze';d.t=rnd(2,6);}d.head.rotation.x=lerp(d.head.rotation.x,0,dt*3);if(!deerSpotOk(d.x+Math.sin(d.h)*4,d.z+Math.cos(d.h)*4))d.th=Math.atan2(-d.x,-d.z)+Math.PI;}
       else if(d.state==='flee'){const dx=d.x-d.fx,dz=d.z-d.fz;d.h+=angDiff(d.h,Math.atan2(dx,dz))*dt*4;spd=11;anim=1.2;d.head.rotation.x=lerp(d.head.rotation.x,-0.2,dt*5);if(d.t<=0){d.state='graze';d.t=rnd(2,5);}}
       else if(d.state==='cross'){spd=6;anim=1;d.head.rotation.x=0;if(d.t<=0){d.state='flee';d.t=4;d.fx=d.x-Math.sin(d.h);d.fz=d.z-Math.cos(d.h);}}
+      else if(d.state==='bonk'){// BONKER DEER (Deer Court): chase you and bonk you
+        d.bcd=(d.bcd||0)-dt;d.h+=angDiff(d.h,Math.atan2(pl.x-d.x,pl.z-d.z))*dt*5;spd=G.car?13:8.5;anim=1.2;d.head.rotation.x=lerp(d.head.rotation.x,0.5,dt*6);
+        if(!bk||dd>70*70){d.state='graze';d.t=2;}
+        else if(dd<(G.car?3.2:1.7)*(G.car?3.2:1.7)){spd=0;if(d.bcd<=0){d.bcd=2.6;popText(pick(['BONK!','HEADBUTT!','OH DEER!']),pl.x,2.8,pl.z,'#ff8040',0.9);if(typeof play==='function')play(pick(['punch1','punch3']),0.6);
+          if(G.car){G.car.hp-=4;shake(0.25);}else{player.hp=Math.max(1,player.hp-6);knockPlayer(1.2,d.x,d.z);}}}}
       else if(d.state==='freeze'){d.head.rotation.x=-0.3;d.head.rotation.y=Math.sin(G.t*3)*0.3;if(d.t<=0){d.state='cross';d.t=5;d.head.rotation.y=0;}}
       d.x+=Math.sin(d.h)*spd*dt;d.z+=Math.cos(d.h)*spd*dt;d.ph+=dt*spd*1.6;d.y=anim>1?Math.abs(Math.sin(d.ph*0.5))*0.45:0;
       const q={x:d.x,z:d.z};collide(q,0.6,0.5);d.x=q.x;d.z=q.z;
@@ -5700,8 +5706,8 @@ const CHEATS={
 const SEC={buf:'',moon:false,big:false,fast:false,rainbowCar:false,ufoForce:false,rain:0,rainT:0,nextRain:rnd(200,400),rainbow:0,jetO:null,jetSnd:null,rainSnd:null};
 // CHEATS_ON=false: Irfan asked (2026-12-04) to switch the codes off so the game is not overpowered. The code stays here; set true to bring them back.
 const CHEATS_ON=false;
-function tryCheat(code){code=(code||'').toUpperCase().replace(/[^A-Z]/g,'');if(code==='CHEATTEST'){cxTrial();return true;}if(ITEM_CODES[code]){giveCode(code);return true;}if(!CHEATS_ON){feed('Nothing happens...','#aaa');return false;}const f=CHEATS[code];if(!f){feed('Nothing happens...','#aaa');return false;}if($('pnl'))closePanels();closeEmoteMenu();for(const k in keyMap)keyMap[k]=false;const r=f();showMsg('CHEAT: '+code,2);feed('Cheat on: '+r,'#ffe9a8');SFX.levelup&&SFX.levelup();seen('cheat');return true;}
-addEventListener('keydown',e=>{if(!G.started||!e.key||e.key.length!==1||(e.target&&e.target.tagName==='INPUT'))return;SEC.buf=(SEC.buf+e.key.toUpperCase()).slice(-10);for(const c of Object.keys(ITEM_CODES).concat(['CHEATTEST'],CHEATS_ON?Object.keys(CHEATS):[])){if(SEC.buf.endsWith(c)){SEC.buf='';tryCheat(c);break;}}});
+function tryCheat(code){code=(code||'').toUpperCase().replace(/[^A-Z]/g,'');if(ITEM_CODES[code]){giveCode(code);return true;}if(!CHEATS_ON){feed('Nothing happens...','#aaa');return false;}const f=CHEATS[code];if(!f){feed('Nothing happens...','#aaa');return false;}if($('pnl'))closePanels();closeEmoteMenu();for(const k in keyMap)keyMap[k]=false;const r=f();showMsg('CHEAT: '+code,2);feed('Cheat on: '+r,'#ffe9a8');SFX.levelup&&SFX.levelup();seen('cheat');return true;}
+addEventListener('keydown',e=>{if(!G.started||!e.key||e.key.length!==1||(e.target&&e.target.tagName==='INPUT'))return;SEC.buf=(SEC.buf+e.key.toUpperCase()).slice(-10);for(const c of Object.keys(ITEM_CODES).concat(CHEATS_ON?Object.keys(CHEATS):[])){if(SEC.buf.endsWith(c)){SEC.buf='';tryCheat(c);break;}}});
 function bigHeads(){const s=SEC.big?2.2:1;if(player.P)player.P.head.scale.setScalar(s);for(const p of PEDS)p.P.head.scale.setScalar(s);}
 
 // ---------- golden tokens + jetpack ----------
@@ -6656,8 +6662,7 @@ const ITEM_CODES={
   PARTY:{give:[['firework',5]],txt:'5 Fireworks'},
   POOF:{give:[['smoke',1]],txt:'a Smoke Bomb'},
   MEDIC:{give:[['medkit',1]],txt:'a Medkit'},
-  BACKPACK:{bag:1,txt:'a School Backpack'},
-  MOOOOO:{hoodie:'longword',hname:'The 1000-Letter Hoodie',txt:'The 1000-Letter Hoodie'}};
+  BACKPACK:{bag:1,txt:'a School Backpack'}};
 const INV={energyT:0,fw:[]};
 function invInit(){if(!Array.isArray(SAVE.inv))SAVE.inv=[];if(SAVE.bag===undefined)SAVE.bag=0;if(!Array.isArray(SAVE.codes))SAVE.codes=[];}
 function invSlots(){invInit();return BAGS[SAVE.bag].slots;}
@@ -7624,7 +7629,7 @@ function gCaught(why){const first=!SAVE.cheater;SAVE.cheater=true;if(first){G.ca
 function cheatNo(){feed('The Cheater Hoodie is stuck! It will never come off.','#ff6a6a');try{play('cloth',0.5,0.6);}catch(e){}}
 const CX={t:0,trial:0,prev:null};
 function cxOn(){return !!SAVE.cheater||CX.trial>performance.now();}
-// test code CHEATTEST: wear it for 60 seconds, then it comes off by itself (only real cheaters keep it)
+// (old 60-second Cheater Hoodie test removed from codes; cxTrial kept unused)
 function cxTrial(){if(SAVE.cheater){cheatNo();return;}if(CX.trial>performance.now()){feed('The test is already running.','#aaa');return;}CX.prev=SAVE.hoodie;CX.trial=performance.now()+60000;cheatWear();if(player.hp>25)player.hp=25;
   showMsg('CHEATER HOODIE TEST: 60 SECONDS',3);feed('Test only! The Cheater Hoodie comes off in 60 seconds. Real cheaters keep it forever.','#ff9a6a');}
 function cxTrialEnd(){const was=!!CX.trial;CX.trial=0;SAVE.hoodies=(SAVE.hoodies||['black']).filter(h=>h!=='cheater');if(!SAVE.hoodies.length)SAVE.hoodies=['black'];
@@ -8405,7 +8410,7 @@ function roccoReturnTick(){if(RB.on||SAVE.rocco||SAVE.done.redboss||GANG.list.le
 
 // ===== THE 1000-LETTER HOODIE (2026-12-06, Abdullah's idea) =====
 // The hardest hoodie in the game. Its name is one word that is 1000 letters long.
-// Earned by finishing the "Cowiest Challenge" (12 steps + a weird cow). Free test code: MOOOOO.
+// Earned by finishing the "Cowiest Challenge" (12 steps + a weird cow).
 // Wearing it: U = random unhinged power (cow stampede, dance party with the police, Rex roar, cow rain). Random Rex roars and cow crashes happen by themselves.
 const LW_WORD=(()=>{const syl=['moo','hood','bonk','cow','rex','roar','chaos','glitch','zoo','wee','dance','cop','splat','boing','yeet','honk','snack','wobble','zap','oof','flop','bam','skrrt','noodle','wiggle','burp','plop','zoink','blep','squish'];
   let s=0x5eed,w='';const r=()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff;};while(w.length<1000)w+=syl[Math.floor(r()*syl.length)];w=w.slice(0,1000);return w[0].toUpperCase()+w.slice(1);})();
@@ -10937,7 +10942,7 @@ function rbCheck(){if(!G.started)return;const num=(v,lo,hi,d)=>{v=+v;return isFi
       if(h.hi&&typeof h.hi==='object')for(const k in h.hi)h.hi[k]=Math.floor(num(h.hi[k],0,99999,0));h.plant=Math.floor(num(h.plant||0,0,999,0));}
     if(!isFinite(G.time))G.time=8*60;if(!isFinite(G.day)||G.day<1)G.day=1;
     if(H2&&!isFinite(H2.vol))H2.vol=1;}catch(e){}}
-function rbInit(){try{rbTapInit();}catch(e){console.warn('tap',e);}
+function rbInit(){try{rbTapInit();}catch(e){console.warn('tap',e);}try{rbHarden();}catch(e){console.warn('harden',e);}
   // tab hidden / phone locked: save + quiet; back again: resume sound, no giant time jump
   document.addEventListener('visibilitychange',()=>{RBS.hidden=document.hidden;if(document.hidden){rbSaveNow();try{if(AU.ctx&&AU.ctx.state==='running')AU.ctx.suspend();}catch(e){}}
     else{try{if(AU.ctx&&G.started)AU.ctx.resume();}catch(e){}try{lastT=performance.now();}catch(e){}rbResize();}});
@@ -11015,6 +11020,112 @@ function rbTapInit(){if(!HOODIES.some(h=>h.id==='tapmaster'))HOODIES.push({id:'t
     const glow=hdGlow(0x3ad8ff);for(const a of[P.armL,P.armR]){for(const y of[-0.32,-0.5]){const r=new THREE.Mesh(BOX,glow);r.scale.set(0.2,0.04,0.22);r.position.set(0,y,0);a.add(r);}}
     const cuff=new THREE.Mesh(BOX,glow);cuff.scale.set(0.64,0.05,0.38);cuff.position.set(0,0.94,0);B.add(cuff);};}}
 function rbTapCount(){if(!IS_TOUCH)return;SAVE.tapN=(SAVE.tapN|0)+1;if(SAVE.tapN===25&&!(SAVE.hoodies||[]).includes('tapmaster')){unlockHoodie('tapmaster','Tap Master Hoodie');Jobs.add('tapmaster',1);showMsg('TAP MASTER HOODIE UNLOCKED!',3);try{SFX.win();}catch(e){}save();}}
+// ===== EXTRA SAFETY NETS (2026-12-09, Irfan: "make the code so strong") =====
+// (rbWatch runs every frame from the game loop, so one broken thing can't spread to others)
+// 1. Broken numbers: if you, a car or a person ever gets an impossible position (NaN), they are put back at their last good spot instead of vanishing or freezing the camera.
+// 2. Saves: if the browser refuses to save (storage full), you get told once instead of losing progress silently.
+// 3. Modes: a locked mode can't be forced open by editing browser storage.
+// 4. Text boxes: every typed text is limited in length.
+const RBX={good:new WeakMap(),warned:false,t:0};
+function rbFin(o){return o&&isFinite(o.x)&&isFinite(o.z)&&(o.y===undefined||isFinite(o.y));}
+function rbWatch(){const fix=(o,name)=>{if(!o)return;if(rbFin(o)){RBX.good.set(o,{x:o.x,y:o.y,z:o.z});return;}const g=RBX.good.get(o)||{x:player.x+rnd(-40,40),y:0,z:player.z+rnd(-40,40)};o.x=g.x;o.z=g.z;if(o.y!==undefined)o.y=isFinite(g.y)?g.y:0;
+    for(const k of['vx','vy','vz','spd'])if(k in o&&!isFinite(o[k]))o[k]=0;RBS.nanFix=(RBS.nanFix||0)+1;if(RBS.nanFix<4)console.warn('Hood Guys fixed a broken position: '+name);};
+  try{fix(player,'player');if(!isFinite(player.hp))player.hp=100;if(!isFinite(G.cash))G.cash=0;if(!isFinite(G.wanted))G.wanted=0;
+    for(const v of V)fix(v,'car');for(const p of PEDS)fix(p,'person');if(typeof DEER!=='undefined')for(const d of DEER)fix(d,'deer');
+    const c=camera.position;if(!isFinite(c.x)||!isFinite(c.y)||!isFinite(c.z))c.set(player.x,player.y+6,player.z+10);}catch(e){}}
+function rbHarden(){
+  {const _w=gWrite;gWrite=function(j){_w(j);try{const K0=gK();if(localStorage.getItem(K0+'s')!==gSig(j)&&!RBX.warned){RBX.warned=true;feed('Your game could not be saved: the browser storage is full. Free some space, then it saves again.','#ff9a6a');}else if(RBX.warned&&localStorage.getItem(K0+'s')===gSig(j))RBX.warned=false;}catch(e){}};}
+  try{if(typeof MODE_ID!=='undefined'&&MODE_ID!=='normal'){const m=MODES.find(x=>x.id===MODE_ID);setTimeout(()=>{try{if(m&&winsCount()<m.wins){sessionStorage.removeItem('hgMode');location.reload();}}catch(e){}},0);}}catch(e){}
+  document.addEventListener('input',e=>{const t=e.target;if(t&&t.tagName==='INPUT'&&(t.type==='text'||t.type==='search'||!t.type)){const mx=t.maxLength>0?Math.min(t.maxLength,40):40;if(t.value.length>mx)t.value=t.value.slice(0,mx);}},true);}
+
+// ===== DEER COURT (secret, 2026-12-09, Irfan) =====
+// Shoot 50 DIFFERENT deer (each deer only counts once) and you get summoned to Deer Court.
+// The judge is a deer (Judge Antlers). Pick:
+//   "Oh deer, I'm sorry"          -> apology accepted, case closed.
+//   "Nah, I might roast the deer" -> the judge jumps over the bench and BONKS you, and every deer is a BONKER deer
+//                                    (they chase you and bonk you) until the next real-world day.
+// Cartoon only: bonks, stars, no blood.
+const DC={in:false,X:650,Z:2600,built:false,pending:0,verdict:'',jump:-1,bonked:false,rx:0,rz:0,reopen:0,judge:null,jury:[],leaveT:0};
+const DC_JOBS=[{id:'deercourt',name:'Oh Deer, Sorry',desc:'Secret: say sorry to the judge in Deer Court.',goal:1,reward:300},
+  {id:'deerroast',name:'Bonker Season',desc:'Secret: get bonked by the Deer Court judge.',goal:1,reward:300}];
+const DC_NEED=50;
+function dcSv(){if(!SAVE.dc||typeof SAVE.dc!=='object'||Array.isArray(SAVE.dc))SAVE.dc={n:0,trials:0,bonk:''};const d=SAVE.dc;
+  d.n=Math.max(0,Math.min(1e6,Math.floor(+d.n||0)));d.trials=Math.max(0,Math.min(1e5,Math.floor(+d.trials||0)));if(typeof d.bonk!=='string'||d.bonk.length>12)d.bonk='';return d;}
+function dcToday(){try{if(typeof rwDay==='function')return rwDay();}catch(e){}const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+function dcBonkers(){if(!G.started)return false;const s=dcSv();return !!s.bonk&&s.bonk===dcToday();}
+// a deer for the court (not part of the wild herd)
+function dcDeer(x,z,ry,sc,robe){const o=new THREE.Group();const fur=mat(0x8a5a32),light=mat(0xe8d8c0),dark=mat(0x2a1a10);
+  box(0.55,0.55,1.3,fur,0,1.02,0,o);box(0.46,0.14,1.0,light,0,0.76,0,o);
+  const neck=box(0.24,0.62,0.26,fur,0,1.42,0.58,o);neck.rotation.x=0.45;
+  const head=new THREE.Group();head.position.set(0,1.72,0.78);o.add(head);
+  box(0.26,0.26,0.42,fur,0,0,0.1,head);box(0.14,0.11,0.08,dark,0,-0.03,0.33,head);box(0.05,0.05,0.02,dark,-0.1,0.05,0.2,head);box(0.05,0.05,0.02,dark,0.1,0.05,0.2,head);
+  for(const s of[-1,1]){const e=box(0.06,0.18,0.1,fur,s*0.15,0.18,-0.04,head);e.rotation.z=s*0.6;}
+  const am=mat(0xd8c8a0);for(const s of[-1,1]){const a=box(0.04,0.4,0.04,am,s*0.1,0.32,-0.02,head);a.rotation.z=s*0.35;const b=box(0.035,0.24,0.035,am,s*0.2,0.46,0.06,head);b.rotation.x=0.6;}
+  for(const[lx,lz]of[[-0.18,0.5],[0.18,0.5],[-0.18,-0.5],[0.18,-0.5]]){box(0.1,0.74,0.11,fur,lx,0.43,lz,o);box(0.11,0.08,0.13,dark,lx,0.04,lz+0.01,o);}
+  if(robe){const rb=mat(0x15151c);box(0.7,0.62,1.36,rb,0,1.05,0,o);box(0.3,0.5,0.32,rb,0,1.4,0.55,o);box(0.18,0.2,0.05,mat(0xffffff),0,1.5,0.74,o);
+    const wig=mat(0xf4f2ea);for(const s of[-1,1])for(let k=0;k<3;k++){const w=new THREE.Mesh(SPH,wig);w.scale.set(0.09,0.09,0.09);w.position.set(s*0.17,0.02-k*0.11,-0.02);head.add(w);}
+    const wt=new THREE.Mesh(SPH,wig);wt.scale.set(0.16,0.1,0.2);wt.position.set(0,0.16,0.02);head.add(wt);}
+  o.scale.setScalar(sc||1);o.position.set(x,0,z);o.rotation.y=ry||0;scene.add(o);return{o,head};}
+function dcBuild(){if(DC.built)return;DC.built=true;const X=DC.X,Z=DC.Z,n0=scene.children.length;
+  const gr=new THREE.Mesh(new THREE.PlaneGeometry(90,90),mat(0x2f6a1a));gr.rotation.x=-Math.PI/2;gr.position.set(X,-0.02,Z);gr.receiveShadow=true;scene.add(gr);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(22,20),mat(0x7a4a22));fl.rotation.x=-Math.PI/2;fl.position.set(X,0.01,Z);fl.receiveShadow=true;scene.add(fl);
+  for(let i=0;i<11;i++)box(0.05,0.02,20,0x4a2a10,X-10+i*2,0.02,Z);
+  const red=new THREE.Mesh(new THREE.PlaneGeometry(2.4,14),mat(0x8a1a1a));red.rotation.x=-Math.PI/2;red.position.set(X,0.03,Z+2);scene.add(red);// red carpet
+  const wc=0xe6dcc4;const wall=(x,z,w,d)=>{box(w,6,d,wc,x,3,z);box(w+0.04,0.3,d+0.04,0x5a3a1a,x,0.15,z);box(w+0.06,0.3,d+0.06,0x5a3a1a,x,6,z);addSolid(x-w/2,z-d/2,x+w/2,z+d/2,6,'dcwall');};
+  wall(X,Z-10,22.3,0.3);wall(X-11,Z,0.3,20.3);wall(X+11,Z,0.3,20.3);wall(X,Z+10,22.3,0.3);
+  for(const s of[-1,1])for(let k=-1;k<=1;k++){box(1.6,2.6,0.08,0x9ad0ff,X+s*11*0.0+k*6,3.4,Z+9.84);}
+  for(const s of[-1,1]){const c=new THREE.Mesh(CYL,mat(0xf2ecdc));c.scale.set(0.45,6,0.45);c.position.set(X+s*7,3,Z-9.4);scene.add(c);}
+  // the judge's bench
+  box(9,2.4,2,0x5a321a,X,1.2,Z-6.4);box(9.4,0.2,2.4,0x3a1e0e,X,2.5,Z-6.4);box(3,3.2,1.6,0x4a2812,X,1.6,Z-7.4);addSolid(X-4.5,Z-7.6,X+4.5,Z-5.4,2.5,'dcbench');
+  const sg=makeSign('DEER COURT','#2a1a0a','#ffd21f',8,1.6);sg.position.set(X,5,Z-9.8);scene.add(sg);
+  const nm=makeSign('JUDGE ANTLERS','#1a1a1a','#fff',3.6,0.6);nm.position.set(X,1.6,Z-5.38);scene.add(nm);
+  // scales of justice (on the wall)
+  box(0.12,1.4,0.1,0xd8b040,X+3.5,4.6,Z-9.75);box(1.6,0.08,0.1,0xd8b040,X+3.5,5.3,Z-9.75);for(const s of[-1,1])box(0.5,0.08,0.3,0xd8b040,X+3.5+s*0.75,4.8,Z-9.7);
+  const J=dcDeer(X,Z-7.2,0,1.6,true);DC.judge=J;DC.jh={x:X,z:Z-7.2,y:1.3};J.o.position.y=1.3;
+  const gav=new THREE.Group();box(0.12,0.12,0.4,0x6a3a1a,0,0,0,gav);box(0.05,0.05,0.5,0x6a3a1a,0,0,0.3,gav);gav.position.set(X+0.9,2.75,Z-6.2);scene.add(gav);DC.gavel=gav;
+  // jury box (left) and benches with deer watching (behind you)
+  box(0.3,1.2,6,0x5a321a,X-6.4,0.6,Z-1);box(4,0.5,6,0x5a321a,X-8.8,0.25,Z-1);addSolid(X-10.8,Z-4,X-6.2,Z+2,1.2,'dcjury');
+  DC.jury=[];for(let k=0;k<6;k++){const d=dcDeer(X-9.6+(k%2)*1.6,Z-3.2+Math.floor(k/2)*2,Math.PI/2,0.8,false);d.o.position.y=0.5;DC.jury.push(d);}
+  for(let r=0;r<2;r++){for(const s of[-1,1]){box(4.6,0.5,0.8,0x6a3a1a,X+s*4.6,0.25,Z+5+r*2.4);addSolid(X+s*4.6-2.3,Z+4.6+r*2.4,X+s*4.6+2.3,Z+5.4+r*2.4,0.5,'dcbench2');
+    for(let k=0;k<2;k++){const d=dcDeer(X+s*4.6+(k?1.1:-1.1),Z+5.9+r*2.4,Math.PI,0.75,false);d.o.position.y=0.15;DC.jury.push(d);}}}
+  box(1.8,1,1,0x5a321a,X,0.5,Z+0.2);// defendant stand (you stand behind it)
+  zoneAdopt('dcourt',n0);}
+function dcSummon(){if(DC.in||DC.verdict)return;DC.pending=0;const s=dcSv();s.trials++;DC.rx=player.x;DC.rz=player.z;dcBuild();
+  showMsg('OH DEER!',2.5);feed('You have been summoned to DEER COURT for bonking '+DC_NEED+' different deer!','#ffd21f');
+  fadeDo(()=>{b3Enter(DC,DC.X,DC.Z+1.7,Math.PI,'DEER COURT');Cam.yaw=Math.PI;DC.verdict='';DC.jump=-1;DC.bonked=false;DC.reopen=1.6;
+    const J=DC.judge;J.o.position.set(DC.jh.x,DC.jh.y,DC.jh.z);J.o.rotation.set(0,0,0);if(typeof play==='function')play('wood',0.7);});save();}
+function dcTrial(){if(!DC.in||DC.verdict)return;if(typeof play==='function')play('wood',0.8);
+  panel('DEER COURT',c=>{const t=document.createElement('div');t.style.cssText='padding:8px 4px 12px;font-size:16px;line-height:1.45';
+    t.innerHTML='<b>JUDGE ANTLERS:</b> ORDER! ORDER IN THE COURT!<br>You bonked <b>'+DC_NEED+' different deer</b>. The jury is very upset. Their mums are very upset.<br>How do you plead?';c.appendChild(t);
+    row(c,'"Oh deer, I\'m sorry"','Say sorry to the judge','Say it','g',()=>dcVerdict('sorry'));
+    row(c,'"Nah, I might roast the deer"','Be cheeky to the judge','Say it','b',()=>dcVerdict('roast'));});}
+function dcVerdict(k){if(DC.verdict)return;DC.verdict=k;closePanels();const J=DC.judge;
+  if(k==='sorry'){popText('APOLOGY ACCEPTED!',DC.jh.x,4.6,DC.jh.z+1,'#7dff7d',1.3);if(typeof play==='function'){play('wood',0.9);setTimeout(()=>play('win',0.5),400);}
+    feed('Judge Antlers: "Apology accepted. Case closed! Be nice to deer."','#7dff7d');Jobs.add('deercourt',1);DC.leaveT=3.2;}
+  else{popText('WHAT?!',DC.jh.x,4.6,DC.jh.z+1,'#ff6a4a',1.4);feed('Judge Antlers: "ROAST THE DEER?! ...COURT IS IN RECESS. BONK TIME!"','#ff6a4a');if(typeof play==='function')play('wood',1);DC.jump=0;}
+  for(const d of DC.jury)d.head.rotation.x=k==='sorry'?0.3:-0.35;save();}
+function dcLeave(){DC.in=false;const x=DC.rx,z=DC.rz;fadeDo(()=>{b3Leave(x,z,0);if(DC.verdict==='roast')setTimeout(()=>{showMsg('BONKER DEER!',2.5);feed('Every deer is a BONKER deer until tomorrow (real day). They will chase you and bonk you!','#ff9a6a');},600);DC.verdict='';});}
+function dcTick(dt){
+  // waiting to be summoned (after the 50th different deer)
+  if(DC.pending>0&&!DC.in){DC.pending-=dt;if(DC.pending<=0){if(G.paused||player.state==='down'||b3In()||(typeof FB!=='undefined'&&FB.on))DC.pending=2;else dcSummon();}}
+  if(!DC.in)return;const J=DC.judge;
+  if(!DC.verdict){DC.reopen-=dt;if(DC.reopen<=0&&!G.paused&&!document.getElementById('pnl')){DC.reopen=2;dcTrial();}
+    player.x=clamp(player.x,DC.X-1.5,DC.X+1.5);player.z=clamp(player.z,DC.Z+1.2,DC.Z+2.6);// stay at the stand until the verdict
+    if(J)J.head.rotation.x=Math.sin(G.t*1.5)*0.08;if(DC.gavel)DC.gavel.rotation.x=Math.max(0,Math.sin(G.t*4))*-0.6;}
+  if(DC.verdict==='roast'&&DC.jump>=0&&J){DC.jump+=dt;const t=clamp(DC.jump/0.9,0,1);const tx=player.x,tz=player.z-1.4;
+    J.o.position.set(lerp(DC.jh.x,tx,t),lerp(DC.jh.y,0,t)+Math.sin(t*Math.PI)*3.2,lerp(DC.jh.z,tz,t));J.o.rotation.x=-Math.sin(t*Math.PI)*0.5;
+    if(t>=1&&!DC.bonked){DC.bonked=true;popText('BONK!',player.x,2.8,player.z,'#ffd21f',1.5);if(typeof play==='function')play('punch2',0.8);shake(0.5);
+      player.hp=Math.max(5,player.hp-15);knockPlayer(3,J.o.position.x,J.o.position.z);dcSv().bonk=dcToday();Jobs.add('deerroast',1);DC.leaveT=3.6;save();}}
+  if(DC.leaveT>0){DC.leaveT-=dt;if(DC.leaveT<=0)dcLeave();}}
+// count shots on different deer
+function dcShot(d){if(!d||d.dcHit||!G.started)return;d.dcHit=1;const s=dcSv();s.n++;const left=(s.trials+1)*DC_NEED-s.n;
+  if(left===40||left===25||left===10)feed(pick(['The deer are whispering about you...','You hear angry deer noises in the woods...','Somewhere, a deer is writing your name down.']),'#c8a070');
+  if(left<=0&&!DC.pending&&!DC.in)DC.pending=1.5;}
+function dcInit(){for(const j of DC_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);
+  {const _b=b3In;b3In=function(){return _b()||DC.in;};}
+  {const _h=hitThing;hitThing=function(h,dx,dz,pw,w){if(h&&h.kind==='deer'&&w)try{dcShot(h.obj);}catch(e){}return _h.apply(this,arguments);};}
+  try{if(typeof ZONES!=='undefined'&&!ZONES.some(z=>z.id==='dcourt'))ZONES.push({id:'dcourt',hit:(c)=>Math.abs(c.x-DC.X)<50&&Math.abs(c.z-DC.Z)<50,on:()=>DC.in});}catch(e){}
+  if(dcBonkers())setTimeout(()=>feed('The deer are still BONKERS today. Watch out in the woods!','#ff9a6a'),5000);}
 
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
@@ -11497,7 +11608,7 @@ function loopBody(now){let dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
     for(const v of V){if(v.type==='plane'&&!v.broken)continue;vehicleVisual(v,dt);}
     if(G.car&&G.car.broken&&G.car.type==='plane'&&G.car.y<=0.1){}
     if(player.hp<=0){player.hp=1;knockedOut();}
-    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);stTick(dt);litTick(dt);h2Tick(dt);roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
+    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);stTick(dt);litTick(dt);h2Tick(dt);dcTick(dt);rbWatch();roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
     // engine + siren audio
     if(AU.ctx){const v=G.car;AU.engG.gain.setTargetAtTime(v?0.05+Math.min(0.06,Math.abs(v.spd)*0.002):0,AU.ctx.currentTime,0.1);if(v)AU.eng.frequency.setTargetAtTime(v.type==='plane'?60+v.throttle*80:40+Math.abs(v.spd)*3,AU.ctx.currentTime,0.1);
       let near=1e9;for(const c of COPS)near=Math.min(near,dist2(c.x,c.z,player.x,player.z));const sv=G.wanted>0&&near<150*150?0.06*(1-Math.sqrt(near)/150):0;AU.sirG.gain.setTargetAtTime(sv,AU.ctx.currentTime,0.2);AU.sir.frequency.setTargetAtTime(Math.floor(G.t*1.5)%2?950:700,AU.ctx.currentTime,0.05);sndTick(dt);radioTick();AU.radioGain.gain.value=G.car?0.35:0.12;}
@@ -11515,7 +11626,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
