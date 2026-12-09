@@ -6234,12 +6234,20 @@ function buildExtras2(){
       // ski run flags down the west side
       for(let k=1;k<9;k++){const x=S.x-k*14,z=S.z+(k%2?-6:6);const p=new THREE.Mesh(CYL,mat(k%2?0xd83030:0x2f6fd0));p.scale.set(0.1,2.2,0.1);p.position.set(x,snowH(x,z)+1.1,z);scene.add(p);box(0.9,0.6,0.05,k%2?0xd83030:0x2f6fd0,x+0.45,snowH(x,z)+1.9,z);}
       // a cosy cabin at the top
-      box(7,3.4,6,0x7a4a2a,S.x+6,S.peak+1.4,S.z-8);box(7.6,0.5,6.6,0xffffff,S.x+6,S.peak+3.3,S.z-8);addSolid(S.x+2.5,S.z-11,S.x+9.5,S.z-5,S.peak+3,'cabin');}
+      {let g=99,G2=0;for(const a of[-3.5,3.5])for(const b of[-3,3]){const h=snowH(S.x+6+a,S.z-8+b);g=Math.min(g,h);G2=Math.max(G2,h);}const top=G2+3.4;box(7,top-g+1,6,0x7a4a2a,S.x+6,(top+g-1)/2,S.z-8);box(7.6,0.5,6.6,0xffffff,S.x+6,top+0.2,S.z-8);box(1.4,2.2,0.1,0x4a2a1a,S.x+6,G2+1.1,S.z-4.97);addSolid(S.x+2.5,S.z-11,S.x+9.5,S.z-5,top,'cabin');}}
     for(let k=0;k<7;k++){const a=k/7*Math.PI*2;const c=new THREE.Mesh(new THREE.ConeGeometry(rnd(22,32),rnd(26,40),7),plainMat(0xdde6f2));const cr=c.geometry.parameters.radius;c.position.set(S.x+Math.cos(a)*(S.M+cr+14),c.geometry.parameters.height/2-1,S.z+Math.sin(a)*(S.M+cr+14));if(Math.cos(a)<-0.6)continue;scene.add(c);addSolid(c.position.x-cr*0.6,c.position.z-cr*0.6,c.position.x+cr*0.6,c.position.z+cr*0.6,c.geometry.parameters.height*0.7,'peak');}
-    const pm=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7),mat(0x2a5a3a),40);for(let k=0;k<40;k++){let x,z;do{x=S.x+rnd(-140,140);z=S.z+rnd(-140,140);}while(Math.abs(z-S.z)<34||dist2(x,z,S.x,S.z)>140*140);_p.set(x,snowH(x,z)+2.4,z);_s.set(1.6,5.2,1.6);_m.compose(_p,_q.identity(),_s);pm.setMatrixAt(k,_m);}scene.add(pm);
-    const L=SKI;for(let k=0;k<=4;k++){const t=k/4,x=lerp(L.x0,L.x1,t),y=lerp(0,S.peak,t);const p=new THREE.Mesh(CYL,mat(0x777777));p.scale.set(0.25,y+8,0.25);p.position.set(x,(y+8)/2,L.z);scene.add(p);box(0.3,0.3,3,0x555555,x,y+8,L.z);}
-    const cab=new THREE.Mesh(CYL,mat(0x222222));cab.scale.set(0.05,Math.hypot(L.x1-L.x0,S.peak),0.05);cab.rotation.z=Math.PI/2-Math.atan2(S.peak,L.x1-L.x0);cab.position.set((L.x0+L.x1)/2,S.peak/2+8,L.z+1.2);scene.add(cab);
-    for(let k=0;k<6;k++){const c=new THREE.Group();box(1.6,0.15,0.8,0xd83030,0,-2.6,0,c);box(1.6,0.8,0.12,0xd83030,0,-2.2,-0.4,c);box(0.08,2.6,0.08,0x444444,0,-1.3,0,c);scene.add(c);L.chairs.push(c);}
+    // snowy pine trees (trunk + 3 tiers + snow caps), kept off the ski run and the lift line
+    {const N=46,tk=new THREE.InstancedMesh(CYL,mat(0x5a3a22),N),lv=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,8),mat(0x1f4a30),N*3),cp=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,8),mat(0xf4f8ff),N*3);let n=0,tries=0;
+      while(n<N&&tries++<4000){const x=S.x+rnd(-136,136),z=S.z+rnd(-136,136);if(Math.abs(z-S.z)<34&&x<S.x+10)continue;if(Math.abs(z-SKI.z)<9&&x>SKI.x0-6&&x<SKI.x1+6)continue;if(dist2(x,z,S.x,S.z)>134*134||dist2(x,z,S.x,S.z)<24*24)continue;
+        const g=snowH(x,z),sc=rnd(0.8,1.3);_p.set(x,g+1*sc,z);_s.set(0.28*sc,2.2*sc,0.28*sc);_m.compose(_p,_q.identity(),_s);tk.setMatrixAt(n,_m);
+        for(let k=0;k<3;k++){const r=(2.3-k*0.6)*sc,h=(2.6-k*0.35)*sc,y=g+(1.7+k*1.45)*sc+h/2;_p.set(x,y,z);_s.set(r,h,r);_m.compose(_p,_q.identity(),_s);lv.setMatrixAt(n*3+k,_m);
+          _p.set(x,y+h*0.22,z);_s.set(r*0.72,h*0.58,r*0.72);_m.compose(_p,_q.identity(),_s);cp.setMatrixAt(n*3+k,_m);}n++;}
+      tk.count=n;lv.count=cp.count=n*3;for(const o of[tk,lv,cp]){o.castShadow=true;o.receiveShadow=true;scene.add(o);}}
+    const L=SKI;skiTowers();for(const t of L.tw){const g=snowH(t.x,L.z),h=t.y-g+0.3;const p=new THREE.Mesh(CYL,mat(0x777777));p.scale.set(0.25,h,0.25);p.position.set(t.x,g+h/2,L.z);p.castShadow=true;scene.add(p);box(0.3,0.3,3.2,0x555555,t.x,t.y,L.z);
+      for(const dz of[-1.2,1.2]){const w=new THREE.Mesh(CYL,mat(0x333333));w.scale.set(0.3,0.25,0.3);w.rotation.x=Math.PI/2;w.position.set(t.x,t.y+0.25,L.z+dz);scene.add(w);}}
+    for(let i=0;i<L.tw.length-1;i++){const a=L.tw[i],b=L.tw[i+1],len=Math.hypot(b.x-a.x,b.y-a.y),ang=Math.atan2(b.y-a.y,b.x-a.x);for(const dz of[-1.2,1.2]){const cab=new THREE.Mesh(CYL,mat(0x222222));cab.scale.set(0.05,len,0.05);cab.rotation.z=ang-Math.PI/2;cab.position.set((a.x+b.x)/2,(a.y+b.y)/2+0.5,L.z+dz);scene.add(cab);}}
+    const mkChair=()=>{const c=new THREE.Group();box(1.6,0.15,0.8,0xd83030,0,-2.6,0,c);box(1.6,0.8,0.12,0xd83030,0,-2.2,-0.4,c);box(0.08,2.3,0.08,0x444444,0,-1.15,-0.4,c);box(1.7,0.08,0.08,0x444444,0,-2.45,0.35,c);c.rotation.y=Math.PI/2;scene.add(c);return c;};
+    for(let k=0;k<10;k++)L.chairs.push(mkChair());L.rc=mkChair();L.rc.visible=false;
     box(6,2.5,5,0x8a5a3a,L.x0-5,1.25,L.z-4);addSolid(L.x0-8,L.z-6.5,L.x0-2,L.z-1.5,2.5,'lift');const sg=makeSign('SKI LIFT','#2a4a8a','#fff',6,1.4);sg.position.set(L.x0-5,4,L.z-1.4);scene.add(sg);addPlace('lift',L.x0,L.z,5,'Ski Lift');
     const sg2=makeSign('FROSTY PEAK','#ffffff','#2a4a8a',10,2);sg2.position.set(S.x-S.R+10,4,S.z+20);sg2.rotation.y=Math.PI/2;scene.add(sg2);
     for(const[x,z]of[[S.x-90,S.z+50],[S.x-70,S.z-60],[S.x+80,S.z+60],[S.x+100,S.z-40],[S.x-30,S.z+70],[S.x+30,S.z-75]]){const sn={x,z,hp:3,on:true,o:makeSnowman(1),t:rnd(1,3),hx:x,hz:z,big:false};sn.o.position.set(x,snowH(x,z),z);SNOWMEN.push(sn);}
@@ -6293,9 +6301,9 @@ function trainTick(dt){if(!TR.cars.length)return;const robbing=holdAct&&holdAct.
 function trainBoard(){if(TR.stop<=0){hint('Wait for the train to stop here.');return;}RIDE.on=true;RIDE.kind='train';RIDE.t=0;if(SK.on)skateOn(false);sv();if(!SAVE.done.train)Jobs.add('train',1);feed('All aboard! Press E to hop off.','#ffe9a8');play('notify',0.5,0.8);}
 function ride2Tick(dt){const P=player.P;
   if(RIDE.kind==='train'){const c=TR.cars[1];player.x=c.x;player.z=c.z;player.y=3.35;player.h=c.h;P.legL.rotation.x=P.legR.rotation.x=0;if(TR.spd>5){Cam.yaw+=angDiff(Cam.yaw,c.h)*clamp(dt*1.5,0,1);Cam.lastMove=G.t;}if(RIDE.t>3&&TR.stop>0&&TR.stop<7.5){rideExit();feed('Next stop! You hopped off.','#ffe9a8');}}
-  else{const L=SKI;const t=clamp(RIDE.t/11,0,1);player.x=lerp(L.x0,L.x1,t);player.z=L.z+1.2;player.y=lerp(0,SNOW.peak,t)+5.4;player.h=Math.PI/2;P.legL.rotation.x=P.legR.rotation.x=-1.4;if(t>=1){rideExit();feed('Top of Frosty Peak! Press K to snowboard down.','#ffe9a8');}}
+  else{const L=SKI;const t=clamp(RIDE.t/14,0,1),q=skiAt(t);if(L.rc){L.rc.visible=true;L.rc.position.set(q.x,q.y+0.5,L.z+1.2);}player.x=q.x-0.12;player.z=L.z+1.2;player.y=q.y+0.5-2.525+SKI_SEAT;player.h=Math.PI/2;P.legL.rotation.x=P.legR.rotation.x=-1.4;if(t>=1){rideExit();feed('Top of Frosty Peak! Press K to snowboard down.','#ffe9a8');}}
   P.root.position.set(player.x,player.y,player.z);P.root.rotation.y=player.h;}
-function ride2Exit(k){const P=player.P;if(k==='train'){const c=TR.cars[1];player.x=c.x+Math.cos(c.h)*3.2;player.z=c.z-Math.sin(c.h)*3.2;const q={x:player.x,z:player.z};collide(q,0.5,0);player.x=q.x;player.z=q.z;player.y=0;}else{player.x=SKI.x1-4;player.z=SNOW.z+20;player.y=heightAt(player.x,player.z);player.h=-Math.PI/2;}}
+function ride2Exit(k){const P=player.P;if(k==='train'){const c=TR.cars[1];player.x=c.x+Math.cos(c.h)*3.2;player.z=c.z-Math.sin(c.h)*3.2;const q={x:player.x,z:player.z};collide(q,0.5,0);player.x=q.x;player.z=q.z;player.y=0;}else{if(SKI.rc)SKI.rc.visible=false;if(RIDE.t<14){const q=skiAt(RIDE.t/14);player.x=q.x;player.z=SKI.z+4.5;}else{player.x=SKI.x1-4;player.z=SNOW.z+20;}player.y=heightAt(player.x,player.z);player.h=-Math.PI/2;}}
 
 // ---------- beach ----------
 const CASTLES=[];
@@ -6354,7 +6362,12 @@ function arenaTick(dt){if(!ARN.on)return;const v=G.car;ARN.t-=dt;if(!v||dist2(v.
   for(const j of ARN.junk){if(j.hp<j.lastHp-5){const p=j.lastHp-j.hp>=25?150:50;ARN.score+=p;popText('CRUSH +'+p,j.x,3,j.z,'#ff8040',1);j.body.scale.y=Math.max(0.35,j.body.scale.y-0.25);j.bodyMat.color.multiplyScalar(0.85);}j.lastHp=j.hp;}}
 
 // ---------- snow ----------
-const SKI={x0:430,x1:SNOW.x-4,z:SNOW.z+32,chairs:[]};
+const SKI={x0:430,x1:SNOW.x-4,z:SNOW.z+32,chairs:[],tw:[]};
+// lift towers stand on the snow; the cable is raised until it clears the slope everywhere (it used to dip into the snow)
+const SKI_SEAT=-0.88;
+function skiTowers(){const L=SKI;if(L.tw.length)return;const N=6;for(let k=0;k<=N;k++){const x=lerp(L.x0,L.x1,k/N);L.tw.push({x,y:snowH(x,L.z)+9});}
+  for(let it=0;it<40;it++){let ok=true;for(let i=0;i<N;i++){const a=L.tw[i],b=L.tw[i+1];for(let f=0.05;f<1;f+=0.05){const x=lerp(a.x,b.x,f),y=lerp(a.y,b.y,f);let g=0;for(const dz of[-1.2,1.2])g=Math.max(g,snowH(x,L.z+dz));if(y-g<7.5){a.y+=0.4;b.y+=0.4;ok=false;break;}}}if(ok)break;}}
+function skiAt(t){const L=SKI;skiTowers();const N=L.tw.length-1,f=clamp(t,0,1)*N,i=Math.min(N-1,Math.floor(f)),a=L.tw[i],b=L.tw[i+1],u=f-i;return{x:lerp(a.x,b.x,u),y:lerp(a.y,b.y,u)};}
 const SNOWMEN=[];
 function snowHit(sn,n){if(!sn.on)return;sn.hp-=n*(sn.big?0.5:1);popText(pick(['POOF!','THWACK!','BRRR!']),sn.x,sn.big?9:3,sn.z,'#cff',sn.big?1.4:0.8);sn.o.scale.x*=sn.big?1:0.92;
   if(sn.big&&!sn.awake){sn.awake=true;showMsg('FROSTY THE GIANT WAKES UP!',2.5);dinoBarSet('FROSTY THE GIANT',1);}if(sn.big)dinoBarSet('FROSTY THE GIANT',Math.max(0,sn.hp/60));
@@ -6362,7 +6375,7 @@ function snowHit(sn,n){if(!sn.on)return;sn.hp-=n*(sn.big?0.5:1);popText(pick(['P
     if(sn.big){cash(2000,sn.x,sn.z);Jobs.add('frosty',1);unlockHoodie('snow','Snow Hoodie');showMsg('FROSTY IS JUST A PUDDLE NOW!',3);SFX.win();sn.awake=false;dinoBarSet(null);}else{cash(40,sn.x,sn.z);}}}
 function dinoBarSet(name,k){let b=$('bossbar2');if(!name){if(b)b.style.display='none';return;}if(!b){b=document.createElement('div');b.id='bossbar2';b.style.cssText='position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(420px,60vw);text-align:center;font:900 16px Impact,Arial Black,sans-serif;color:#ffd21f;text-shadow:0 2px 0 #000';b.innerHTML='<span></span><div style="height:14px;background:#000a;border:2px solid #fff;border-radius:7px;overflow:hidden;margin-top:3px"><i style="display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff4040,#ffb040)"></i></div>';$('hud').appendChild(b);}
   b.style.display='block';b.firstChild.textContent=name;b.querySelector('i').style.width=(k*100)+'%';}
-function snowTick(dt){const L=SKI;L.chairs.forEach((c,i)=>{const t=((G.t*0.04+i/L.chairs.length)%1);c.position.set(lerp(L.x0,L.x1,t),lerp(0,SNOW.peak,t)+8,L.z+1.2);});
+function snowTick(dt){const L=SKI;L.chairs.forEach((c,i)=>{const u=((G.t*0.025+i/L.chairs.length)%1),up=u<0.5,t=up?u*2:2-u*2,q=skiAt(t);c.position.set(q.x,q.y+0.5,L.z+(up?1.2:-1.2));c.rotation.y=up?Math.PI/2:-Math.PI/2;});if(L.rc)L.rc.visible=RIDE.on&&RIDE.kind==='lift';
   const pl=G.car||player;const inSnow=dist2(pl.x,pl.z,SNOW.x,SNOW.z)<(SNOW.R+30)**2;
   if(pressed('KeyN')&&!G.car&&inSnow){const f={x:Math.sin(Cam.yaw),z:Math.cos(Cam.yaw)};const tgt=aimTarget(40,Cam.yaw);const tx=tgt?tgt.x:player.x+f.x*25,tz=tgt?tgt.z:player.z+f.z*25,ty=tgt?tgt.y:player.y+1;snowball(player.x+f.x*0.8,player.y+1.6,player.z+f.z*0.8,tx,ty,tz,false,true);throwAnim&&throwAnim();play('whoosh1',0.3,1.5);}
   for(const sn of SNOWMEN){if(!sn.on){sn.t-=dt;if(sn.t<=0&&dist2(pl.x,pl.z,sn.hx,sn.hz)>60*60){sn.on=true;sn.hp=sn.big?60:3;sn.o.visible=true;sn.o.scale.setScalar(sn.big?3.2:1);sn.x=sn.hx;sn.z=sn.hz;}continue;}
@@ -7546,7 +7559,7 @@ function perfInstCull(){const done=new Set();const m=new THREE.Matrix4(),sp=new 
     const ng=g.clone();ng.boundingSphere=sp.clone();o.geometry=ng;o.frustumCulled=true;if(sp.radius<200)PERF.inst.push({o,c:sp.center.clone(),r:sp.radius});});}
 function perfInit(){PERF.weak=IS_TOUCH||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;if(PERF.weak){sun.shadow.mapSize.set(1024,1024);PERF.minPr=0.5;}
   PERF.base=Math.min(devicePixelRatio||1,IS_TOUCH?1.25:1.5);PERF.pr=PERF.base;renderer.setPixelRatio(PERF.pr);onResize();
-  renderer.shadowMap.type=THREE.PCFShadowMap;sun.shadow.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
+  renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;sun.shadow.autoUpdate=true;renderer.shadowMap.needsUpdate=true;
   camera.far=720;camera.updateProjectionMatrix();
   try{perfInstCull();}catch(e){console.warn('perfInstCull',e);}
   const R=renderer.render.bind(renderer);renderer.render=(s,c)=>{PERF.frame++;if(PERF.frame%2===0||G.paused)renderer.shadowMap.needsUpdate=true;R(s,c);};
@@ -10461,9 +10474,13 @@ function litApply(){const want=LIT.mode!=='off';if(renderer.shadowMap.enabled!==
 function litSun(){const hr=G.time/60;const el=Math.sin((hr-6)/12*Math.PI);const day=clamp(el*2.2+0.2,0,1);LIT.night=1-day;const pl=G.car||player;
   let az,e;if(el>-0.05){az=(hr-6)/12*Math.PI;e=clamp(0.3+el*0.9,0.3,1.1);}else{az=(hr-18)/12*Math.PI;e=0.9;}// moon at night
   const ce=Math.cos(e);sun.position.set(pl.x+Math.cos(az)*ce*150,Math.sin(e)*150,pl.z+ce*0.55*150);sun.target.position.set(pl.x,0,pl.z);sun.target.updateMatrixWorld();
-  if(!(b3In()||BC.in||FC.in||BR.in||(typeof SUB!=='undefined'&&SUB.in))){sun.intensity=0.12+day*1.7;hemi.intensity=0.17+day*0.49;if(day<0.3)sun.color.setHSL(0.62,0.35,0.75);else sun.color.setHSL(0.09,0.7-day*0.3,0.62+day*0.28);
+  if(!(b3In()||BC.in||FC.in||BR.in||(typeof SUB!=='undefined'&&SUB.in))){sun.intensity=0.12+day*1.85;hemi.intensity=0.2+day*0.5;if(day<0.3)sun.color.setHSL(0.62,0.35,0.75);else sun.color.setHSL(0.09,0.7-day*0.3,0.62+day*0.28);
     hemi.groundColor.setHSL(0.09,0.25,0.18+day*0.12);}}
-function litTick(dt){if(!LIT.blob)return;const pl=player,cx=(G.car||pl).x,cz=(G.car||pl).z;
+// every solid object casts and gets shadows (many were built without it); runs every 3 s so new things are covered too
+function litShadowAll(){const roots=[scene];if(typeof ZN!=='undefined')for(const g of Object.values(ZN.groups))if(g.parent!==scene)roots.push(g);
+  for(const R of roots)R.traverse(o=>{if(!o.isMesh||o.userData.shd)return;o.userData.shd=1;if(o.userData.noShadow)return;const m=Array.isArray(o.material)?o.material[0]:o.material;
+    if(!m||m.isMeshBasicMaterial||m.transparent||m.opacity<1||m.blending!==THREE.NormalBlending)return;o.castShadow=true;o.receiveShadow=true;});}
+function litTick(dt){if(!LIT.blob)return;LIT.shT=(LIT.shT||0)-dt;if(LIT.shT<=0){LIT.shT=3;try{litShadowAll();}catch(e){}}const pl=player,cx=(G.car||pl).x,cz=(G.car||pl).z;
   // keep "Always ON" shadows on even if the speed helper switched them off
   if(LIT.mode==='on'&&!renderer.shadowMap.enabled){LIT.fixT-=dt;if(LIT.fixT<=0){LIT.fixT=3;litApply();}}
   const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),P=new THREE.Vector3();let n=0;const B=LIT.blob;
