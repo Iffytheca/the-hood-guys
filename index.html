@@ -5406,7 +5406,7 @@ function deerTick(dt){if(!G.started)return;deerSigns();const pl=G.car||player;
     else{d.o.rotation.z=0;
       // scared by you, cars, guns, bombs
       const near=G.car?(Math.abs(G.car.spd)>3&&dd<28*28):dd<16*16;
-      const bk=typeof dcBonkers==='function'&&dcBonkers();if(bk&&d.state!=='bonk'&&dd<45*45&&!b3In()){d.state='bonk';d.bcd=1;popText(pick(['GRR!','BONK TIME!','ROAST ME?!']),d.x,2.6,d.z,'#ff6a4a',0.8);}
+      const wh=typeof dcWearing==='function'&&dcWearing(),bk=(typeof dcBonkers==='function'&&dcBonkers())||wh;if(bk&&d.state!=='bonk'&&dd<45*45&&!b3In()){d.state='bonk';d.bcd=1;d.mock=rnd(2,4);popText(wh?pick(DC_MOCK):pick(['GRR!','BONK TIME!','ROAST ME?!']),d.x,2.6,d.z,'#ff6a4a',0.8);if(wh&&typeof play==='function'&&Math.random()<0.5)play(pick(['laughm1','laughm2']),0.35,rnd(1.3,1.6));}
       if(d.state!=='flee'&&d.state!=='cross'&&d.state!=='freeze'&&d.state!=='bonk'&&(near||(G.gunT>G.t&&dd<70*70))){d.state='flee';d.t=rnd(5,8);d.fx=pl.x;d.fz=pl.z;}
       if(d.state==='cross'&&G.car&&d.freezeOk&&dd<30*30){d.state='freeze';d.t=rnd(1,2);d.freezeOk=false;popText('!',d.x,2.6,d.z,'#fff',0.8);}
       if(d.state==='graze'){if(d.t<=0){d.state=Math.random()<0.5?'walk':'graze';d.t=rnd(2,6);d.th=d.h+rnd(-1.5,1.5);}d.head.rotation.x=lerp(d.head.rotation.x,1.1,dt*3);}
@@ -5414,7 +5414,7 @@ function deerTick(dt){if(!G.started)return;deerSigns();const pl=G.car||player;
       else if(d.state==='flee'){const dx=d.x-d.fx,dz=d.z-d.fz;d.h+=angDiff(d.h,Math.atan2(dx,dz))*dt*4;spd=11;anim=1.2;d.head.rotation.x=lerp(d.head.rotation.x,-0.2,dt*5);if(d.t<=0){d.state='graze';d.t=rnd(2,5);}}
       else if(d.state==='cross'){spd=6;anim=1;d.head.rotation.x=0;if(d.t<=0){d.state='flee';d.t=4;d.fx=d.x-Math.sin(d.h);d.fz=d.z-Math.cos(d.h);}}
       else if(d.state==='bonk'){// BONKER DEER (Deer Court): chase you and bonk you
-        d.bcd=(d.bcd||0)-dt;d.h+=angDiff(d.h,Math.atan2(pl.x-d.x,pl.z-d.z))*dt*5;spd=G.car?13:8.5;anim=1.2;d.head.rotation.x=lerp(d.head.rotation.x,0.5,dt*6);
+        d.bcd=(d.bcd||0)-dt;if(wh){d.mock-=dt;if(d.mock<=0){d.mock=rnd(3,6);popText(pick(DC_MOCK),d.x,2.7,d.z,'#ffe08a',0.75);if(typeof play==='function'&&Math.random()<0.35&&dd<25*25)play(pick(['laughm1','laughm2']),0.3,rnd(1.3,1.6));}}d.h+=angDiff(d.h,Math.atan2(pl.x-d.x,pl.z-d.z))*dt*5;spd=G.car?13:8.5;anim=1.2;d.head.rotation.x=lerp(d.head.rotation.x,0.5,dt*6);
         if(!bk||dd>70*70){d.state='graze';d.t=2;}
         else if(dd<(G.car?3.2:1.7)*(G.car?3.2:1.7)){spd=0;if(d.bcd<=0){d.bcd=2.6;popText(pick(['BONK!','HEADBUTT!','OH DEER!']),pl.x,2.8,pl.z,'#ff8040',0.9);if(typeof play==='function')play(pick(['punch1','punch3']),0.6);
           if(G.car){G.car.hp-=4;shake(0.25);}else{player.hp=Math.max(1,player.hp-6);knockPlayer(1.2,d.x,d.z);}}}}
@@ -11099,7 +11099,7 @@ function dcTrial(){if(!DC.in||DC.verdict)return;if(typeof play==='function')play
     t.innerHTML='<b>JUDGE ANTLERS:</b> ORDER! ORDER IN THE COURT!<br>You bonked <b>'+DC_NEED+' different deer</b>. The jury is very upset. Their mums are very upset.<br>How do you plead?';c.appendChild(t);
     row(c,'"Oh deer, I\'m sorry"','Say sorry to the judge','Say it','g',()=>dcVerdict('sorry'));
     row(c,'"Nah, I might roast the deer"','Be cheeky to the judge','Say it','b',()=>dcVerdict('roast'));});}
-function dcVerdict(k){if(DC.verdict)return;DC.verdict=k;closePanels();const J=DC.judge;
+function dcVerdict(k){if(DC.verdict)return;DC.verdict=k;closePanels();const J=DC.judge;const newH=!(SAVE.hoodies||[]).includes('ohdeer');unlockHoodie('ohdeer','Oh Deer Hoodie');if(newH)setTimeout(()=>showMsg('OH DEER HOODIE UNLOCKED!',3),1500);
   if(k==='sorry'){popText('APOLOGY ACCEPTED!',DC.jh.x,4.6,DC.jh.z+1,'#7dff7d',1.3);if(typeof play==='function'){play('wood',0.9);setTimeout(()=>play('win',0.5),400);}
     feed('Judge Antlers: "Apology accepted. Case closed! Be nice to deer."','#7dff7d');Jobs.add('deercourt',1);DC.leaveT=3.2;}
   else{popText('WHAT?!',DC.jh.x,4.6,DC.jh.z+1,'#ff6a4a',1.4);feed('Judge Antlers: "ROAST THE DEER?! ...COURT IS IN RECESS. BONK TIME!"','#ff6a4a');if(typeof play==='function')play('wood',1);DC.jump=0;}
@@ -11121,11 +11121,33 @@ function dcTick(dt){
 function dcShot(d){if(!d||d.dcHit||!G.started)return;d.dcHit=1;const s=dcSv();s.n++;const left=(s.trials+1)*DC_NEED-s.n;
   if(left===40||left===25||left===10)feed(pick(['The deer are whispering about you...','You hear angry deer noises in the woods...','Somewhere, a deer is writing your name down.']),'#c8a070');
   if(left<=0&&!DC.pending&&!DC.in)DC.pending=1.5;}
-function dcInit(){for(const j of DC_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);
+function dcInit(){try{dcHoodieInit();}catch(e){console.warn('ohdeer',e);}for(const j of DC_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);
   {const _b=b3In;b3In=function(){return _b()||DC.in;};}
   {const _h=hitThing;hitThing=function(h,dx,dz,pw,w){if(h&&h.kind==='deer'&&w)try{dcShot(h.obj);}catch(e){}return _h.apply(this,arguments);};}
   try{if(typeof ZONES!=='undefined'&&!ZONES.some(z=>z.id==='dcourt'))ZONES.push({id:'dcourt',hit:(c)=>Math.abs(c.x-DC.X)<50&&Math.abs(c.z-DC.Z)<50,on:()=>DC.in});}catch(e){}
   if(dcBonkers())setTimeout(()=>feed('The deer are still BONKERS today. Watch out in the woods!','#ff9a6a'),5000);}
+// ===== OH DEER HOODIE (Irfan): you get it from Deer Court. Wear it and every deer mocks you and attacks you. =====
+function dcFaceTex(){return hdTex('ohdeerF',128,128,(g,W,H)=>{g.clearRect(0,0,W,H);g.fillStyle='#e8d8c0';g.beginPath();g.ellipse(64,66,34,40,0,0,Math.PI*2);g.fill();
+  g.fillStyle='#8a5a32';g.beginPath();g.ellipse(64,58,30,30,0,0,Math.PI*2);g.fill();g.fillStyle='#2a1a10';g.beginPath();g.ellipse(64,92,12,9,0,0,Math.PI*2);g.fill();
+  g.fillStyle='#fff';for(const x of[50,78]){g.beginPath();g.arc(x,52,9,0,Math.PI*2);g.fill();}g.fillStyle='#111';for(const x of[52,80]){g.beginPath();g.arc(x,54,4.5,0,Math.PI*2);g.fill();}
+  g.strokeStyle='#2a1a10';g.lineWidth=3;g.beginPath();g.arc(64,100,10,0.15*Math.PI,0.85*Math.PI);g.stroke();
+  g.fillStyle='#ffd21f';g.font='900 20px Arial Black,Arial';g.textAlign='center';g.fillText('OH DEER',64,124);});}
+function dcBackTex(){return hdTex('ohdeerB',256,96,(g,W,H)=>{g.clearRect(0,0,W,H);g.font='900 44px Impact,Arial Black,Arial';g.textAlign='center';g.textBaseline='middle';
+  g.lineWidth=7;g.strokeStyle='#2a1a10';g.strokeText('OH DEER',W/2,H/2);g.fillStyle='#ffe8c0';g.fillText('OH DEER',W/2,H/2);});}
+function dcHoodieInit(){if(!HOODIES.some(h=>h.id==='ohdeer'))HOODIES.push({id:'ohdeer',name:'Oh Deer Hoodie',col:0x8a5a32,price:0,secret:true});
+  {const _d=hoodieDeco;hoodieDeco=function(P,id){if(id!=='ohdeer')return _d.apply(this,arguments);const B=P.body,H=P.head;const ant=mat(0xd8c8a0),fur=mat(0x8a5a32),cream=mat(0xf4ecdc);
+    for(const s of[-1,1]){// antlers on the hood
+      const a=box(0.05,0.34,0.05,ant,s*0.14,0.72,0,H);a.rotation.z=-s*0.35;const b=box(0.045,0.2,0.045,ant,s*0.24,0.86,0.06,H);b.rotation.x=0.6;b.rotation.z=-s*0.5;
+      const c=box(0.045,0.2,0.045,ant,s*0.26,0.9,-0.06,H);c.rotation.x=-0.5;c.rotation.z=-s*0.6;const t=box(0.04,0.16,0.04,ant,s*0.2,0.96,0,H);t.rotation.z=-s*0.15;
+      const e=box(0.06,0.18,0.1,fur,s*0.27,0.58,-0.02,H);e.rotation.z=s*1.0;}// deer ears
+    hdDecal(dcFaceTex(),0.36,0.36,0,1.33,0.212,B);hdDecal(dcBackTex(),0.58,0.22,0,1.42,-0.203,B,Math.PI);
+    for(let i=0;i<5;i++){const sp=box(0.06,0.06,0.01,cream,-0.18+i*0.09,1.08+(i%2)*0.1,-0.19,B);}// fawn spots
+    const tail=box(0.12,0.2,0.07,cream,0,0.98,-0.22,B);tail.rotation.x=-0.5;
+    for(const a of[P.armL,P.armR])box(0.2,0.08,0.22,mat(0x2a1a10),0,-0.55,0,a);};}// little hooves at the cuffs
+}
+function dcWearing(){return G.started&&SAVE.hoodie==='ohdeer';}
+// what the deer say when you wear it (kind teasing, no mean words)
+const DC_MOCK=['NICE COSTUME!','FAKE DEER!','COPYCAT!','HA HA HA!','THOSE ANTLERS ARE PLASTIC!','OH DEER, LOOK AT YOU!','NOT A REAL DEER!','GET HIM!'];
 
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
