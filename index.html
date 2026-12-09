@@ -6084,7 +6084,7 @@ function copTick(dt){if(!COPM.on)return;COPM.t-=dt;G.wanted=0;G.maxWant=0;
 // ---------- house ----------
 function housePanel(){const H=HOUSE;if(!SAVE.house){panel('HOUSE FOR SALE',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">A cozy house by the highway. Comes with a garage for your cars, a trophy room for your badges, a bed, and a yard for a dog.</div>');
     row(c,'Buy the house','$5000 (you have $'+G.cash+')','Buy','g',()=>{if(G.cash<5000){feed('Not enough cash. Earn badges and do heists to save up!');return;}cash(-5000);SAVE.house=true;Jobs.add('house',1);houseVisual();save();SFX.win();showMsg('YOU BOUGHT A HOUSE!',3);housePanel();});});return;}
-  panel('YOUR HOUSE',c=>{row(c,'Bed','Sleep until morning (or nap in the day). Heals you.','Sleep','g',()=>{closePanels();h2Sleep('floor');});row(c,'Couch','Relax until 8 PM','Wait','g',()=>{if(G.time>=20*60)G.day++;G.time=20*60;closePanels();save();feed('You chilled on the couch. It is 8 PM now.','#ffe9a8');});
+  panel('YOUR HOUSE',c=>{row(c,'Bed','Night only (8 PM to 6 AM): sleep until morning. Heals you.','Sleep','g',()=>{closePanels();h2Sleep('floor');});row(c,'Couch','Relax until 8 PM','Wait','g',()=>{if(G.time>=20*60)G.day++;G.time=20*60;closePanels();save();feed('You chilled on the couch. It is 8 PM now.','#ffe9a8');});
     row(c,'Save game','Cash $'+G.cash,'Save','',()=>{save();feed('Saved.','#7dff7d');});
     c.insertAdjacentHTML('beforeend','<h3 style="margin:10px 0 4px">Garage</h3>');if(!SAVE.cars.length)c.insertAdjacentHTML('beforeend','<div style="opacity:.7">No cars yet. Buy some at the Car Lot.</div>');
     for(const t of SAVE.cars)row(c,VSPEC[t].name,'Your car','Get it','b',()=>{const nv=makeVehicle(t,H.x+12,H.z-12,Math.PI);nv.owned=true;closePanels();feed('Your '+VSPEC[t].name+' is in the driveway.');});
@@ -6662,7 +6662,8 @@ const ITEM_CODES={
   PARTY:{give:[['firework',5]],txt:'5 Fireworks'},
   POOF:{give:[['smoke',1]],txt:'a Smoke Bomb'},
   MEDIC:{give:[['medkit',1]],txt:'a Medkit'},
-  BACKPACK:{bag:1,txt:'a School Backpack'}};
+  BACKPACK:{bag:1,txt:'a School Backpack'},
+  DEERCOURT:{court:1,txt:'a trip to Deer Court'}};
 const INV={energyT:0,fw:[]};
 function invInit(){if(!Array.isArray(SAVE.inv))SAVE.inv=[];if(SAVE.bag===undefined)SAVE.bag=0;if(!Array.isArray(SAVE.codes))SAVE.codes=[];}
 function invSlots(){invInit();return BAGS[SAVE.bag].slots;}
@@ -6689,6 +6690,7 @@ function fireworkTick(dt){for(let i=INV.fw.length-1;i>=0;i--){const f=INV.fw[i];
       boom(0.35);play('boing',0.2,2);scene.remove(f.o);INV.fw.splice(i,1);}}}
 function giveCode(code){const C=ITEM_CODES[code];invInit();if(SAVE.codes.includes(code)){feed('You already used the code '+code+'.','#aaa');play('ui_err',0.5);return;}
   if(C.bag){if(SAVE.bag>=C.bag){feed('You already have a backpack this big.','#aaa');return;}SAVE.bag=C.bag;bagVisual();invHud();}
+  if(C.court){if(typeof DC==='undefined'||DC.in||DC.pending){feed('Not right now.','#aaa');return;}if(G.car||b3In()){feed('Get out of the car and go outside first, then use the code.','#ff9');return;}SAVE.codes.push(code);save();closePanels();G.paused=false;showMsg('CODE: '+C.txt+'!',2.5);DC.pending=1.2;return;}
   if(C.hoodie){const hn=C.hname||'Meow Hoodie';if((SAVE.hoodies||[]).includes(C.hoodie)){feed('You already have the '+hn+'.','#aaa');return;}unlockHoodie(C.hoodie,hn);if(C.hoodie==='longword')lwMoo(0.6);else meowSnd(0.4,1.1);SAVE.codes.push(code);save();showMsg('CODE: '+C.txt+'!',2.5);feed('Code worked! Wear the '+hn+' at the Hoodie Shop.','#ffb347');return;}
   if(C.give){let need=0;for(const[id,n]of C.give)need+=Math.ceil(n/ITEMS[id].stack);if(SAVE.inv.length+need>invSlots()&&!C.give.every(([id])=>invCount(id)>0)){feed('Your backpack is full! Use or drop something first.','#ff9');play('ui_err',0.5);return;}for(const[id,n]of C.give)invAdd(id,n);}
   SAVE.codes.push(code);save();showMsg('CODE: '+C.txt+'!',2.5);play(pk('powerup1','powerup2'),0.6);feed('Code worked! You got '+C.txt+'. Press I to open your backpack.','#9f9');}
@@ -10422,7 +10424,7 @@ function stInit(){try{const m=m2Sv();if(m.plushT>G.t+300)m.plushT=0;}catch(e){}t
   setTimeout(()=>{try{accVisual();}catch(e){}},300);}
 {const _l=extraLabel3;extraLabel3=function(d){const k=d.kind;
   if(k==='hspot'){const p=stHome().spots[+d.name.slice(4)];return p?'Press E: '+(p.t==='f'?stF(p.id).name:ITEMS[p.id].name):'Press E: Put something here';}
-  const L={hsexit:'Press E: Go outside',hsbed:'Press E: Sleep (heal + morning)',hscouch:'Press E: Chill until 8 PM',hscat:'Press E: Furniture catalog',hstroph:'Press E: Trophies, garage and more',hschest:'Press E: Storage chest'};if(L[k])return L[k];return _l(d);};}
+  const L={hsexit:'Press E: Go outside',hsbed:'Press E: Sleep (night only)',hscouch:'Press E: Chill until 8 PM',hscat:'Press E: Furniture catalog',hstroph:'Press E: Trophies, garage and more',hschest:'Press E: Storage chest'};if(L[k])return L[k];return _l(d);};}
 {const _p=extraPlace3;extraPlace3=function(d){const k=d.kind;
   if(k==='hspot'){hseSpotPanel(+d.name.slice(4));return true;}if(k==='hsexit'){hseLeave();return true;}if(k==='hscat'){hseCatalog();return true;}if(k==='hschest'){hseChest();return true;}if(k==='hstroph'){HSE.old();return true;}
   if(k==='hsbed'){player.hp=100;G.time=8*60;G.day++;save();showMsg('GOOD MORNING!',2);feed('Good morning! Day '+G.day,'#ffe9a8');return true;}
@@ -10836,7 +10838,8 @@ function h2Use(i){const h=stHome(),p=h.spots[i];if(!p||p.t!=='f')return;const id
   else if(id==='statue'){try{dinoRoar(0.6);}catch(e){play('creature',0.5);}popText('RAWR!',S.x,3,S.z,'#7dff7d',1);shake(0.3);}}
 // ---------- sleeping: time really passes (Irfan: "sleep skips day instantly, fix it") ----------
 function h2Sleep(where){if(H2.zz)return;if(G.wanted>0){feed('You cannot sleep with the cops after you!','#ff9');return;}if(G.car)return;
-  const hr=G.time/60;const night=hr>=18||hr<6;const need=night?(((8*60-G.time)+1440)%1440):180;
+  const hr=G.time/60;const night=hr>=20||hr<6;if(!night){feed('You can only sleep at night (8 PM to 6 AM). It is '+clockStr()+' now.','#ff9');try{play('ui_err',0.5);}catch(e){}return;}const need=((8*60-G.time)+1440)%1440;
+  function clockStr(){const m=Math.floor(G.time)%1440,h=Math.floor(m/60),mm=m%60;return(h%12||12)+':'+(mm<10?'0':'')+mm+(h<12?' AM':' PM');}
   if(where==='bed')h2Sit(HSE.X+8,0.5,HSE.Z-4.2,0,'bed');else{if(player.emote)emoteStop();player.emote={e:h2SeatPose('bed'),t:0};}
   const ov=document.createElement('div');ov.id='zzov';ov.style.cssText='position:fixed;inset:0;z-index:20;pointer-events:none;background:#000;opacity:0;transition:opacity 1s;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#cde;font:800 28px Arial';
   ov.innerHTML='<div id="zzt">Zzz...</div><div id="zzc" style="font-size:18px;margin-top:8px"></div><div style="font-size:14px;margin-top:10px;opacity:.7">Move to wake up</div>';document.body.appendChild(ov);setTimeout(()=>ov.style.opacity=0.72,30);
@@ -10914,7 +10917,7 @@ function h2Init(){for(const f of FURN){if(f.id!=='rug')f.use=1;}
     B(1.0,0.14,0.06,0xffd21f,0,0.55,0.36);addSolid(X-0.6,Z-0.4,X+0.6,Z+0.4,2,'pubjuke');addPlace('pubjuke',X,Z-1.4,1.8,'Jukebox');}}
 {const _l=extraLabel3;extraLabel3=function(d){const k=d.kind;
   if(k==='pubjuke')return MUS.pub.st?'Press E: Jukebox ('+MU_ST[MUS.pub.st].name.split(' - ')[0]+')':'Press E: Jukebox ($1 a song)';
-  if(k==='hscouch')return 'Press E: Sit on the couch';if(k==='hsbed')return 'Press E: Sleep (heal + morning)';
+  if(k==='hscouch')return 'Press E: Sit on the couch';if(k==='hsbed')return 'Press E: Sleep (night only)';
   if(k==='hspot'){const p=stHome().spots[+d.name.slice(4)];if(p&&p.t==='f'){const f=stF(p.id);const V={chair:'Sit on',bean:'Sit on',throne:'Sit on',rug:'Sit on',game:'Play the',arcade:'Play the',tv:'Watch the',juke:'Pick music on the',fridge:'Open the',tramp:'Bounce on the',books:'Read from the',fish:'Feed the',plant:'Water the',statue:'Pet the',lava:'Switch the',disco:'Party with the'};return 'Press E: '+(V[p.id]||'Use the')+' '+f.name;}}
   return _l(d);};}
 {const _p=extraPlace3;extraPlace3=function(d){const k=d.kind;
@@ -11490,7 +11493,7 @@ function shopPanel(k){const re=()=>shopPanel(k);
   if(k==='hoodie')panel('HOODIE SHOP',c=>{c.insertAdjacentHTML('beforeend','<div style="opacity:.8;margin-bottom:6px">Cash: $'+G.cash+'. Tip: changing your hoodie while the cops cannot see you drops 1 star.</div>');for(const h of HOODIES){const own=SAVE.hoodies.includes(h.id);if(h.secret&&!own)continue;const r=row(c,h.name,own?'Owned':'$'+h.price,SAVE.hoodie===h.id?'Wearing':own?'Wear':'Buy',own?'b':'',()=>{if(cxOn()){cheatNo();return;}if(!own){if(G.cash<h.price){feed('Not enough cash.');return;}cash(-h.price);SAVE.hoodies.push(h.id);}SAVE.hoodie=h.id;buildPlayerModel();if(G.wanted>0&&!G.copsSee){G.wanted--;feed('New look! The cops are confused. -1 star','#7dff7d');}re();},SAVE.hoodie===h.id);const sw=document.createElement('span');sw.style.cssText='width:22px;height:22px;border-radius:5px;border:2px solid #fff;background:#'+h.col.toString(16).padStart(6,'0');r.prepend(sw);}c.insertAdjacentHTML('beforeend','<h3 style="margin:10px 0 4px">Backpacks (more inventory slots)</h3>');bagShopRows(c,re);});
   if(k==='clinic')panel('CLINIC',c=>{row(c,'Full heal','Health '+Math.round(player.hp)+' / 100 - $50','Heal','g',()=>{if(G.cash<50){feed('Not enough cash.');return;}cash(-50);player.hp=100;re();},player.hp>=100);});
   if(k==='police')panel('POLICE STATION (HBI)',c=>{const fine=G.wanted*250;row(c,'Turn yourself in','Pay a fine to clear your wanted stars'+(G.wanted?' - $'+fine:''),'Pay fine','b',()=>{if(G.cash<fine){feed('Not enough cash.');return;}cash(-fine);G.wanted=0;G.maxWant=0;lostChase();re();},G.wanted===0);row(c,'Police Mode','Be the cop! Catch 3 robbers in 4 minutes. $150 each + $500 bonus'+(COPM.on?' (on shift)':''),'Start shift','g',()=>{closePanels();copStart();},G.wanted>0||COPM.on);c.insertAdjacentHTML('beforeend','<div style="margin-top:10px;opacity:.8">Officer: "We have our eye on you, hoodie."</div>');});
-  if(k==='hideout')panel('HIDEOUT',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Your secret garage. Bring money bags here. The game saves here too.</div>');row(c,'Sleep','At night: sleep until morning. In the day: a 3 hour nap. Heals you.','Sleep','g',()=>{closePanels();h2Sleep('floor');});row(c,'Wait until 8 PM','Sit on the couch until the evening','Wait','g',()=>{if(G.time>=20*60)G.day++;G.time=20*60;closePanels();save();feed('You waited on the couch. It is 8 PM now.','#ffe9a8');});
+  if(k==='hideout')panel('HIDEOUT',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Your secret garage. Bring money bags here. The game saves here too.</div>');row(c,'Sleep','Night only (8 PM to 6 AM): sleep until morning. Heals you.','Sleep','g',()=>{closePanels();h2Sleep('floor');});row(c,'Wait until 8 PM','Sit on the couch until the evening','Wait','g',()=>{if(G.time>=20*60)G.day++;G.time=20*60;closePanels();save();feed('You waited on the couch. It is 8 PM now.','#ffe9a8');});
     for(const t of SAVE.cars){row(c,VSPEC[t].name,'Your car','Get it','b',()=>{const f=W.hideout;const nv=makeVehicle(t,f.x+10,f.z+4,Math.PI/2);nv.owned=true;closePanels();feed('Your '+VSPEC[t].name+' is outside.');});}
     row(c,'Hire a buddy','Hoodie friends follow you and fight gangs and zombies ('+(SAVE.buddies||0)+'/3) - $250','Hire','g',()=>{if(G.cash<250){feed('Not enough cash.');return;}cash(-250);SAVE.buddies=(SAVE.buddies||0)+1;closePanels();feed('A new buddy joined your crew!','#c8f');},(SAVE.buddies||0)>=3);if(SAVE.buddies)row(c,'Send buddies home','They wait here until you hire again','Dismiss','',()=>{SAVE.buddies=0;closePanels();});
     row(c,'Save game','Cash $'+G.cash,'Save','',()=>{save();feed('Saved.','#7dff7d');});});
