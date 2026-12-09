@@ -8790,7 +8790,7 @@ function fcBossStart(id,opt){const s=opt||FC.spots[id];FB.opt=opt||null;FB.name=
   FB.xt={get on(){return FB.on&&FB.st!=='intro';},get x(){return FB.x;},get y(){return FB.y+(FB.id==='cheese'?3:2);},get z(){return FB.z;},get r(){return FB.id==='cheese'?3.2:2.2;},hh:3.2,hit(n){fcBossHit(n);}};XT.push(FB.xt);}
 function fcBossHit(n){if(!FB.on)return;const d=n*(FB.vul?2.5:0.6);FB.hp-=d;popText(FB.vul?'-'+Math.round(d)+'!':'-'+Math.round(d),FB.x+rnd(-1,1),FB.y+(FB.id==='cheese'?6.5:5),FB.z,FB.vul?'#ffd21f':'#fff',FB.vul?0.9:0.6);
   play(FB.id==='chicken'?'chicken':pk('ogrehurt1','ogrehurt2'),0.5,FB.id==='chimpo'?1.4:FB.id==='chicken'?rnd(0.7,0.9):0.6);if(FB.hp<=0)fcBossWin();}
-function fcBossEnd(won,silent){if(!FB.o)return;scene.remove(FB.o);const i=XT.indexOf(FB.xt);if(i>=0)XT.splice(i,1);FB.on=false;FB.o=null;for(const p of FC.proj){scene.remove(p.o);if(p.mk)scene.remove(p.mk);}FC.proj=[];modeHud('');}
+function fcBossEnd(won,silent){if(!FB.o)return;scene.remove(FB.o);const i=XT.indexOf(FB.xt);if(i>=0)XT.splice(i,1);FB.on=false;FB.o=null;dinoBarSet(null);for(const p of FC.proj){scene.remove(p.o);if(p.mk)scene.remove(p.mk);}FC.proj=[];modeHud('');}
 function fcBossWin(){const id=FB.id,x=FB.x,z=FB.z;if(FB.opt&&FB.opt.onWin){for(let i=0;i<20;i++)puff(x+rnd(-3,3),rnd(0.5,5),z+rnd(-3,3),pick([0xffd21f,0xff6fae,0xffffff]),rnd(0.6,1.4),1.4,3,0.8);const f=FB.opt.onWin;fcBossEnd(true);f();return;}for(let i=0;i<30;i++)puff(x+rnd(-3,3),rnd(0.5,5),z+rnd(-3,3),pick([0xffd21f,0xff6fae,0xffffff,0x7dff7d]),rnd(0.6,1.4),1.4,3,0.8);fcBossEnd(true);
   const T=ttSv();const first=!T.boss[id];T.boss[id]=1;save();SFX.win();
   if(first){Jobs.add({cheese:'bigcheese',chimpo:'chimpo',chicken:'dinochicken'}[id],1);const n=['cheese','chimpo','chicken'].filter(k=>T.boss[k]).length;
@@ -8832,7 +8832,7 @@ function fcBossTick(dt){if(!FB.on)return;const pl=player,dx=pl.x-FB.x,dz=pl.z-FB
     else if(FB.st==='eggs'){FB.h+=dt*2.6;FB.x+=Math.sin(FB.h)*7*dt;FB.z+=Math.cos(FB.h)*7*dt;keepIn();FB.et=(FB.et||0)-dt;if(FB.et<=0){FB.et=0.5;fcProj('egg',FB.x,2,FB.z,FB.x+rnd(-5,5),FB.z+rnd(-5,5),0.6,9,3.3);play('chicken',0.5,1.2);}if(FB.t>2.8){go('tired');play('giant_scream',0.5,1.4);}}
     else if(FB.st==='tired'){FB.o.rotation.z=Math.sin(FB.t*5)*0.15;if(Math.random()<dt*3)popText('*',FB.x+rnd(-1,1),6,FB.z,'#ffd21f',0.8);if(FB.t>3){FB.o.rotation.z=0;go('chase');}}
     if(P.tail)P.tail.rotation.y=Math.sin(G.t*6)*0.4;FB.o.position.x=FB.x;FB.o.position.z=FB.z;FB.o.rotation.y=FB.h;}
-  const pct=Math.max(0,FB.hp/FB.max);modeHud(FB.name+'  '+'|'.repeat(Math.ceil(pct*20))+'  '+Math.ceil(pct*100)+'%'+(FB.vul?'  HIT IT NOW!':''));}
+  const pct=Math.max(0,FB.hp/FB.max);dinoBarSet(FB.name+(FB.vul?'  - HIT IT NOW!':''),pct);}// same health bar as Rex and the other bosses
 
 // ---------- tick ----------
 function ttTick(dt){if(!FC.in&&FB.on&&!G.paused){fcBossTick(dt);fcProjTick(dt);}if(TT.tkSpin&&TT.tk&&TT.tk.visible)TT.tkSpin.rotation.y+=dt*2;
