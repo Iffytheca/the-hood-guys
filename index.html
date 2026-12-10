@@ -11356,9 +11356,8 @@ function s2Rat(x,z,col,sc){const o=new THREE.Group(),g=mat(0x8a8a90),pk=mat(0xff
   for(const s of[-1,1]){box(0.14,0.16,0.04,pk,s*0.16,0.2,0,h);box(0.05,0.05,0.02,0x111111,s*0.09,0.06,0.27,h);box(0.12,0.36,0.14,g,s*0.13,0.18,0,o);box(0.1,0.4,0.12,hd,s*0.32,0.66,0,o);}
   box(0.38,0.12,0.12,hd,0,1.26,-0.12,o);const t=box(0.05,0.05,0.7,pk,0,0.4,-0.5,o);t.rotation.x=0.5;o.scale.setScalar(sc||1);o.position.set(x,0,z);scene.add(o);return{o,h,x,z,h0:rnd(0,6)};}
 function s2SwBuild(){const W2=SC2.sw;if(W2.built)return;W2.built=true;const X=W2.X,Z=W2.Z,n0=scene.children.length;
-  const fl=new THREE.Mesh(new THREE.PlaneGeometry(70,70),mat(0x4a4a44));fl.rotation.x=-Math.PI/2;fl.position.set(X,0,Z);fl.receiveShadow=true;scene.add(fl);
-  const water=new THREE.Mesh(new THREE.PlaneGeometry(6,70),new THREE.MeshLambertMaterial({color:0x3a6a5a}));water.rotation.x=-Math.PI/2;water.position.set(X+12,0.03,Z);scene.add(water);
-  for(const[x,z,w,d]of[[X,Z-26,52,1],[X,Z+26,52,1],[X-26,Z,1,52],[X+26,Z,1,52]]){box(w,10,d,0x6a3a2a,x,5,z);addSolid(x-w/2,z-d/2,x+w/2,z+d/2,10,'sewer');}
+  for(const[cx,w]of[[X-13,44],[X+25,20]]){const fl=new THREE.Mesh(new THREE.PlaneGeometry(w,70),mat(0x4a4a44));fl.rotation.x=-Math.PI/2;fl.position.set(cx,0,Z);fl.receiveShadow=true;scene.add(fl);}// the canal between them is in sewer2.js (you can swim in it)
+  for(const[x,z,w,d]of[[X,Z-26,52,1],[X,Z+26,52,1],[X-26,Z,1,52],[X+26,Z-14.5,1,23],[X+26,Z+14.5,1,23]]){box(w,10,d,0x6a3a2a,x,5,z);addSolid(x-w/2,z-d/2,x+w/2,z+d/2,10,'sewer');}
   box(52,1,52,0x3a2a22,X,10.5,Z);// ceiling
   for(let k=0;k<8;k++){const x=X-18+(k%4)*8,z=Z+(k<4?-14:-4);box(4,3,3.6,pick([0xc84a3a,0x3a7ac8,0xd8b040,0x4a9a4a]),x,1.5,z);box(4.4,0.4,4,0x3a2a1a,x,3.2,z);box(0.8,1.4,0.1,0x2a1a10,x,0.7,z+1.82);box(0.6,0.5,0.1,0xffe08a,x+1.2,1.9,z+1.82);}
   const sg=makeSign('RATVILLE','#2a2a2a','#ffd21f',8,1.6);sg.position.set(X,7,Z-25.3);scene.add(sg);
@@ -11366,7 +11365,8 @@ function s2SwBuild(){const W2=SC2.sw;if(W2.built)return;W2.built=true;const X=W2
   const pl=new THREE.PointLight(0xffd8a0,1.2,60);pl.position.set(X,8,Z);scene.add(pl);
   W2.rats=[];for(let k=0;k<12;k++)W2.rats.push(s2Rat(X+rnd(-20,8),Z+rnd(-6,18),pick([0xd83030,0x3060d8,0x30a040,0xffd21f,0x8a3ad8,0x222222]),rnd(0.9,1.2)));
   W2.mayor=s2Rat(X-4,Z-8,0x6a1a8a,1.6);box(0.5,0.4,0.5,0xffcc33,0,1.5,0,W2.mayor.o);
-  addPlace('s2mayor',X-4,Z-6.5,2.6,'Mayor Squeaks');addPlace('s2swexit',X+20,Z+22,3,'Ladder up');box(1.4,10,0.3,0x777777,X+20,5,Z+24.5);
+  addPlace('s2mayor',X-4,Z-6.5,2.6,'Mayor Squeaks');addPlace('s2swexit',X+20,Z+22,3,'Ladder up');box(1.4,10,0.3,0x777777,X+20,5,Z+24.5);box(1,6,6,0x6a3a2a,X+26,7,Z);// door to the Big Drain
+  try{sw2Build();}catch(e){console.warn('sw2',e);}
   zoneAdopt('s2sw',n0);}
 function s2SwEnter(){if(!s2Raining()){feed('The rat manhole is stuck shut. You hear tiny squeaks below... maybe it opens when it rains?','#aaa');return;}
   if(G.wanted>=2){feed('Lose the cops first. Rats do not like sirens.','#ff9');return;}s2SwBuild();fadeDo(()=>{b3Enter(SC2.sw,SC2.sw.X+20,SC2.sw.Z+18,Math.PI,'SEWER CITY');Cam.yaw=Math.PI;try{play('hatch_open',0.5);}catch(e){}
@@ -11375,7 +11375,7 @@ function s2SwLeave(){SC2.sw.in=false;fadeDo(()=>b3Leave(S2_RATHOLE.x+2.5,S2_RATH
 function s2Mayor(){panel('MAYOR SQUEAKS',c=>{c.insertAdjacentHTML('beforeend','<div style="line-height:1.5;margin-bottom:8px"><b>"Squeak! Welcome to Ratville, big hoodie person! We only open the door when it rains, so the humans do not find us. Want a Ratville Hoodie? Very fashionable down here."</b></div>');
   const own=(SAVE.hoodies||[]).includes('ratville');row(c,'Ratville Hoodie','Grey with rat ears and a pink tail - $300',own?'Owned':'Buy','g',()=>{if(G.cash<300){feed('Not enough cash.');return;}cash(-300);unlockHoodie('ratville','Ratville Hoodie');save();closePanels();try{SFX.win();}catch(e){}},own);
   row(c,'Cheese snack','+30 health - $5','Eat','',()=>{if(G.cash<5){feed('Not enough cash.');return;}cash(-5);player.hp=Math.min(100,player.hp+30);feed('Sewer cheese. Surprisingly good. +30 health','#7dff7d');});});}
-function s2SwTick(dt){const W2=SC2.sw;if(!W2.in)return;const p=player;p.x=clamp(p.x,W2.X-25,W2.X+25);p.z=clamp(p.z,W2.Z-25,W2.Z+25);if(G.wanted)G.wanted=0;
+function s2SwTick(dt){const W2=SC2.sw;if(!W2.in)return;const p=player;if(typeof sw2Clamp==='function'&&typeof SW!=='undefined'&&SW.built)sw2Clamp(p);else{p.x=clamp(p.x,W2.X-25,W2.X+25);p.z=clamp(p.z,W2.Z-25,W2.Z+25);}if(G.wanted)G.wanted=0;
   for(const r of W2.rats){r.h0+=dt;r.o.position.x=r.x+Math.sin(r.h0*0.5)*2;r.o.position.y=Math.abs(Math.sin(r.h0*8))*0.08;r.o.rotation.y=Math.cos(r.h0*0.5)>0?Math.PI/2:-Math.PI/2;if(Math.random()<dt*0.03&&Math.hypot(p.x-r.o.position.x,p.z-r.z)<10)popText(pick(['SQUEAK!','nice hoodie','*squeak*']),r.o.position.x,1.8,r.z,'#ddd',0.6);}}
 
 // ---------- 5. COP DONUT TRUCE ----------
@@ -11432,7 +11432,7 @@ function s2Hoodies(){if(!HOODIES.some(h=>h.id==='fakegold'))HOODIES.push({id:'fa
 function s2Init(){for(const j of S2_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);s2Sv();s2Hoodies();
   try{s2PzBuild();}catch(e){console.warn('s2pz',e);}try{s2VmBuild();}catch(e){console.warn('s2vm',e);}try{s2SwHole();}catch(e){console.warn('s2sw',e);}try{s2PgPlaces();}catch(e){console.warn('s2pg',e);}
   if(s2Sv().knock>=10&&SC2.pz.door)SC2.pz.door.position.z+=1.6;
-  try{if(typeof ZONES!=='undefined'&&!ZONES.some(z=>z.id==='s2sw'))ZONES.push({id:'s2sw',hit:(c)=>Math.abs(c.x-SC2.sw.X)<60&&Math.abs(c.z-SC2.sw.Z)<60,on:()=>SC2.sw.in});}catch(e){}
+  try{if(typeof ZONES!=='undefined'&&!ZONES.some(z=>z.id==='s2sw'))ZONES.push({id:'s2sw',hit:(c)=>c.x-SC2.sw.X>-60&&c.x-SC2.sw.X<125&&Math.abs(c.z-SC2.sw.Z)<60,on:()=>SC2.sw.in});}catch(e){}
   {const _b=b3In;b3In=function(){return _b()||SC2.sw.in;};}
   {const _l=extraLabel3;extraLabel3=function(d){const k=d.kind;if(k==='s2stash')return 'Press E: Open the Ghost Stash';if(k==='s2pz')return s2Sv().knock>=10?'Press E: Talk to Don Pepperoni':'Press E: Knock on the door';
     if(k==='s2pg')return 'Press E: Feed the pigeons ($2 bread)';if(k==='s2rat')return s2Raining()?'Press E: Open the rat manhole (it is raining!)':'A manhole with a rat face. It is stuck...';if(k==='s2mayor')return 'Press E: Talk to Mayor Squeaks';if(k==='s2swexit')return 'Press E: Climb back up';return _l(d);};}
@@ -11759,6 +11759,335 @@ function pvInit(){if(!JOBS.some(j=>j.id==='copsoff'))JOBS.push({id:'copsoff',nam
   {const _l=extraLabel3;extraLabel3=function(d){if(d.kind==='pvchief')return pvOn()?'Chief Bigsby is GONE FISHING':'Press E: Talk to Chief Bigsby';return _l(d);};}
   {const _p=extraPlace3;extraPlace3=function(d){if(d.kind==='pvchief'){pvPanel();return true;}return _p(d);};}
   {const _ph=phonePanel;phonePanel=function(){_ph.apply(this,arguments);const c=$('pnl')&&$('pnl').querySelector('.box>div');if(!c||BR.in||BC.in)return;const rw=row(c,'Weather (test tool)','Turn rain on or off right away','Open','b',()=>pvRainPanel());rw.style.border='2px solid #9cf';};}}
+
+// =====================================================================================
+// SEWER 2 (v89): swim in Ratville's canal, the Big Drain pool next door,
+// CHOMPERS the Sewer Gator (a boss you fight while swimming), the secret room behind
+// the sewer waterfall (a locked chest) and 5 lost rubber ducks.
+// Ratville itself lives in secrets2.js (SC2.sw). This file adds to it.
+// =====================================================================================
+const SW={built:false,wy:-0.35,wtex:null,ftex:null,ducks:[],chest:null,boss:null,swim:false,strokeT:0,px:0,pz:0,lounge:null,dripT:1,foamT:0,wave:null,mk:null,bossCd:0,wasSwim:false};
+const SW_JOBS=[{id:'swimsewer',name:'Sewer Swimmer',desc:'Secret: swim in the Ratville canal.',goal:1,reward:100},
+  {id:'gator',name:'Gator Bonker',desc:'Secret: beat Chompers the Sewer Gator in the Big Drain.',goal:1,reward:1000},
+  {id:'sewerchest',name:'Behind the Waterfall',desc:'Secret: open the chest hidden behind the sewer waterfall.',goal:1,reward:500},
+  {id:'rubberducks',name:'Duck Hunt',desc:'Secret: find all 5 rubber ducks in the sewer water.',goal:5,reward:500}];
+function swSv(){sv();if(!SAVE.sw2||typeof SAVE.sw2!=='object'||Array.isArray(SAVE.sw2))SAVE.sw2={};const s=SAVE.sw2;s.gator=Math.max(0,Math.floor(+s.gator||0));s.key=!!s.key;s.chest=!!s.chest;if(!Array.isArray(s.ducks))s.ducks=[];s.ducks=s.ducks.filter(i=>typeof i==='number'&&i>=0&&i<5);return s;}
+
+// ---------- where the water is (all relative to Ratville's middle) ----------
+function swXZ(){return[SC2.sw.X,SC2.sw.Z];}
+function swCanal(x,z){const[X,Z]=swXZ();return x>X+9&&x<X+15&&Math.abs(z-Z)<25;}
+function swBridge(x,z){const[X,Z]=swXZ();return x>X+8.4&&x<X+15.6&&z>Z+8&&z<Z+12;}
+function swIsland(x,z){const[X,Z]=swXZ();return Math.abs(x-(X+60))<4&&Math.abs(z-Z)<4;}
+function swPool(x,z){const[X,Z]=swXZ();return x>X+32&&x<X+88.5&&Math.abs(z-Z)<26;}
+function swGrot(x,z){const[X,Z]=swXZ();return x>=X+88&&x<X+92&&Math.abs(z-Z)<6;}
+function swWaterAt(x,z){return swCanal(x,z)||(swPool(x,z)&&!swIsland(x,z))||swGrot(x,z);}
+// where you are allowed to walk/swim (Ratville, the door, the Big Drain, the waterfall gap, the secret room)
+function swOk(x,z){const[X,Z]=swXZ();const dz=Math.abs(z-Z);if(x<X-25||x>X+99)return false;if(x<=X+25.4)return dz<=25;if(x<X+26.8)return dz<=2.4;if(x<=X+87.6)return dz<=27;if(x<X+88.6)return dz<=2.6;return dz<=5.4;}
+function sw2Clamp(p){if(!swOk(p.x,p.z)){if(swOk(SW.px,p.z))p.x=SW.px;else if(swOk(p.x,SW.pz))p.z=SW.pz;else{p.x=SW.px;p.z=SW.pz;}if(!swOk(p.x,p.z)){const[X,Z]=swXZ();p.x=X+20;p.z=Z+18;}}SW.px=p.x;SW.pz=p.z;}
+
+function swWaterPlane(w,d,x,z,y){const g=new THREE.PlaneGeometry(w,d);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/8,uv.getY(i)*d/8);
+  const m=new THREE.Mesh(g,SW.wmat);m.rotation.x=-Math.PI/2;m.position.set(x,y==null?SW.wy:y,z);m.renderOrder=2;scene.add(m);return m;}
+
+// ---------- build (called from s2SwBuild so it lives in the Ratville zone) ----------
+function sw2Build(){if(SW.built)return;SW.built=true;const[X,Z]=swXZ();const s=swSv();
+  SW.wtex=canvasTex(128,128,(g)=>{g.fillStyle='#2f6a58';g.fillRect(0,0,128,128);for(let i=0;i<70;i++){g.strokeStyle='rgba(190,240,210,'+rnd(0.12,0.35).toFixed(2)+')';g.lineWidth=2;g.beginPath();g.arc(Math.random()*128,Math.random()*128,rnd(4,12),0.3,2.6);g.stroke();}},true);
+  SW.wmat=new THREE.MeshLambertMaterial({map:SW.wtex,transparent:true,opacity:0.86,emissive:0x0c3024,depthWrite:false});
+  const rock=0x55554c,dark=0x2a2a26,brick=0x6a3a2a;
+  // Ratville canal: a real trench you can swim in, with a little bridge
+  box(6,0.2,50,dark,X+12,-3,Z);for(const sx of[9,15])box(0.3,3,50,rock,X+sx,-1.5,Z);for(const sz of[-25,25])box(6,3,0.3,rock,X+12,-1.5,Z+sz);
+  swWaterPlane(6,50,X+12,Z);
+  box(7.4,0.3,4,0x8a6238,X+12,0.15,Z+10);for(const s2 of[-1,1]){box(7.4,0.6,0.15,0x5a3a1a,X+12,0.6,Z+10+s2*1.95);}
+  const cs=makeSign('NO SWIMMING (we know you will)','#2a2a2a','#9fe8c8',6,0.9);cs.position.set(X+16,2.2,Z-12);cs.rotation.y=-Math.PI/2;scene.add(cs);box(0.15,2,0.15,0x777777,X+16.1,1,Z-12);
+  // the door in Ratville's east wall and a sign
+  const ds=makeSign('BIG DRAIN','#1a3a2a','#ffd21f',4,0.9);ds.position.set(X+25.3,5,Z);ds.rotation.y=-Math.PI/2;scene.add(ds);
+  // ---- the Big Drain room (east of Ratville) ----
+  const DX=X+57;
+  box(6,0.2,56,0x4a4a44,X+29,-0.1,Z);box(56.5,0.2,2,0x4a4a44,X+60.25,-0.1,Z-27);box(56.5,0.2,2,0x4a4a44,X+60.25,-0.1,Z+27);
+  box(56.5,0.2,52,dark,X+60.25,-3.4,Z);// pool bottom
+  box(0.3,3.3,52,rock,X+32,-1.65,Z);box(56.5,3.3,0.3,rock,X+60.25,-1.65,Z-26);box(56.5,3.3,0.3,rock,X+60.25,-1.65,Z+26);
+  swWaterPlane(56.5,52,X+60.25,Z);
+  // walls + ceiling (taller than Ratville)
+  for(const[x,z,w,d]of[[DX,Z-28.5,63,1],[DX,Z+28.5,63,1],[X+26.6,Z-15.5,1,25],[X+26.6,Z+15.5,1,25],[X+88.6,Z-15.5,1,25],[X+88.6,Z+15.5,1,25]]){box(w,14,d,brick,x,7,z);addSolid(x-w/2,z-d/2,x+w/2,z+d/2,14,'sewer');}
+  box(1,10,6,brick,X+26.6,9,Z);// above the door
+  box(1,4.6,6,brick,X+88.6,11.7,Z);// above the waterfall gap (the big pipe pours in front of it)
+  box(63,1,58,0x3a2a22,DX,14.5,Z);
+  // pillars (good for bonking a gator into)
+  SW.pillars=[[X+46,Z-12],[X+46,Z+12],[X+74,Z-12],[X+74,Z+12]];
+  for(const[x,z]of SW.pillars){box(2.2,18,2.2,0x5a4a3a,x,5.5,z);addSolid(x-1.1,z-1.1,x+1.1,z+1.1,14,'sewer');box(2.6,0.4,2.6,0x8a7a5a,x,SW.wy+0.1,z);}
+  // the island in the middle
+  box(8,3.8,8,0x5a5a50,X+60,-1.5,Z);box(8.2,0.2,8.2,0x6a6a5a,X+60,0.35,Z);
+  const isg=makeSign('DO NOT FEED THE GATOR','#2a2a2a','#ff8a8a',4.5,0.9);isg.position.set(X+56.2,2,Z);isg.rotation.y=-Math.PI/2;scene.add(isg);box(0.15,2,0.15,0x777777,X+56.3,1,Z);
+  const psg=makeSign('BIG DRAIN - SWIM AT YOUR OWN RISK','#1a3a2a','#9fe8c8',8,1);psg.position.set(X+31.6,4.5,Z-14);psg.rotation.y=Math.PI/2;scene.add(psg);
+  // lights: lamps on the walls + one point light
+  for(let k=0;k<8;k++){const l=box(0.5,0.5,0.5,new THREE.MeshBasicMaterial({color:0x9fffd0}),X+30+k*7.5,11,Z+(k%2?27.8:-27.8));l.castShadow=false;}
+  const pl=new THREE.PointLight(0xc8ffe0,1.1,80);pl.position.set(DX,11,Z);scene.add(pl);
+  // pipes on the walls, some dribbling
+  for(let k=0;k<5;k++){const p=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.6,2,10),mat(0x6a6a70));p.rotation.x=Math.PI/2;p.position.set(X+36+k*11,4,Z+(k%2?27.4:-27.4));scene.add(p);}
+  // ---- the waterfall + the secret room behind it ----
+  SW.ftex=canvasTex(64,128,(g)=>{g.fillStyle='#bfe8f0';g.fillRect(0,0,64,128);for(let i=0;i<40;i++){g.fillStyle='rgba(255,255,255,'+rnd(0.3,0.8).toFixed(2)+')';g.fillRect(Math.random()*64,Math.random()*128,rnd(1,3),rnd(10,30));}for(let i=0;i<30;i++){g.fillStyle='rgba(60,140,150,'+rnd(0.2,0.5).toFixed(2)+')';g.fillRect(Math.random()*64,Math.random()*128,2,rnd(8,20));}},true);
+  SW.ftex.repeat.set(2,2);
+  const fall=new THREE.Mesh(new THREE.PlaneGeometry(6.4,9.6),new THREE.MeshLambertMaterial({map:SW.ftex,transparent:true,opacity:0.8,side:THREE.DoubleSide,emissive:0x2a5a60,depthWrite:false}));fall.rotation.y=-Math.PI/2;fall.position.set(X+87.6,SW.wy+4.8,Z);fall.renderOrder=3;scene.add(fall);SW.fall=fall;
+  const pipe=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.4,2.4,18,1,true),new THREE.MeshLambertMaterial({color:0x6a6a70,side:THREE.DoubleSide}));pipe.rotation.z=Math.PI/2;pipe.position.set(X+87.6,10.4,Z);scene.add(pipe);
+  // secret room
+  box(8.6,0.2,12,0x4a4a44,X+96.7,-0.1,Z);box(4,0.2,12,dark,X+90,-3,Z);swWaterPlane(4.4,12,X+90.2,Z);box(0.3,3,12,rock,X+92,-1.5,Z);
+  for(const[x,z,w,d]of[[X+94.5,Z-6.5,12,1],[X+94.5,Z+6.5,12,1],[X+101,Z,1,14]]){box(w,7,d,0x5a4a3a,x,3.5,z);addSolid(x-w/2,z-d/2,x+w/2,z+d/2,7,'sewer');}
+  box(12,1,14,0x3a2a22,X+94.5,7.5,Z);
+  const gl=new THREE.PointLight(0xffd88a,0.9,18);gl.position.set(X+96,4.5,Z);scene.add(gl);
+  for(let k=0;k<6;k++){const c=new THREE.Mesh(new THREE.CylinderGeometry(rnd(0.4,0.8),rnd(0.6,1),rnd(0.2,0.5),10),mat(0xffd21f));c.position.set(X+95+rnd(-2,3),0.2,Z+rnd(-4.5,4.5));scene.add(c);}
+  const ssg=makeSign('SHHH. SECRET.','#2a2a2a','#ffd21f',3.6,0.8);ssg.position.set(X+100.4,3.6,Z);ssg.rotation.y=-Math.PI/2;scene.add(ssg);
+  // the chest
+  const cg=new THREE.Group();cg.position.set(X+97.5,0,Z);cg.rotation.y=-Math.PI/2;scene.add(cg);box(1.8,1,1.2,0x7a4a20,0,0.5,0,cg);for(const bx of[-0.6,0.6])box(0.12,1.02,1.22,0xffd21f,bx,0.5,0,cg);
+  const lid=new THREE.Group();lid.position.set(0,1,-0.6);cg.add(lid);box(1.8,0.4,1.2,0x8a5a28,0,0.2,0.6,lid);box(0.12,0.42,1.22,0xffd21f,-0.6,0.2,0.6,lid);box(0.12,0.42,1.22,0xffd21f,0.6,0.2,0.6,lid);
+  const lock=box(0.32,0.36,0.14,0xb8b8c0,0,0.85,0.66,cg);const gold=box(1.5,0.3,0.9,0xffd21f,0,0.95,0,cg);gold.visible=false;SW.chest={g:cg,lid,lock,gold};
+  addPlace('sw2chest',X+96.5,Z,2.6,'Sewer Chest');if(s.chest)swChestShowOpen();
+  // rubber ducks
+  const DP=[[X+12,Z-18],[X+12,Z+21],[X+38,Z+22],[X+84,Z-23],[X+90,Z+4]];
+  SW.ducks=DP.map((p,i)=>{const o=new THREE.Group();box(0.55,0.35,0.7,0xffd21f,0,0.18,0,o);box(0.34,0.32,0.32,0xffd21f,0,0.5,0.22,o);box(0.2,0.08,0.18,0xff8a20,0,0.46,0.44,o);for(const sx of[-1,1])box(0.05,0.06,0.02,0x111111,sx*0.1,0.56,0.38,o);
+    o.position.set(p[0],SW.wy,p[1]);o.rotation.y=rnd(0,6);scene.add(o);o.visible=!s.ducks.includes(i);return{o,x:p[0],z:p[1],i,t:rnd(0,6)};});
+  // Chompers lounging on his island (after you beat him) -- E for a rematch
+  SW.lounge=swGatorMake();SW.lounge.o.position.set(X+60,1.2,Z);SW.lounge.o.rotation.y=0.6;SW.lounge.o.visible=s.gator>0;scene.add(SW.lounge.o);
+  addPlace('sw2gator',X+60,Z,6.5,'Chompers');}
+function swChestShowOpen(){const C=SW.chest;if(!C)return;C.lid.rotation.x=-1.7;C.gold.visible=true;C.lock.visible=false;}
+
+// ---------- Chompers the Sewer Gator ----------
+function swGatorMake(){const o=new THREE.Group(),b=new THREE.Group();o.add(b);const gr=mat(0x3f7a3a),dk=mat(0x2f5a2a),bl=mat(0xd8d0a0);
+  box(1.8,0.8,4.2,gr,0,0,0,b);box(1.6,0.25,4,bl,0,-0.45,0,b);for(let i=0;i<6;i++)for(const sx of[-1,1])box(0.25,0.2,0.3,dk,sx*0.4,0.48,-1.6+i*0.6,b);
+  for(const[x,z]of[[-1,1.3],[1,1.3],[-1,-1.3],[1,-1.3]])box(0.42,0.5,0.55,gr,x,-0.35,z,b);
+  const hd=new THREE.Group();hd.position.set(0,0.1,2.1);b.add(hd);
+  const jaw=new THREE.Group();jaw.position.set(0,0.12,0);hd.add(jaw);box(1.3,0.42,2.4,gr,0,0.1,1.2,jaw);
+  for(const sx of[-1,1]){box(0.36,0.36,0.36,gr,sx*0.4,0.45,0.4,jaw);box(0.24,0.24,0.05,0xffff70,sx*0.4,0.5,0.6,jaw);box(0.07,0.2,0.06,0x111111,sx*0.4,0.5,0.63,jaw);box(0.1,0.08,0.1,0x1a2a1a,sx*0.25,0.33,2.3,jaw);}
+  for(let i=0;i<5;i++)for(const sx of[-1,1])box(0.09,0.17,0.09,(i===2&&sx>0)?0xffd21f:0xffffff,sx*0.58,-0.17,0.4+i*0.42,jaw);// one gold tooth
+  box(0.84,0.26,0.84,0xd02828,0,0.58,0.15,jaw);box(0.72,0.06,0.42,0xd02828,0,0.47,-0.38,jaw);// backwards cap
+  const lj=new THREE.Group();lj.position.set(0,-0.12,0);hd.add(lj);box(1.2,0.3,2.3,bl,0,-0.1,1.15,lj);for(let i=0;i<4;i++)for(const sx of[-1,1])box(0.08,0.14,0.08,0xffffff,sx*0.52,0.1,0.5+i*0.45,lj);
+  const t1=new THREE.Group();t1.position.set(0,0,-2.1);b.add(t1);box(1.2,0.6,1.6,gr,0,0,-0.8,t1);const t2=new THREE.Group();t2.position.set(0,0,-1.6);t1.add(t2);box(0.8,0.45,1.6,gr,0,0,-0.8,t2);const t3=new THREE.Group();t3.position.set(0,0,-1.6);t2.add(t3);box(0.45,0.3,1.4,gr,0,0,-0.7,t3);
+  o.scale.setScalar(1.3);return{o,b,jaw,lj,t1,t2,t3};}
+function swSurfY(){return SW.wy-0.12;}function swSubY(){return SW.wy-1.25;}
+function swBossStart(rematch){if(SW.boss)return;const[X,Z]=swXZ();const m=swGatorMake();const B={m,o:m.o,x:X+60,z:Z+9,y:swSubY(),h:Math.atan2(player.x-(X+60),player.z-(Z+9)),hp:320,max:320,st:'intro',t:0,on:true,hitCd:0,mad:false,rematch:!!rematch,bub:0};
+  m.o.position.set(B.x,B.y,B.z);scene.add(m.o);const tag=textSprite('CHOMPERS','#ffd21f',0.7);tag.position.y=2.2;m.o.add(tag);B.tag=tag;
+  if(SW.lounge)SW.lounge.o.visible=false;SW.boss=B;
+  B.xt={get on(){return B.on&&B.st!=='sub'&&B.st!=='intro';},get x(){return B.x;},get y(){return B.y+0.3;},get z(){return B.z;},r:2.6,hh:2.2,hit(n){swBossHit(n);}};XT.push(B.xt);
+  showMsg('CHOMPERS THE SEWER GATOR!',2.8);shake(0.5);play('giant_effort',0.8,0.6);play('splash',0.8,0.6);
+  feed(rematch?'Chompers: "Round two, hoodie kid! I have been working out!"':'Chompers: "Hey! Nobody swims in MY pool! CHOMP CHOMP!"','#ff9a6a');
+  setTimeout(()=>{if(SW.boss===B)feed('Tip: when he rushes at you, swim so he bonks into a pillar or the wall. Then hit him!','#9fe8c8');},3500);}
+function swBossHit(n){const B=SW.boss;if(!B||!B.on)return;const k=B.st==='dizzy'?2.5:0.45;const d=n*k;B.hp-=d;
+  popText(B.st==='dizzy'?'-'+Math.round(d)+'!':'-'+Math.round(d),B.x+rnd(-1,1),B.y+2.6,B.z,B.st==='dizzy'?'#ffd21f':'#fff',B.st==='dizzy'?0.9:0.6);
+  if(sCD('swgh',0.35))play(pk('ogrehurt1','ogrehurt2'),0.4,rnd(1.1,1.3));
+  if(!B.mad&&B.hp<B.max/2){B.mad=true;feed('Chompers is MAD now! He swims faster!','#ff8a6a');play('giant_scream',0.5,1.2);}
+  if(B.hp<=0)swBossWin();}
+function swHurt(n,txt,fx,fz){if(player.state!=='foot'||G.paused)return;player.hp-=n;popText(txt,player.x,1.4,player.z,'#ff8a8a',1);play(pk('hurtm1','hurtm2','hurtm3'),0.5);shake(0.4);
+  const a=Math.atan2(player.x-fx,player.z-fz);const nx=player.x+Math.sin(a)*2.2,nz=player.z+Math.cos(a)*2.2;if(swOk(nx,nz)){player.x=nx;player.z=nz;}}
+function swBossEnd(){const B=SW.boss;if(!B)return;B.on=false;scene.remove(B.o);const i=XT.indexOf(B.xt);if(i>=0)XT.splice(i,1);if(SW.mk){scene.remove(SW.mk);SW.mk=null;}if(SW.wave){scene.remove(SW.wave.o);SW.wave=null;}dinoBarSet(null);SW.boss=null;SW.bossCd=8;
+  if(SW.lounge)SW.lounge.o.visible=swSv().gator>0;}
+function swBossWin(){const B=SW.boss;if(!B)return;const x=B.x,z=B.z;for(let i=0;i<24;i++)puff(x+rnd(-3,3),rnd(0,3),z+rnd(-3,3),pick([0xffd21f,0x9fe8c8,0xffffff,0x7dff7d]),rnd(0.5,1.2),1.4,3,0.8);
+  swBossEnd();const s=swSv();const first=!s.gator;s.gator++;s.key=true;save();try{SFX.win();}catch(e){}play('amb_crowd',0.4,1.2);
+  if(first){Jobs.add('gator',1);unlockHoodie('gator','Gator Hoodie');cash(2500,player.x,player.z);try{tvNews('SEWER NEWS: A hoodie kid beat Chompers the Sewer Gator in a swimming fight!');}catch(e){}
+    cutscene('CHOMPERS GIVES UP!','"OK OK, you win! You swim pretty good for a hoodie kid."<br><br>Chompers coughs something up... <b>a rusty old key!</b> "I found it behind the waterfall. Tasted bad."<br><br>You got <b>$2500</b>, the <b>Gator Hoodie</b> and a <b>Rusty Key</b>.',null,'Ew, thanks');}
+  else{cash(500,player.x,player.z);showMsg('CHOMPERS BEATEN AGAIN!',2.5);}}
+function swBossTick(dt){const B=SW.boss;if(!B||!B.on)return;const[X,Z]=swXZ();const pl=player,dx=pl.x-B.x,dz=pl.z-B.z,d=Math.hypot(dx,dz),toP=Math.atan2(dx,dz);B.t+=dt;B.hitCd-=dt;const m=B.m,sp=B.mad?1.25:1;
+  const go=st=>{B.st=st;B.t=0;B.hitOnce=false;};
+  const blocked=(x,z)=>x<X+35||x>X+85.5||Math.abs(z-Z)>23.5||Math.abs(x-(X+60))<6&&Math.abs(z-Z)<6||SW.pillars.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.8);
+  let ty=swSurfY();
+  if(B.st==='intro'){B.h+=angDiff(B.h,toP)*dt*3;ty=B.t<1.2?swSubY():swSurfY();m.jaw.rotation.x=-Math.abs(Math.sin(B.t*6))*0.6;if(B.t>2.6)go('sub');}
+  else if(B.st==='sub'){ty=swSubY();const want=toP+Math.PI/2*(B.side||1);B.side=B.side||1;const tx=pl.x-Math.sin(want)*7,tz=pl.z-Math.cos(want)*7;const a=Math.atan2(tx-B.x,tz-B.z);B.h+=angDiff(B.h,a)*dt*3;
+    const nx=B.x+Math.sin(B.h)*6.5*sp*dt,nz=B.z+Math.cos(B.h)*6.5*sp*dt;if(!blocked(nx,nz)){B.x=nx;B.z=nz;}else{B.h+=dt*3;B.side=-B.side;}
+    B.bub-=dt;if(B.bub<=0){B.bub=0.25;puff(B.x+rnd(-0.6,0.6),SW.wy+0.1,B.z+rnd(-0.6,0.6),0xd8fff0,rnd(0.2,0.4),0.8,1,0.7);}
+    if(B.t>(B.mad?2:2.8)){go('aim');B.tx=pl.x;B.tz=pl.z;play('creature',0.5,0.6);}}
+  else if(B.st==='aim'){B.h+=angDiff(B.h,toP)*dt*6;m.jaw.rotation.x=-0.7;m.lj.rotation.x=0.25;B.o.position.x=B.x+Math.sin(B.t*40)*0.1;
+    if(!SW.mk){SW.mk=new THREE.Mesh(new THREE.RingGeometry(2,2.8,24),new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:0.75,side:THREE.DoubleSide,depthWrite:false}));SW.mk.rotation.x=-Math.PI/2;scene.add(SW.mk);}
+    SW.mk.position.set(pl.x,SW.wy+0.06,pl.z);if(B.t>(B.mad?0.7:0.95)){go('lunge');scene.remove(SW.mk);SW.mk=null;play('whoosh2',0.6,0.7);play('splash',0.6,0.9);}}
+  else if(B.st==='lunge'){const v=17*sp;const nx=B.x+Math.sin(B.h)*v*dt,nz=B.z+Math.cos(B.h)*v*dt;m.jaw.rotation.x=-0.9;m.lj.rotation.x=0.35;
+    if(Math.random()<dt*25)puff(B.x+rnd(-1,1),SW.wy+0.2,B.z+rnd(-1,1),0xd8fff0,rnd(0.4,0.8),0.6,1.5,0.7);
+    if(d<2.8&&!B.hitOnce&&B.hitCd<=0){B.hitOnce=true;B.hitCd=1.2;m.jaw.rotation.x=0;swHurt(14,'CHOMP!',B.x,B.z);play('anvil',0.35,1.6);go('slap');}
+    else if(blocked(nx,nz)){shake(0.7);play('anvil',0.6,0.55);play('kick2',0.5,0.7);popText('BONK!',B.x,3,B.z,'#fff',1.1);for(let i=0;i<10;i++)puff(B.x+rnd(-2,2),SW.wy+0.5,B.z+rnd(-2,2),0xffffff,0.6,0.8,2,0.7);go('dizzy');play('ogrehurt2',0.5,0.8);}
+    else{B.x=nx;B.z=nz;if(B.t>1.4)go('slap');}}
+  else if(B.st==='dizzy'){ty=SW.wy+0.05;m.jaw.rotation.x=-0.3;m.b.rotation.z=Math.min(Math.PI,m.b.rotation.z+dt*6);if(Math.random()<dt*3)popText('*',B.x+rnd(-1,1),B.y+2.2,B.z,'#ffd21f',0.8);
+    if(B.t>3.6){m.b.rotation.z=0;go('sub');}}
+  else if(B.st==='slap'){m.jaw.rotation.x*=0.9;m.t1.rotation.y=Math.sin(B.t*14)*0.9;if(B.t>0.5&&!SW.wave){const w=new THREE.Mesh(new THREE.RingGeometry(0.85,1.15,32),new THREE.MeshBasicMaterial({color:0xe8fff8,transparent:true,opacity:0.85,side:THREE.DoubleSide,depthWrite:false}));w.rotation.x=-Math.PI/2;w.position.set(B.x,SW.wy+0.08,B.z);scene.add(w);SW.wave={o:w,r:1,x:B.x,z:B.z,hit:false};play('splash',0.7,0.7);shake(0.3);}
+    if(B.t>1.3)go('sub');}
+  if(B.st!=='dizzy')m.b.rotation.z*=0.8;
+  if(B.st!=='slap')m.t1.rotation.y=Math.sin(G.t*4)*0.25;m.t2.rotation.y=Math.sin(G.t*4-0.8)*0.3;m.t3.rotation.y=Math.sin(G.t*4-1.6)*0.35;
+  if(B.st==='sub'||B.st==='intro'){m.jaw.rotation.x*=0.9;m.lj.rotation.x*=0.9;}
+  B.y+=(ty-B.y)*Math.min(1,dt*5);if(B.st!=='aim')B.o.position.x=B.x;B.o.position.y=B.y+(B.st==='sub'?Math.sin(G.t*3)*0.05:0);B.o.position.z=B.z;B.o.rotation.y=B.h;B.tag.visible=B.st!=='sub';
+  // the splash wave rolls out
+  if(SW.wave){const w=SW.wave;w.r+=dt*9;w.o.scale.setScalar(w.r);w.o.material.opacity=Math.max(0,0.85-w.r/14);const pd=Math.hypot(pl.x-w.x,pl.z-w.z);
+    if(!w.hit&&SW.swim&&Math.abs(pd-w.r)<1.1){w.hit=true;swHurt(8,'SPLASH!',w.x,w.z);}if(w.r>13){scene.remove(w.o);SW.wave=null;}}
+  dinoBarSet('CHOMPERS THE SEWER GATOR'+(B.st==='dizzy'?'  - HIT HIM NOW!':''),Math.max(0,B.hp/B.max));
+  // swim away (leave the pool) and he loses interest
+  if(!swPool(pl.x,pl.z)&&B.st==='sub'&&B.t>2){feed('Chompers: "Yeah, stay OUT of my pool!" He sinks out of sight.','#ff9a6a');swBossEnd();}}
+
+// ---------- the chest behind the waterfall, ducks, the rematch ----------
+function swChest(){const s=swSv();if(s.chest){feed('Empty. You already took the sewer treasure.','#aaa');return;}
+  if(!s.key){play('clank',0.5);feed('Locked tight. There are big teeth marks on the lock... Something in the Big Drain pool might have the key.','#ffd21f');return;}
+  s.chest=true;save();swChestShowOpen();play('hatch_open',0.5);play('coins',0.7);try{SFX.win();}catch(e){}cash(2000,player.x,player.z);Jobs.add('sewerchest',1);unlockHoodie('sewerdiver','Sewer Diver Hoodie');
+  cutscene('THE SEWER TREASURE!','The rusty key fits! The chest creaks open...<br><br>Inside: <b>$2000</b> in soggy cash and the <b>Sewer Diver Hoodie</b> (with goggles and a snorkel)!',null,'Sweet');}
+function swDuckTick(dt){const s=swSv();for(const d of SW.ducks){if(!d.o.visible)continue;d.t+=dt;d.o.position.y=SW.wy+Math.sin(d.t*2)*0.06;d.o.rotation.z=Math.sin(d.t*1.6)*0.1;
+  if(Math.hypot(player.x-d.x,player.z-d.z)<1.7&&player.y<1){d.o.visible=false;if(!s.ducks.includes(d.i)){s.ducks.push(d.i);Jobs.add('rubberducks',1);save();}play('duck',0.6,1.7);puff(d.x,SW.wy+0.5,d.z,0xffd21f,0.8,0.8,2,0.8);
+    popText('SQUEAK! Rubber duck '+s.ducks.length+'/5',d.x,1.8,d.z,'#ffd21f',0.8);if(s.ducks.length>=5)feed('All 5 rubber ducks found! The sewer is a happier place.','#ffd21f');}}}
+
+// ---------- swimming ----------
+function swSwimTick(dt){const W2=SC2.sw;const P=player.P;
+  const now=W2.in&&!G.car&&player.state==='foot'&&swWaterAt(player.x,player.z)&&player.y<SW.wy-0.5;
+  if(now&&!SW.wasSwim){play('splash',0.6,rnd(0.9,1.1));for(let i=0;i<8;i++)puff(player.x+rnd(-1,1),SW.wy+0.2,player.z+rnd(-1,1),0xe8fff8,rnd(0.4,0.7),0.6,2.5,0.8);if(!(SAVE.done&&SAVE.done.swimsewer))Jobs.add('swimsewer',1);if(!SAVE.seen.swim2){SAVE.seen.swim2=1;feed('You are swimming! Space hops you out of the water.','#9fe8c8');}}
+  if(!now&&SW.wasSwim&&W2.in)play('splash',0.25,1.6);
+  SW.wasSwim=now;SW.swim=now;if(!now)return;
+  const mv=Math.hypot(player.x-(SW.lx||player.x),player.z-(SW.lz||player.z))/Math.max(dt,0.001);const t=G.t;
+  if(!P.swinging){if(mv>0.5){const a=t*7;P.armL.rotation.x=-1.5+Math.sin(a)*1.2;P.armR.rotation.x=-1.5-Math.sin(a)*1.2;P.armL.rotation.z=0.2;P.armR.rotation.z=-0.2;}
+    else{P.armL.rotation.x=-0.3+Math.sin(t*3)*0.2;P.armR.rotation.x=-0.3-Math.sin(t*3)*0.2;P.armL.rotation.z=0.7+Math.sin(t*3)*0.2;P.armR.rotation.z=-0.7-Math.sin(t*3)*0.2;}}
+  P.legL.rotation.x=Math.sin(t*12)*0.35;P.legR.rotation.x=-Math.sin(t*12)*0.35;P.body.rotation.x=mv>0.5?0.35:0;P.root.position.y=player.y+Math.sin(t*2.6)*0.07;
+  SW.strokeT-=dt;if(mv>0.5&&SW.strokeT<=0){SW.strokeT=0.45;play(pk('oar','splash'),0.15,rnd(1.3,1.8));puff(player.x+rnd(-0.5,0.5),SW.wy+0.1,player.z+rnd(-0.5,0.5),0xe8fff8,rnd(0.3,0.5),0.5,1,0.7);}}
+
+function sw2Tick(dt){const W2=SC2.sw;
+  if(!W2.in||!SW.built){if(SW.boss)swBossEnd();SW.swim=false;SW.wasSwim=false;return;}
+  if(G.paused)return;
+  swSwimTick(dt);SW.lx=player.x;SW.lz=player.z;
+  if(SW.wtex){SW.wtex.offset.y+=dt*0.04;SW.wtex.offset.x+=dt*0.01;}if(SW.ftex)SW.ftex.offset.y+=dt*1.6;
+  const[X,Z]=swXZ();
+  SW.foamT-=dt;if(SW.foamT<=0){SW.foamT=0.15;puff(X+87+rnd(-1.5,0),SW.wy+0.3,Z+rnd(-3,3),0xffffff,rnd(0.5,1),0.7,2.5,0.7);}
+  swDuckTick(dt);
+  SW.bossCd-=dt;
+  if(!SW.boss&&SW.bossCd<=0&&SW.swim&&swPool(player.x,player.z)&&Math.hypot(player.x-(X+60),player.z-Z)<20&&!swSv().gator)swBossStart(false);
+  swBossTick(dt);
+  if(SW.lounge&&SW.lounge.o.visible){const L=SW.lounge;L.jaw.rotation.x=-Math.abs(Math.sin(G.t*1.2))*0.25;L.t1.rotation.y=Math.sin(G.t*0.8)*0.2;if(Math.random()<dt*0.1&&Math.hypot(player.x-(X+60),player.z-Z)<14)popText(pick(['zzz...','*chomp*','nice hoodie','got snacks?']),X+60,2.6,Z,'#cfe',0.6);}}
+
+// ---------- hoodies ----------
+function swHoodies(){if(!HOODIES.some(h=>h.id==='gator'))HOODIES.push({id:'gator',name:'Gator Hoodie',col:0x3f8a3a,price:0,secret:true});
+  if(!HOODIES.some(h=>h.id==='sewerdiver'))HOODIES.push({id:'sewerdiver',name:'Sewer Diver Hoodie',col:0x2a7a8a,price:0,secret:true});
+  {const _d=hoodieDeco;hoodieDeco=function(P,id){
+    if(id==='gator'){const H=P.head,B=P.body;for(const s of[-1,1]){box(0.14,0.12,0.14,0x3f8a3a,s*0.13,0.6,0.1,H);box(0.07,0.07,0.02,0xffff70,s*0.13,0.62,0.18,H);}for(let i=0;i<5;i++)box(0.05,0.07,0.02,0xffffff,-0.16+i*0.08,1.53,0.19,B);const t=box(0.14,0.12,0.8,0x3f8a3a,0,0.95,-0.5,B);t.rotation.x=0.5;return;}
+    if(id==='sewerdiver'){const H=P.head;box(0.42,0.12,0.04,0x222222,0,0.26,0.215,H);for(const s of[-1,1])box(0.13,0.09,0.02,0x7fdcff,s*0.09,0.26,0.24,H);box(0.05,0.42,0.05,0xffd21f,0.24,0.36,0.12,H);box(0.08,0.06,0.1,0xffd21f,0.24,0.57,0.1,H);return;}
+    return _d.apply(this,arguments);};}}
+
+// ---------- init ----------
+function sw2Init(){for(const j of SW_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);swSv();swHoodies();
+  {const _lf=lakeFloor;lakeFloor=function(x,z,gh){if(SW.built&&SC2.sw.in){if(swBridge(x,z)&&player.y>-0.7)return 0.3;if(swIsland(x,z))return 0.45;if(swWaterAt(x,z))return SW.wy-1.12;}return _lf(x,z,gh);};}
+  {const _l=extraLabel3;extraLabel3=function(d){const k=d.kind;
+    if(k==='sw2chest'){const s=swSv();return s.chest?'An empty chest':s.key?'Press E: Open the chest with the Rusty Key':'Press E: Try the chest';}
+    if(k==='sw2gator'){if(SW.boss||!swSv().gator)return '';return 'Press E: Rematch Chompers the Sewer Gator';}return _l(d);};}
+  {const _p=extraPlace3;extraPlace3=function(d){const k=d.kind;if(k==='sw2chest'){swChest();return true;}if(k==='sw2gator'){if(!SW.boss&&swSv().gator)swBossStart(true);return true;}return _p(d);};}
+  // the camera should not bump into the floor when you swim below it (walls still stop it)
+  {const _s=solidHeightAt;solidHeightAt=function(x,z){const r=_s(x,z);if(SW.built&&SC2.sw.in&&r<0.5)return -5;return r;};}
+  {const _k=knockedOut;knockedOut=function(){if(SW.boss)swBossEnd();return _k.apply(this,arguments);};}
+  {const _lv=s2SwLeave;s2SwLeave=function(){if(SW.boss)swBossEnd();return _lv.apply(this,arguments);};}}
+
+// =====================================================================================
+// METRO RIDES (v89): the subway now uses the train-trip ride. You sit in the carriage
+// while the dark tunnel, lamps and other trains rush past, then the next station slides in.
+// Same carriage as the big train trips (traintrips.js, TC), with tunnel scenery instead of fields.
+// =====================================================================================
+const MT={g:null,lamps:[],walls:[],plat:null,platSign:null,other:null,on:false};
+const MT_EGGS=[['rat','A rat in a hoodie rides the subway'],['busker','A guitar player on the train'],['sleepy','A sleepy man who missed his stop']];
+const MT_JOBS=[{id:'metroride',name:'Mind the Gap',desc:'Ride the subway 3 times.',goal:3,reward:150},
+  {id:'metroeggs',name:'Subway Weirdos',desc:'See all 3 strange subway riders.',goal:3,reward:300}];
+function mtSv(){sv();if(!SAVE.mt||typeof SAVE.mt!=='object'||Array.isArray(SAVE.mt))SAVE.mt={};const s=SAVE.mt;if(!Array.isArray(s.eggs))s.eggs=[];s.rides=Math.max(0,Math.floor(+s.rides||0));return s;}
+function mtBuild(){if(MT.g)return;tcBuild();const X=TC.X,Z=TC.Z,g=new THREE.Group();g.visible=false;scene.add(g);MT.g=g;const bm=c=>new THREE.MeshBasicMaterial({color:c});
+  // tunnel walls close outside both windows, a ceiling and a floor
+  for(const s of[-1,1]){const w=new THREE.Mesh(BOX,bm(0x232327));w.scale.set(260,9,0.5);w.position.set(X,2.5,Z+s*4.2);g.add(w);}
+  const c=new THREE.Mesh(BOX,bm(0x141417));c.scale.set(260,0.5,9);c.position.set(X,6.4,Z);g.add(c);const f=new THREE.Mesh(BOX,bm(0x1a1a1c));f.scale.set(260,0.3,9);f.position.set(X,-0.75,Z);g.add(f);
+  // lamps, cables and signs that rush past
+  for(let i=0;i<26;i++){const s=i%2?1:-1;const l=new THREE.Mesh(BOX,bm(0xfff0b0));l.scale.set(1.6,0.25,0.12);l.position.set(X-120+i*10,3.2,Z+s*3.9);g.add(l);MT.lamps.push(l);}
+  for(let i=0;i<14;i++){const s=i%2?1:-1;const b=new THREE.Mesh(BOX,bm(pick([0x3a3a40,0x4a3a30,0x2a3a4a])));b.scale.set(rnd(2,5),rnd(0.6,1.6),0.1);b.position.set(X-120+i*19,rnd(0.6,2),Z+s*3.9);g.add(b);MT.lamps.push(b);}
+  for(const t of['MIND THE GAP','HOODIES RULE','RAT KING WAS HERE','SQUEAK','HOOD CITY METRO','NO GUM']){const sg=makeSign(t,pick(['#1a1a1a','#2a2a40','#402020']),pick(['#ffd21f','#9fe8c8','#ff9ab0','#ffffff']),4,0.8);sg.position.set(X-120+Math.random()*240,1.8,Z+3.85);sg.rotation.y=Math.PI;g.add(sg);MT.lamps.push(sg);}
+  // the train going the other way (seen out of the far window)
+  const o=new THREE.Group();for(let k=0;k<4;k++){const car=new THREE.Mesh(BOX,bm(0x9aa0a8));car.scale.set(14,3,2.2);car.position.set(-k*14.6,1.3,0);o.add(car);const st=new THREE.Mesh(BOX,bm(0x2a7ad0));st.scale.set(14.1,0.5,2.25);st.position.set(-k*14.6,0.6,0);o.add(st);for(let w=-5;w<=5;w+=2.5){const wi=new THREE.Mesh(BOX,bm(0xfff2c0));wi.scale.set(1.5,0.9,2.3);wi.position.set(-k*14.6+w,1.9,0);o.add(wi);}}
+  o.position.set(X+400,0,Z+3.0);o.visible=false;g.add(o);MT.other=o;
+  // the station platform that slides in at the end
+  const p=new THREE.Group();const pf=new THREE.Mesh(BOX,new THREE.MeshLambertMaterial({color:0xbab4a0}));pf.scale.set(40,1,1.6);pf.position.set(0,0.1,0);p.add(pf);const wl=new THREE.Mesh(BOX,new THREE.MeshLambertMaterial({color:0xd8d2c0}));wl.scale.set(40,6,0.3);wl.position.set(0,2.5,1.4);p.add(wl);
+  for(let i=-2;i<=2;i++){const l=new THREE.Mesh(BOX,bm(0xfff8d8));l.scale.set(2,0.15,0.4);l.position.set(i*8,5.2,0.6);p.add(l);}
+  p.position.set(X+200,0,Z+2.6);g.add(p);MT.plat=p;}
+function mtPlatName(name){if(MT.platSign)MT.plat.remove(MT.platSign);const sg=makeSign(name.toUpperCase(),'#2a3550','#fff',8,1.2);sg.position.set(0,1.9,1.2);sg.rotation.y=Math.PI;MT.plat.add(sg);MT.platSign=sg;}
+function mtTrip(from,to){if(TT.on)return;const T=mtSv();TT.on=true;MT.on=true;G.paused=true;if(G.car)exitVehicle(true);mtBuild();const X=TC.X,Z=TC.Z,DUR=7000,t0=performance.now();
+  let egg=null;if(Math.random()<0.6){const un=MT_EGGS.filter(e=>!T.eggs.includes(e[0]));egg=(un.length&&Math.random()<0.8?pick(un):pick(MT_EGGS))[0];}
+  const saved={fn:scene.fog.near,ff:scene.fog.far,fc:scene.fog.color.clone(),sub:SUB.in};SUB.in=false;
+  MT.g.visible=true;TC.ground.visible=false;for(const m of TC.out)m.o.visible=false;for(const m of TC.far)m.o.visible=false;for(const r of TC.worm)r.visible=false;for(const s of TC.words)s.visible=false;
+  mtPlatName(to.name);MT.plat.position.x=X+200;MT.other.visible=false;MT.other.position.x=X+400;
+  const P=player.P;player.x=X-1.5;player.z=Z+1.15;player.y=0.35;player.h=Math.PI;P.root.position.set(X-1.5,0.35,Z+1.15);P.root.rotation.y=Math.PI;P.legL.rotation.x=P.legR.rotation.x=-1.45;P.armL.rotation.x=P.armR.rotation.x=0;P.body.rotation.x=0;
+  const hud=$('hud'),hudD=hud?hud.style.display:'';if(hud)hud.style.display='none';
+  const bar=document.createElement('div');bar.style.cssText='position:fixed;left:0;right:0;top:0;z-index:70;background:rgba(0,0,0,.65);color:#9fe8c8;font:900 20px Arial;text-align:center;padding:10px 8px;overflow-wrap:anywhere;pointer-events:none';document.body.appendChild(bar);
+  const prog=document.createElement('div');prog.style.cssText='position:fixed;left:0;bottom:0;height:5px;background:#2a7ad0;z-index:70;width:0';document.body.appendChild(prog);
+  try{play('train_dclose',0.5);setTimeout(()=>{try{play('train_pass',0.35,0.8);}catch(e){}},400);}catch(e){}
+  const A={};
+  if(egg==='rat'){const r=ratMake(0.4);r.position.set(X+1.9,0.5,Z+1.15);r.rotation.y=Math.PI*1.5;tcAdd(r);r.children[0].material=mat(0xd83030);A.r=r;}
+  if(egg==='busker'){const b=makePerson({shirt:0x6a3a8a,pants:0x2a2a40,cap:0x222222});b.root.position.set(X+1.7,0,Z+0.3);b.root.rotation.y=Math.PI+0.5;tcAdd(b.root);const gt=new THREE.Group();box(0.5,0.6,0.12,0xb8742a,0,0,0,gt);box(0.08,0.9,0.06,0x5a3a1a,0,0.7,0,gt);gt.position.set(0,1.1,0.3);gt.rotation.z=0.6;b.body.add(gt);A.b=b;A.note=0;}
+  if(egg==='sleepy'){const s=makePerson({shirt:0x8a8a8a,pants:0x3a3a3a});s.root.position.set(X+4.9,0.35,Z+1.15);s.root.rotation.y=Math.PI;s.legL.rotation.x=s.legR.rotation.x=-1.45;s.head.rotation.z=0.5;tcAdd(s.root);A.s=s;}
+  let done=false,said={},rum=0;const say=(k,txt,col)=>{if(!said[k]){said[k]=1;feed(txt,col||'#ffe9a8');}};
+  function frame(){if(done)return;const ms=performance.now()-t0,t=ms/1000,k=ms/DUR,secs=DUR/1000;
+    const sp=Math.min(1,t/1.2)*Math.min(1,Math.max(0,(secs-1.6-t)/1.4))*48;
+    for(const l of MT.lamps){l.position.x-=sp/60;if(l.position.x<X-125)l.position.x+=250;}
+    // the other train whooshes past
+    if(t>2.4&&t<4.2){MT.other.visible=true;MT.other.position.x-=90/60;if(!A.ot){A.ot=1;try{play('train_pass',0.6,1.1);play('whoosh1',0.4,0.6);}catch(e){}}}else MT.other.visible=false;
+    // the platform slides in and stops
+    const left=secs-t;if(left<3){const kk=Math.max(0,left-0.6)/2.4;MT.plat.position.x=X+kk*kk*120;if(!A.br){A.br=1;try{play('metal2',0.35,0.5);play('hydraulic',0.25,1.4);}catch(e){}}}
+    rum-=1/60;if(rum<=0&&sp>10){rum=1.6;try{play('train_pass',0.15,0.6);}catch(e){}}
+    _sky.setHex(0x050507);scene.background=_sky;scene.fog.color.copy(_sky);scene.fog.near=10;scene.fog.far=90;
+    const sh=sp>5?Math.sin(t*23)*0.025:0;camera.position.set(X+0.2,1.85+sh,Z-1.55);camera.up.set(0,1,0);camera.lookAt(X+0.2,1.75,Z+4);
+    if(A.r){A.r.position.y=0.5+Math.abs(Math.sin(t*9))*0.02;if(t>1.8&&!A.rs){A.rs=tcSay('squeak. my stop.',X+1.9,1.6,Z+1.1,'#ddd');say('r','A rat in a tiny hoodie is riding the subway.','#ddd');try{play('creature',0.3,2.4);}catch(e){}}}
+    if(A.b){A.b.armR.rotation.x=-0.8+Math.sin(t*12)*0.35;A.note-=1/60;if(A.note<=0&&t>0.8&&t<secs-1){A.note=0.45;try{play(pk('mu_gtr1','mu_gtr2','mu_gtr3','mu_gtr4'),0.3,pick([1,1.12,1.26,1.5]));}catch(e){}}if(t>1.4&&!A.bs){A.bs=tcSay('*plays guitar*',X+1.7,2.5,Z+0.3,'#ffd0ff');say('b','A guitar player is playing a song on the train!','#ffd0ff');}}
+    if(A.s){A.s.head.rotation.z=0.5+Math.sin(t*1.5)*0.08;if(t>1.5&&!A.ss){A.ss=tcSay('Zzz...',X+4.9,2.4,Z+1.15,'#cfe');say('s','A man is asleep on the train. He missed his stop. Again.','#cfe');}if(A.ss)A.ss.position.y=2.4+Math.sin(t*2)*0.1;}
+    bar.textContent=(left<2.6?'Now arriving: ':'Next stop: ')+to.name;prog.style.width=(k*100)+'%';
+    if(ms<DUR)requestAnimationFrame(frame);else finish();}
+  function finish(){done=true;if(hud)hud.style.display=hudD;bar.remove();prog.remove();for(const o of TC.extra)scene.remove(o);TC.extra=[];MT.g.visible=false;TC.ground.visible=true;
+    scene.fog.near=saved.fn;scene.fog.far=saved.ff;scene.fog.color.copy(saved.fc);camera.up.set(0,1,0);
+    TT.on=false;MT.on=false;G.paused=false;SUB.in=true;player.x=to.x-6;player.z=SUB.Z+4.4;player.y=1;player.vy=0;player.h=Math.PI;Cam.yaw=Math.PI;Cam.lastMove=G.t;player.P.legL.rotation.x=player.P.legR.rotation.x=0;
+    const T2=mtSv();T2.rides++;Jobs.add('metroride',1);if(egg&&!T2.eggs.includes(egg)){T2.eggs.push(egg);Jobs.add('metroeggs',1);feed('Strange subway rider spotted: '+T2.eggs.length+'/3','#ffd21f');}
+    try{play('train_dopen',0.5);}catch(e){}showMsg(to.name.toUpperCase(),2);save();}
+  requestAnimationFrame(frame);}
+function mtInit(){for(const j of MT_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);mtSv();
+  // the subway ticket panel now starts a real ride instead of a fade
+  subRide=function(st){const others=SUB.stations.filter(s=>s!==st);panel('SUBWAY',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Hop on the next train. $5 a ride. Sit back and watch the tunnel go by.</div>');
+    for(const o of others)row(c,o.name,'','Ride $5','g',()=>{if(G.cash<5){feed('Not enough cash.');return;}if(SUB.boss){feed('The Rat King is blocking the trains! Deal with him first.','#ff9');return;}cash(-5);closePanels();try{play('train_dopen',0.5);}catch(e){}mtTrip(st,o);});});};}
+
+// =====================================================================================
+// SOUNDS 3 (v89): more sound around the game, all from the real sound files we already have.
+// - Ratville / Big Drain: sewer hum, water drips, the waterfall roar, rat squeaks
+// - School: hallway chatter, the school bell, doors, quiz right/wrong, hoops, food fight
+// - Subway platform: tunnel hum
+// - Chief Bigsby + robbers, the BONK OR BUST! TV show (punches, cheering, sad trombone guitar)
+// - City: cats at night, splashy footsteps in the rain, pigeons flapping
+// =====================================================================================
+const S3={drip:1,rat:3,cat:8,pig:4,step:0,tv:{ph:'',bh:0,ch:0},lastPh:0};
+function snd3Quiet(keep){for(const k of['amb_city','amb_farm','amb_forest','amb_night','amb_beach','amb_lake','amb_crowd','amb_rain','amb_bunker'])if(!(k in keep))loopSet(k,0);for(const k in keep)loopSet(k,keep[k]);}
+function snd3Tick(dt){if(!AU.ctx||!sndLoad.done)return;const pl=player;const hr=G.time/60,night=hr>=20||hr<5;
+  // ---- inside places: swap the outdoor sounds for the right ones ----
+  if(typeof SC2!=='undefined'&&SC2.sw.in){const X=SC2.sw.X,Z=SC2.sw.Z;const fd=Math.hypot(pl.x-(X+88),pl.z-Z);
+    snd3Quiet({amb_bunker:0.3,amb_lake:pl.x>X+26?0.3:0.15,amb_rain:clamp(1-fd/40,0,1)*0.55});
+    S3.drip-=dt;if(S3.drip<=0){S3.drip=rnd(0.5,1.8);tone(rnd(900,1600),0.06,'sine',0.05,rnd(250,450));}
+    S3.rat-=dt;if(S3.rat<=0){S3.rat=rnd(3,7);if(pl.x<X+26)play('creature',0.08,rnd(2.3,2.9));}
+    return;}
+  if(typeof SCL!=='undefined'&&SCL.in){snd3Quiet({amb_crowd:0.14});return;}
+  if(typeof SUB!=='undefined'&&SUB.in){snd3Quiet({amb_bunker:0.28});return;}
+  if(typeof MT!=='undefined'&&MT.on){snd3Quiet({amb_bunker:0.35});return;}
+  if(typeof TVS!=='undefined'&&TVS.full)snd3Quiet({amb_crowd:0.08});
+  // ---- the TV show: punches and cheering when you watch it ----
+  snd3Tv();
+  if(G.paused||G.car)return;
+  const inCity=Math.max(Math.abs(pl.x),Math.abs(pl.z))<HALF+40;
+  // cats at night in the city
+  S3.cat-=dt;if(S3.cat<=0){S3.cat=rnd(10,22);if(night&&inCity&&!(typeof b3In==='function'&&b3In()))play(pk('cat_meow1','cat_meow2','cat_meow3','cat_meow4','cat_meow5'),0.1,rnd(0.95,1.1));}
+  // splashy footsteps when it rains
+  if((SEC.rain||0)>0.4&&player.state==='foot'&&pl.y<0.3&&!(typeof b3In==='function'&&b3In())){const st=Math.floor(player.ph/Math.PI);if(st!==S3.step){S3.step=st;play('splash',0.05,rnd(1.6,2.1));}}
+  // pigeons flap when you run through a flock
+  if(typeof SC2!=='undefined'&&SC2.pg&&SC2.pg.length){S3.pig-=dt;if(S3.pig<=0){for(const f of SC2.pg){const fx=f.g&&f.g.position.x,fz=f.g&&f.g.position.z;if(fx!=null&&Math.hypot(pl.x-fx,pl.z-fz)<6){S3.pig=2.5;play('cloth',0.25,rnd(1.5,1.9));play('leaves',0.12,1.6);break;}}if(S3.pig<=0)S3.pig=0.5;}}}
+function snd3Tv(){if(typeof TVS==='undefined'||!TVS.ep||!TVS.con||!TVS.cur)return;
+  const watching=TVS.full||(typeof HSE!=='undefined'&&HSE.in&&typeof H2!=='undefined'&&H2.tvCh===6);if(!watching)return;const v=TVS.full?1:0.45;const e=TVS.ep,B=TVS.cur,C=TVS.con;
+  const bh=B.hit||0,ch=C.hit||0;if(bh>S3.tv.bh+0.05)play(pk('punch1','punch2','punch3','punch4'),0.3*v,rnd(0.9,1.1));if(ch>S3.tv.ch+0.05)play(pk('punchr1','punchr2','punchr3'),0.3*v,rnd(0.9,1.1));S3.tv.bh=bh;S3.tv.ch=ch;
+  if(e.ph!==S3.tv.ph){if(e.ph==='win')play('amb_crowd',0.5*v,1.15);else if(e.ph==='bust')play('gtr_lose',0.4*v);else if(e.ph==='champ'){play('win',0.5*v);play('amb_crowd',0.6*v,1.2);}else if(e.ph==='intro')play('bell_up',0.25*v);S3.tv.ph=e.ph;}}
+function snd3Init(){
+  {const _t=snd2Tick;snd2Tick=function(dt){_t(dt);try{snd3Tick(dt);}catch(e){}};}
+  // the website wraps all code in one closed function, so wrap each function by its own name
+  {const _o=sclEnter;sclEnter=function(){const r=_o.apply(this,arguments);try{if(G.wanted<2){play('door_open',0.5);play('bell_up',0.4,0.8,0.9);}}catch(e){}return r;};}
+  {const _o=sclLeave;sclLeave=function(){const r=_o.apply(this,arguments);try{play('door_close',0.5);}catch(e){}return r;};}
+  {const _o=sclHoop;sclHoop=function(){const r=_o.apply(this,arguments);try{play('swoosh',0.4,1.2);}catch(e){}return r;};}
+  {const _o=sclFoodFight;sclFoodFight=function(){const r=_o.apply(this,arguments);try{play('laughm1',0.3);play('boing',0.3,1.3,0.3);}catch(e){}return r;};}
+  {const _o=sclDetention;sclDetention=function(){const r=_o.apply(this,arguments);try{play('ui_err',0.4,0.8);}catch(e){}return r;};}
+  {const _o=sclLunch;sclLunch=function(){const r=_o.apply(this,arguments);try{play('ui_open',0.3);}catch(e){}return r;};}
+  {const _o=sclQuiz;sclQuiz=function(){const r=_o.apply(this,arguments);try{play('ui_open',0.3);}catch(e){}return r;};}
+  {const _o=pvPanel;pvPanel=function(){const r=_o.apply(this,arguments);try{play('ui_open',0.3);}catch(e){}return r;};}
+  {const _o=pvStart;pvStart=function(){const r=_o.apply(this,arguments);try{play('win_e',0.5);play('laughm2',0.3,0.8,0.6);}catch(e){}return r;};}
+  {const _o=pvRobSpawn;pvRobSpawn=function(){const had=PV.rob;const r=_o.apply(this,arguments);try{if(PV.rob&&!had)play('evillaugh',0.3,1.3);}catch(e){}return r;};}
+  {const _o=pvRobBonk;pvRobBonk=function(){const r=_o.apply(this,arguments);try{play('coins',0.5);}catch(e){}return r;};}
+  {const _o=s2Mayor;s2Mayor=function(){const r=_o.apply(this,arguments);try{play('creature',0.25,2.4);}catch(e){}return r;};}
+  {const _o=s2SwLeave;s2SwLeave=function(){const r=_o.apply(this,arguments);try{play('hatch_close',0.5,1,0.3);}catch(e){}return r;};}
+}
 
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
@@ -12241,7 +12570,7 @@ function loopBody(now){let dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
     for(const v of V){if(v.type==='plane'&&!v.broken)continue;vehicleVisual(v,dt);}
     if(G.car&&G.car.broken&&G.car.type==='plane'&&G.car.y<=0.1){}
     if(player.hp<=0){player.hp=1;knockedOut();}
-    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);stTick(dt);litTick(dt);h2Tick(dt);dcTick(dt);s2Tick(dt);try{tvsTick(dt);}catch(e){console.warn('tvs',e);}try{sclTick(dt);}catch(e){console.warn('scl',e);}try{pvTick(dt);}catch(e){console.warn('pv',e);}rbWatch();roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
+    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);stTick(dt);litTick(dt);h2Tick(dt);dcTick(dt);s2Tick(dt);try{tvsTick(dt);}catch(e){console.warn('tvs',e);}try{sclTick(dt);}catch(e){console.warn('scl',e);}try{pvTick(dt);}catch(e){console.warn('pv',e);}try{sw2Tick(dt);}catch(e){console.warn('sw2',e);}rbWatch();roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
     // engine + siren audio
     if(AU.ctx){const v=G.car;AU.engG.gain.setTargetAtTime(v?0.05+Math.min(0.06,Math.abs(v.spd)*0.002):0,AU.ctx.currentTime,0.1);if(v)AU.eng.frequency.setTargetAtTime(v.type==='plane'?60+v.throttle*80:40+Math.abs(v.spd)*3,AU.ctx.currentTime,0.1);
       let near=1e9;for(const c of COPS)near=Math.min(near,dist2(c.x,c.z,player.x,player.z));const sv=G.wanted>0&&near<150*150?0.06*(1-Math.sqrt(near)/150):0;AU.sirG.gain.setTargetAtTime(sv,AU.ctx.currentTime,0.2);AU.sir.frequency.setTargetAtTime(Math.floor(G.t*1.5)%2?950:700,AU.ctx.currentTime,0.05);sndTick(dt);radioTick();AU.radioGain.gain.value=G.car?0.35:0.12;}
@@ -12259,7 +12588,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
