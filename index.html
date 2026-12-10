@@ -11704,6 +11704,62 @@ function sclInit(){for(const j of SCL_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.pu
     if(k==='schfizz'){sclFizz();return true;}if(k==='schlab'){sclLab();return true;}if(k==='schlunch'){sclLunch();return true;}if(k==='schff'){feed(pick(['The cafeteria smells like square pizza.','A kid is trading a cookie for three carrots.','Lunch Lady Doris is watching you.']),'#ffe38a');return true;}if(k==='schhoop'){sclHoop();return true;}return _p(d);};}
   {const _k=knockedOut;knockedOut=function(){if(SCL.in)SCL.in=false;return _k.apply(this,arguments);};}}
 
+// ===== POLICE DAY OFF secret + RAIN test tool (Irfan 2026-12-10: "police are worst, add secret to remove them for one day" / "I need test tool for raining") =====
+// Chief Bigsby stands outside the police station. He has not had a day off in 20 years and he LOVES donuts.
+// Give him 12 donuts in total (Gas Station, $15 each) and the whole police force goes fishing for 24 game hours: no stars, no cops.
+const PV={chief:null,x:0,z:0,sign:null,said:0};
+function pvSv(){sv();if(!SAVE.pv||typeof SAVE.pv!=='object')SAVE.pv={};const s=SAVE.pv;s.given=Math.max(0,Math.min(12,Math.floor(+s.given||0)));s.until=+s.until||0;s.n=Math.max(0,Math.floor(+s.n||0));return s;}
+function pvNow(){return G.day*1440+G.time;}
+function pvOn(){const s=SAVE.pv;return !!(s&&s.until>pvNow()&&s.until-pvNow()<=1440*1.01);}
+function pvLeft(){const m=Math.max(0,SAVE.pv.until-pvNow());const h=Math.floor(m/60);return h+' h '+Math.floor(m%60)+' min';}
+function pvBuild(){const ps=W.policeSpawn||{x:-144,z:176};let x=ps.x+9,z=ps.z-3;for(const[dx,dz]of[[9,-3],[-9,-3],[9,3],[-9,3],[0,6]]){if(solidHeightAt(ps.x+dx,ps.z+dz)<0.2){x=ps.x+dx;z=ps.z+dz;break;}}PV.x=x;PV.z=z;
+  const P=makePerson({shirt:0x1f3f8a,pants:0x16213a,cap:0x16213a,skin:0xc8906a});box(0.62,0.4,0.42,0x1f3f8a,0,0.95,0.06,P.body);// big belly
+  box(0.12,0.12,0.04,0xffd21f,-0.14,1.35,0.2,P.body);box(0.3,0.06,0.04,0x5a3a1a,0,0.12,0.27,P.head);// badge + moustache
+  P.root.position.set(x,0,z);P.root.rotation.y=Math.atan2(ps.x-x,ps.z+20-z);scene.add(P.root);PV.chief=P;
+  const sg=makeSign('GONE FISHING','#0a4a8a','#fff',4.4,1);sg.position.set(ps.x,4.2,ps.z-3.6);sg.visible=false;scene.add(sg);PV.sign=sg;
+  addPlace('pvchief',x,z,2.6,'Chief Bigsby');}
+function pvPanel(){const s=pvSv();panel('CHIEF BIGSBY',c=>{
+  if(pvOn()){c.insertAdjacentHTML('beforeend','<div style="line-height:1.5">There is a note taped to his chest: <b>"GONE FISHING. Back in '+pvLeft()+'."</b><br>(He is standing here pretending to be a statue.)</div>');return;}
+  const have=invCount('donut');c.insertAdjacentHTML('beforeend','<div style="line-height:1.5;margin-bottom:8px">A tired police chief with powdered sugar on his moustache.<br><b>"Twenty years. Twenty YEARS without a day off. If someone brought me a dozen donuts... the whole team might just go fishing for a day."</b><br>Donuts given: <b>'+s.given+' / 12</b> &nbsp; (you have '+have+')</div>');
+  row(c,'Give him your donuts','Buy donuts at the Gas Station ($15). Warning: no cops also means no one stops the robbers...','Give '+Math.min(have,12-s.given),'g',()=>{let n=Math.min(invCount('donut'),12-s.given);while(n>0){const i=SAVE.inv.findIndex(q=>q&&q.id==='donut');if(i<0)break;invTake(i);s.given++;n--;}save();closePanels();
+    popText(pick(['MMMM!','*munch*','DONUTS!']),PV.x,3,PV.z,'#ff9ad0',1);if(s.given>=12)pvStart();else feed('Chief Bigsby: "Mmm... '+(12-s.given)+' more and we are going fishing."','#ffe38a');},have<=0);});}
+function pvStart(){const s=pvSv();s.given=0;s.until=pvNow()+1440;s.n++;save();if(G.wanted){G.wanted=0;G.maxWant=0;try{lostChase();}catch(e){}}
+  cutscene('POLICE DAY OFF!','Chief Bigsby blows a whistle. Every cop in Hood City drops what they are doing, grabs a fishing rod and leaves town.<br><br><b>No police for one whole day</b> (24 game hours).<br><br><b style="color:#ff9090">THE CATCH:</b> with no cops around, robbers come out and try to steal your cash (bonk them to get it back). And when the police come back, they come back ANGRY: 2 stars.',null,'Go wild');
+  try{Jobs.add('copsoff',1);}catch(e){}try{SFX.win();}catch(e){}}
+function pvTick(dt){if(!PV.chief)return;const on=pvOn();if(PV.sign)PV.sign.visible=on;PV.chief.root.visible=!on;
+  if(on){if(G.wanted){G.wanted=0;G.maxWant=0;try{lostChase();}catch(e){}}G.bust=0;}
+  else{const d=Math.hypot(player.x-PV.x,player.z-PV.z);PV.chief.armR.rotation.x=-1.4+Math.sin(G.t*2)*0.2;if(d<9&&sCD('pvchief',12))popText(pick(['I need a vacation...','Is that a donut?','Twenty years...']),PV.x,2.8,PV.z,'#ffe38a',0.7);}
+  if(SAVE.pv&&SAVE.pv.until&&!on&&SAVE.pv.until<=pvNow()&&!SAVE.pv.back){SAVE.pv.back=1;save();if(!b3In()){setWantedAtLeast(2,'The police are back from fishing... and they heard what you did while they were gone!');}else feed('The police are back from their fishing trip. Behave!','#ff9');}
+  pvRobTick(dt);
+  if(on&&SAVE.pv.back)SAVE.pv.back=0;}
+// ---------- THE CATCH: no cops = robbers everywhere, and the cops come back ANGRY ----------
+PV.rob=null;PV.robT=40;
+function pvRobSpawn(){if(PV.rob||G.car||b3In())return;const a=rnd(0,6.28),x=player.x+Math.sin(a)*28,z=player.z+Math.cos(a)*28;if(solidHeightAt(x,z)>0.2)return;
+  const P=makePerson({shirt:0x1a1a1a,pants:0x1a1a1a,skin:0xc8906a});box(0.5,0.16,0.04,0x111111,0,0.08,0.26,P.head);box(0.42,0.5,0.3,0xd8c8a0,0,0.9,-0.28,P.body);// mask + loot bag
+  P.root.position.set(x,0,z);scene.add(P.root);const R={P,x,z,st:'run',t:0,stolen:0};PV.rob=R;
+  R.xt={get on(){return PV.rob===R&&R.st!=='down';},get x(){return R.x;},get y(){return 1;},get z(){return R.z;},r:0.8,hh:1.1,hit(n){pvRobBonk();}};XT.push(R.xt);
+  popText('ROBBER!',x,2.6,z,'#ff7070',1);if(sCD('pvrob',30))feed('No cops in town... a robber is coming for your cash! Bonk him first!','#ff9');}
+function pvRobBonk(){const R=PV.rob;if(!R||R.st==='down')return;R.st='down';R.t=0;if(R.stolen){cash(R.stolen);popText('+$'+R.stolen+' back!',R.x,2.6,R.z,'#7dff7d',1);}else popText('BONK!',R.x,2.6,R.z,'#ffd21f',1);R.P.body.rotation.x=-1.4;R.P.body.position.y=0.3;}
+function pvRobEnd(){const R=PV.rob;if(!R)return;scene.remove(R.P.root);const i=XT.indexOf(R.xt);if(i>=0)XT.splice(i,1);PV.rob=null;}
+function pvRobTick(dt){const on=pvOn();if(!on){if(PV.rob)pvRobEnd();PV.robT=40;return;}PV.robT-=dt;if(!PV.rob&&PV.robT<=0){PV.robT=rnd(45,80);pvRobSpawn();}
+  const R=PV.rob;if(!R)return;R.t+=dt;const P=R.P;let tx=player.x,tz=player.z,sp=7.2;
+  if(R.st==='away'){tx=R.x+(R.x-player.x);tz=R.z+(R.z-player.z);sp=8.5;if(R.t>6){pvRobEnd();return;}}
+  if(R.st==='down'){if(R.t>3){pvRobEnd();}return;}
+  if(R.st==='run'&&(G.car||b3In()||R.t>25)){R.st='away';R.t=0;}
+  const dx=tx-R.x,dz=tz-R.z,L=Math.hypot(dx,dz)||1;R.x+=dx/L*sp*dt;R.z+=dz/L*sp*dt;P.root.position.set(R.x,0,R.z);P.root.rotation.y=Math.atan2(dx,dz);const k=Math.sin(G.t*14)*0.8;P.legL.rotation.x=k;P.legR.rotation.x=-k;P.armL.rotation.x=-k;P.armR.rotation.x=k;
+  if(R.st==='run'&&Math.hypot(player.x-R.x,player.z-R.z)<1.3){const n=Math.min(300,Math.floor(G.cash*0.1));if(n>0){cash(-n);R.stolen=n;}R.st='away';R.t=0;popText(n?'-$'+n+'!':'*pat pat* broke?!',player.x,2.6,player.z,'#ff7070',1);feed(n?'The robber grabbed $'+n+'! Bonk him before he gets away to get it back!':'The robber checked your pockets. Nothing. He looks sad.','#ff9');try{play('punch4',0.4,1.2);}catch(e){}}}
+// ---------- rain test tool (phone + pause) ----------
+function pvRain(on){if(on){SEC.rainT=180;SEC.rain=1;SEC.nextRain=9999;feed('Test tool: heavy rain ON.','#9cf');}else{SEC.rainT=0;SEC.rain=0;SEC.nextRain=rnd(250,500);feed('Test tool: rain OFF.','#9cf');}}
+function pvRainPanel(){panel('WEATHER (TEST TOOL)',c=>{c.insertAdjacentHTML('beforeend','<div style="line-height:1.5;margin-bottom:8px">Rain right now: <b>'+(SEC.rain>0.3?'YES':SEC.rain>0?'a little':'NO')+'</b><br>Use this to test rain secrets (Sewer City manhole, Gold-ish Hoodie melting...).</div>');
+  row(c,'Start heavy rain','Rains for 3 minutes, right away','Rain ON','g',()=>{pvRain(true);closePanels();});
+  row(c,'Stop the rain','Dry right away','Rain OFF','b',()=>{pvRain(false);closePanels();});});}
+function pvInit(){if(!JOBS.some(j=>j.id==='copsoff'))JOBS.push({id:'copsoff',name:'Police Day Off',desc:'Secret: give Chief Bigsby a dozen donuts.',goal:1,reward:500});pvSv();try{pvBuild();}catch(e){console.warn('pv',e);}
+  {const _a=addWanted;addWanted=function(){if(pvOn())return;return _a.apply(this,arguments);};}
+  {const _s=setWantedAtLeast;setWantedAtLeast=function(){if(pvOn())return;return _s.apply(this,arguments);};}
+  {const _l=extraLabel3;extraLabel3=function(d){if(d.kind==='pvchief')return pvOn()?'Chief Bigsby is GONE FISHING':'Press E: Talk to Chief Bigsby';return _l(d);};}
+  {const _p=extraPlace3;extraPlace3=function(d){if(d.kind==='pvchief'){pvPanel();return true;}return _p(d);};}
+  {const _ph=phonePanel;phonePanel=function(){_ph.apply(this,arguments);const c=$('pnl')&&$('pnl').querySelector('.box>div');if(!c||BR.in||BC.in)return;const rw=row(c,'Weather (test tool)','Turn rain on or off right away','Open','b',()=>pvRainPanel());rw.style.border='2px solid #9cf';};}}
+
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
 // far away but still updated every frame (thousands of objects and extra lights). Now each area is packed into its own group that is only attached
@@ -12185,7 +12241,7 @@ function loopBody(now){let dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
     for(const v of V){if(v.type==='plane'&&!v.broken)continue;vehicleVisual(v,dt);}
     if(G.car&&G.car.broken&&G.car.type==='plane'&&G.car.y<=0.1){}
     if(player.hp<=0){player.hp=1;knockedOut();}
-    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);stTick(dt);litTick(dt);h2Tick(dt);dcTick(dt);s2Tick(dt);try{tvsTick(dt);}catch(e){console.warn('tvs',e);}try{sclTick(dt);}catch(e){console.warn('scl',e);}rbWatch();roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
+    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);stTick(dt);litTick(dt);h2Tick(dt);dcTick(dt);s2Tick(dt);try{tvsTick(dt);}catch(e){console.warn('tvs',e);}try{sclTick(dt);}catch(e){console.warn('scl',e);}try{pvTick(dt);}catch(e){console.warn('pv',e);}rbWatch();roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
     // engine + siren audio
     if(AU.ctx){const v=G.car;AU.engG.gain.setTargetAtTime(v?0.05+Math.min(0.06,Math.abs(v.spd)*0.002):0,AU.ctx.currentTime,0.1);if(v)AU.eng.frequency.setTargetAtTime(v.type==='plane'?60+v.throttle*80:40+Math.abs(v.spd)*3,AU.ctx.currentTime,0.1);
       let near=1e9;for(const c of COPS)near=Math.min(near,dist2(c.x,c.z,player.x,player.z));const sv=G.wanted>0&&near<150*150?0.06*(1-Math.sqrt(near)/150):0;AU.sirG.gain.setTargetAtTime(sv,AU.ctx.currentTime,0.2);AU.sir.frequency.setTargetAtTime(Math.floor(G.t*1.5)%2?950:700,AU.ctx.currentTime,0.05);sndTick(dt);radioTick();AU.radioGain.gain.value=G.car?0.35:0.12;}
@@ -12203,7 +12259,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
