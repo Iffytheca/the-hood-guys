@@ -13258,7 +13258,7 @@ function bzRecycle(){const pl=G.car||player;if(!bzInCity(pl.x,pl.z))return;const
   if(TRAFFIC.length<50){try{bzSpawnCar();}catch(e){}}}
 function bzSpawnCar(){const pl=G.car||player;for(let t=0;t<6;t++){const v=spawnTraffic(true);if(!v)return;if(dist2(v.x,v.z,pl.x,pl.z)<170*170||t===5)return v;scene.remove(v.o);const i=V.indexOf(v);if(i>=0)V.splice(i,1);const k=TRAFFIC.indexOf(v);if(k>=0)TRAFFIC.splice(k,1);}}
 // ---- tick ----
-function bzTick(dt){BZ.t-=dt;BZ.vt-=dt;const cam=camera.position,inside=!(b3In()||MECH.in||BR.in||BC.in||JAIL.in||rccIn()||(typeof SUB!=='undefined'&&SUB.in)||(typeof GX_R!=='undefined'&&GX_R.in));
+function bzTick(dt){BZ.t-=dt;BZ.vt-=dt;const cam=camera.position,inside=!(b3In()||MECH.in||BR.in||BC.in||JAIL.in||rccIn()||(typeof SUB!=='undefined'&&SUB.in)||(typeof GX_R!=='undefined'&&GX_R.in)||(typeof GRC!=='undefined'&&GRC.in));
   if(BZ.t<=0){BZ.t=1.2;try{bzRecycle();}catch(e){}}
   if(BZ.vt<=0){BZ.vt=0.4;for(const s of BZ.scenes){const d=dist2(s.g.position.x,s.g.position.z,cam.x,cam.z);s.g.visible=inside&&d<95*95;s.near=s.g.visible&&d<60*60;}
     // people you knocked come back later, when you are not looking
@@ -13359,6 +13359,227 @@ function gpgInit(){if(!HOODIES.some(h=>h.id==='appledom'))HOODIES.push({id:'appl
   {const _l=extraLabel3;extraLabel3=function(d){if(d.kind==='gp_pig'){return gpgSv()[d.name]?'Pet '+d.name+' (wheek!)':'Press E: Give '+d.name+' a lettuce leaf ($2)';}return _l(d);};}
   {const _p=extraPlace3;extraPlace3=function(d){if(d.kind==='gp_pig'){gpgFeed(d.name);return true;}return _p(d);};}
   {const _k=zooKeeperPanel;zooKeeperPanel=function(){_k.apply(this,arguments);const c=$('pnl')&&$('pnl').querySelector('.box>div');if(c&&!(SAVE.hoodies||[]).includes('appledom'))c.insertAdjacentHTML('beforeend','<div style="margin-top:8px;color:#e9c;">Kip whispers: "I heard tiny squeaks behind the picnic tables in the park..."</div>');};}}
+
+// ===== APPLE AND DOM DOM HOODIE POWERS (v109, Irfan 2026-12-11: sound, a little speed, health, damage, and more abilities, not OP) =====
+// While you wear the hoodie: guinea pig sounds now and then, run 6% faster, take 12% less damage, guns hit 10% harder,
+// food heals 20% more, groceries cost 10% less, resting (standing still) slowly heals you, and H = WHEEK (heals a little, 25 s cooldown).
+const GPP={last:null,php:100,px:0,pz:0,still:0,wT:20,cd:0};
+function gppOn(){return typeof SAVE!=='undefined'&&SAVE.hoodie==='appledom'&&G.started;}
+function gppSpd(){return gppOn()?1.06:1;}
+function gppWheek2(){try{gpgWheek();setTimeout(()=>{try{gpgWheek();}catch(e){}},170);}catch(e){}}
+function gppTick(dt){if(!G.started)return;if(!gppOn()){GPP.last=SAVE.hoodie;GPP.php=player.hp;return;}
+  if(GPP.last!=='appledom'){GPP.last='appledom';GPP.php=player.hp;feed('Guinea Pig Power: faster, tougher, hits harder. Press H to WHEEK!','#ffd9a0');gppWheek2();}
+  if(G.paused){GPP.php=player.hp;return;}
+  if(player.hp<GPP.php&&player.hp>0.5){const d=GPP.php-player.hp;player.hp=Math.min(100,player.hp+d*0.12);}// tougher: 12% of every hit is shrugged off
+  const mv=Math.hypot(player.x-GPP.px,player.z-GPP.pz);GPP.px=player.x;GPP.pz=player.z;
+  if(mv<0.01&&!G.car&&player.state==='foot')GPP.still+=dt;else GPP.still=0;
+  if(GPP.still>2&&player.hp<100)player.hp=Math.min(100,player.hp+1.5*dt);// cozy rest
+  GPP.php=player.hp;
+  GPP.wT-=dt;if(GPP.wT<=0){GPP.wT=rnd(18,38);gppWheek2();}
+  if(pressed('KeyH')&&!G.car&&player.state==='foot'){if(G.t<GPP.cd){feed('Wheek is resting. Wait '+Math.ceil(GPP.cd-G.t)+' s.','#aaa');}
+    else{GPP.cd=G.t+25;player.hp=Math.min(100,player.hp+12);gppWheek2();setTimeout(gppWheek2,420);popText('WHEEK!',player.x,2.8,player.z,'#ffd9a0',1);
+      for(const p of PEDS){if(dist2(p.x,p.z,player.x,player.z)<12*12&&Math.random()<0.5)popText('wheek?',p.x,2.6,p.z,'#fff',0.7);}feed('WHEEK! +12 health','#ffd9a0');}}}
+function gppInit(){
+  {const _f=fireOnce;fireOnce=function(w){if(w&&w.dmg&&gppOn()){const o=w.dmg;w.dmg=o*1.1;try{return _f.apply(this,arguments);}finally{w.dmg=o;}}return _f.apply(this,arguments);};}
+  {const _e=itemEffect;itemEffect=function(id){const h0=player.hp;const r=_e.apply(this,arguments);if(r&&gppOn()&&player.hp>h0){player.hp=Math.min(100,player.hp+(player.hp-h0)*0.2);}return r;};}
+  {const _t=wepTick;wepTick=function(dt){_t(dt);try{gppTick(dt);}catch(e){}};}}
+
+// ===== HOOD FRESH MARKET (v109, Irfan 2026-12-11: "grocery shop has so much item fruit vegetable meat eggs dairy and way more with section and bakery") =====
+// A big grocery store east of the city (south of the zoo road). Walk in, go to a section, press E, buy food.
+// Food goes into your backpack (ITEMS, ids start with g_) or you can switch to "eat right now". Everything heals a little; some give a short speed boost.
+// The inside is its own area far away (zone 'groc') at (-1950,650), same trick as the shooting range.
+const GRC={X:-1950,Z:650,in:false,door:null,built:false,sec:'fruit',eat:false,ext:{x:352,z:228},baker:null,butcher:null,cash:null,t:0};
+// [id, name, price, health, speed-seconds]
+const GR_SECS=[
+ {id:'fruit',name:'Fruit',col:'#e0503a',items:[['apple','Apples',3,8],['banana','Bananas',3,8,10],['orange','Oranges',4,9],['grapes','Grapes',6,12],['strawberry','Strawberries',7,13],['cherry','Cherries',8,12],['peach','Peaches',4,9],['mango','Mango',6,12],['pineapple','Pineapple',10,18],['watermelon','Watermelon',12,22],['kiwi','Kiwis',5,10],['pear','Pears',4,9]]},
+ {id:'veg',name:'Vegetables',col:'#3fa34d',items:[['carrot','Carrots',2,6],['tomato','Tomatoes',3,7],['corn','Corn on the cob',3,10],['broccoli','Broccoli',3,8],['potato','Potatoes',2,8],['lettuce','Lettuce',4,9],['cucumber','Cucumber',3,7],['pepper','Bell peppers',4,8],['onion','Onions',2,5],['salad','Fresh salad bowl',9,22,10],['peas','Peas',3,7],['mushroom','Mushrooms',4,9]]},
+ {id:'meat',name:'Meat and Fish',col:'#b8403a',items:[['steak','Steak',30,40],['chicken','Chicken leg',12,22],['sausage','Sausages',10,20],['ham','Ham slices',14,25],['bacon','Bacon',9,16],['fish','Fish fillet',15,24],['shrimp','Shrimp',18,26],['turkey','Turkey',20,30],['ribs','BBQ ribs',24,34],['meatball','Meatballs',11,20]]},
+ {id:'dairy',name:'Eggs and Dairy',col:'#d8c070',items:[['eggs','Egg carton',6,14],['milk','Milk',4,10],['cheese','Cheese',7,14],['yogurt','Yogurt',4,10],['butter','Butter',5,6],['chocmilk','Chocolate milk',5,12],['cottage','Cottage cheese',5,10],['cream','Whipped cream',4,8],['mozz','Mozzarella',6,13]]},
+ {id:'bakery',name:'Bakery',col:'#c8883a',items:[['bread','Bread loaf',4,14],['baguette','Baguette',5,16],['croissant','Croissant',4,14],['muffin','Blueberry muffin',4,13],['cookie','Cookie',2,8],['cakeslice','Cake slice',8,26],['bigcake','Birthday cake',40,60],['pie','Apple pie slice',6,20],['cinroll','Cinnamon roll',5,16],['bagel','Bagel',3,12],['cupcake','Cupcake',3,10],['brownie','Brownie',3,11]]},
+ {id:'frozen',name:'Frozen',col:'#5ab4e0',items:[['pizza','Pizza slice',7,22],['icecream','Ice cream',5,14],['popsicle','Popsicle',3,8,10],['fries','Frozen fries',6,16],['fishstick','Fish sticks',7,17],['burrito','Burrito',8,20],['dumpling','Dumplings',8,18],['waffle','Waffles',5,14]]},
+ {id:'drinks',name:'Drinks',col:'#3a7ad8',items:[['water','Water',2,4],['oj','Orange juice',4,10],['aj','Apple juice',4,10],['lemonade','Lemonade',3,9,15],['coffee','Coffee',4,6,25],['tea','Iced tea',3,7],['shake','Milkshake',6,16],['sports','Sports drink',5,8,40],['coconut','Coconut water',4,9],['smoothie','Fruit smoothie',7,16,12]]},
+ {id:'snacks',name:'Snacks and Sweets',col:'#e0a020',items:[['chips','Chips',3,9],['choc','Chocolate bar',3,10],['candy','Candy',1,4],['popcorn','Popcorn',4,12],['pretzel','Pretzels',3,9],['nuts','Mixed nuts',5,12],['granola','Granola bar',3,10],['gummy','Gummy bears',2,6],['jerky','Beef jerky',6,14],['marsh','Marshmallows',3,7]]},
+ {id:'pantry',name:'Pantry',col:'#8a6a4a',items:[['cereal','Cereal',5,14],['soup','Soup can',4,16],['pasta','Pasta',3,14],['noodles','Instant noodles',2,14],['beans','Baked beans',3,12],['pbutter','Peanut butter',5,14],['honey','Honey',6,10],['jam','Strawberry jam',4,9],['rice','Rice bowl',4,15],['tuna','Tuna can',4,13]]}];
+const GR_BY={};
+function grRegister(){for(const s of GR_SECS)for(const it of s.items){const id='g_'+it[0];GR_BY[id]={sec:s,name:it[1],price:it[2],hp:it[3],spd:it[4]||0};
+  if(!ITEMS[id])ITEMS[id]={name:it[1],desc:'+'+it[3]+' health'+(it[4]?', run faster for '+it[4]+' s':''),col:s.col,stack:10,price:it[2]};}}
+function grDisc(p){return (typeof SAVE!=='undefined'&&SAVE.hoodie==='appledom')?Math.max(1,Math.round(p*0.9)):p;}
+function grEat(id){const f=GR_BY[id];if(!f)return false;const P=player;if(P.hp>=100&&!f.spd){feed('You are already at full health.','#aaa');return false;}
+  const before=P.hp;P.hp=Math.min(100,P.hp+f.hp);if(f.spd)INV.energyT=Math.max(INV.energyT||0,G.t)+f.spd;try{play(f.sec.id==='drinks'?'bottle':'burp',0.4,rnd(1.05,1.3));}catch(e){}
+  feed(f.name+': +'+Math.round(P.hp-before)+' health'+(f.spd?', faster for '+f.spd+' s':''),'#7dff7d');return true;}
+function grBuy(id){const f=GR_BY[id];if(!f)return;const p=grDisc(f.price);if(G.cash<p){feed('Not enough cash.','#f88');return;}
+  if(GRC.eat){if(grEat(id)){cash(-p);try{play('coin',0.3);}catch(e){}}return;}
+  if(invAdd(id,1)<1){feed('Your backpack is full. Use or drop something, or switch to "Eat now".','#ff9');return;}cash(-p);try{play('coin',0.3);}catch(e){}feed('Bought '+f.name+' ($'+p+'). It is in your backpack (I).','#bfe');}
+function grPanel(secId){GRC.sec=secId||GRC.sec||'fruit';const sec=GR_SECS.find(s=>s.id===GRC.sec)||GR_SECS[0];
+  panel('HOOD FRESH MARKET',c=>{
+    c.insertAdjacentHTML('beforeend','<div style="opacity:.85;margin-bottom:6px">Cash: $'+G.cash+(grDisc(100)<100?' - Guinea pig hoodie: 10% off!':'')+'</div>');
+    const tabs=document.createElement('div');tabs.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px';
+    for(const s of GR_SECS){const b=document.createElement('button');b.className='btn s '+(s.id===sec.id?'g':'');b.textContent=s.name;b.style.cssText='margin:0';b.onclick=()=>{SFX.click();grPanel(s.id);};tabs.appendChild(b);}c.appendChild(tabs);
+    row(c,'Buying mode: '+(GRC.eat?'EAT NOW':'PUT IN BACKPACK'),GRC.eat?'You eat it right at the shelf.':'Open your backpack (I) to eat it later.','Switch','b',()=>{GRC.eat=!GRC.eat;grPanel(sec.id);});
+    c.insertAdjacentHTML('beforeend','<h3 style="margin:10px 0 4px;color:'+sec.col+'">'+sec.name.toUpperCase()+'</h3>');
+    for(const it of sec.items){const id='g_'+it[0],f=GR_BY[id];row(c,f.name,'+'+f.hp+' health'+(f.spd?', run faster '+f.spd+' s':''),'$'+grDisc(f.price),'g',()=>grBuy(id));}});}
+// ---------- the building ----------
+const grLm={};function grLin(h){if(!grLm[h]){const m=new THREE.MeshLambertMaterial({color:h});m.color.convertSRGBToLinear();grLm[h]=m;}return grLm[h];}
+function grBox(w,h,d,c,x,y,z,par){const o=new THREE.Mesh(BOX,grLin(c));o.scale.set(w,h,d);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;(par||scene).add(o);return o;}
+function grSign(text,bg,fg,w,h,x,y,z,ry){const s=makeSign(text,bg,fg,w,h);s.material.side=THREE.DoubleSide;s.position.set(x,y,z);s.rotation.y=ry||0;scene.add(s);return s;}
+function grPerson(shirt,x,z,ry,hat){const P=makePerson({shirt,pants:0x333a44,skin:pick([0xd8a77f,0xc68a5c,0xf0c8a0]),shoe:0x222222});P.root.position.set(x,0,z);P.root.rotation.y=ry;scene.add(P.root);
+  if(hat==='chef'){grBox(0.4,0.12,0.4,0xffffff,0,0.5,0,P.head);grBox(0.34,0.3,0.34,0xffffff,0,0.7,0,P.head);}else if(hat==='cap'){grBox(0.44,0.1,0.44,0x2a8a4a,0,0.47,0,P.head);}else if(hat==='hair'){grBox(0.42,0.1,0.42,0x3a2a1a,0,0.47,0,P.head);}return P;}
+function grStock(x0,z0,x1,z1,y,cols,seed,n,sz){// little coloured boxes on a shelf line
+  const im=new THREE.InstancedMesh(BOX,new THREE.MeshLambertMaterial({color:0xffffff}),n);const m=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color();let r=seed;const rn=()=>{r=(r*16807)%2147483647;return r/2147483647;};
+  for(let i=0;i<n;i++){const t=(i+0.5)/n;const w=sz*(0.7+rn()*0.5),h=sz*(0.8+rn()*0.9);m.compose(new THREE.Vector3(x0+(x1-x0)*t,y+h/2,z0+(z1-z0)*t),q,new THREE.Vector3(Math.abs(x1-x0)>Math.abs(z1-z0)?w:sz*0.8,h,Math.abs(x1-x0)>Math.abs(z1-z0)?sz*0.8:w));im.setMatrixAt(i,m);c.setHex(cols[Math.floor(rn()*cols.length)]);c.convertSRGBToLinear();im.setColorAt(i,c);}
+  im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true;im.frustumCulled=false;scene.add(im);return im;}
+function grSection(id,name,x,z,nx,nz){const d={x:GRC.X+x,z:GRC.Z+z,r:3.2,kind:'gr_sec',name,cool:0,sec:id};W.interact.push(d);}
+function grBuild(){if(GRC.built)return;GRC.built=true;const X=GRC.X,Z=GRC.Z,n0=scene.children.length;
+  // floor: checker tiles
+  const ft=canvasTex(64,64,(g)=>{g.fillStyle='#e8e4d8';g.fillRect(0,0,64,64);g.fillStyle='#c9c4b4';g.fillRect(0,0,32,32);g.fillRect(32,32,32,32);});ft.wrapS=ft.wrapT=THREE.RepeatWrapping;ft.repeat.set(20,28);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(40,56),new THREE.MeshLambertMaterial({map:ft}));fl.rotation.x=-Math.PI/2;fl.position.set(X,0.02,Z);fl.receiveShadow=true;scene.add(fl);
+  const wc=0xf1ead8;for(const s of[-1,1])grBox(0.6,8,56.6,wc,X+s*20.3,4,Z);grBox(41.2,8,0.6,0xe8dfc8,X,4,Z-28.3);
+  grBox(17,8,0.6,wc,X-11.6,4,Z+28.3);grBox(17,8,0.6,wc,X+11.6,4,Z+28.3);grBox(6.2,3,0.6,wc,X,6.5,Z+28.3);
+  const cl=new THREE.Mesh(new THREE.PlaneGeometry(41,57),new THREE.MeshLambertMaterial({color:0xf6f2e6}));cl.rotation.x=Math.PI/2;cl.position.set(X,8,Z);scene.add(cl);
+  for(let i=0;i<6;i++)for(const s of[-1,1]){const lp=new THREE.Mesh(new THREE.PlaneGeometry(1,16),new THREE.MeshBasicMaterial({color:0xfffbe8}));lp.rotation.x=Math.PI/2;lp.position.set(X+s*9,7.95,Z-20+i*9);scene.add(lp);}
+  for(const[px,pz]of[[0,14],[0,-4],[-12,-18],[12,-18],[-12,8],[12,8]]){const pl=new THREE.PointLight(0xfff4e0,0.55,34,2);pl.position.set(X+px,6.4,Z+pz);scene.add(pl);}
+  // solid walls so you stay inside
+  addSolid(X-21,Z-29,X-19.8,Z+29,8,'grw');addSolid(X+19.8,Z-29,X+21,Z+29,8,'grw');addSolid(X-21,Z-29,X+21,Z-27.8,8,'grw');addSolid(X-21,Z+27.8,X-3,Z+29,8,'grw');addSolid(X+3,Z+27.8,X+21,Z+29,8,'grw');
+  // produce tables (front middle)
+  const tw=0x8a5a30;
+  for(const[sx,id,cols]of[[-8,'fruit',[0xd83a2a,0xf0a020,0xf4d83a,0xa0d040,0x8a2a5a,0xf06a2a]],[8,'veg',[0x3fa34d,0xe8782a,0xc83a2a,0x8ac840,0xf4d03a,0x7a4a2a]]]){
+    grBox(9,0.9,3.2,tw,X+sx,0.45,Z+11);grBox(9.4,0.12,3.6,0xa87a48,X+sx,0.95,Z+11);for(let k=0;k<3;k++)grStock(X+sx-4,Z+10+k*1.0,X+sx+4,Z+10+k*1.0,1.0,cols,100+k+sx,14,0.5);
+    addSolid(X+sx-4.7,Z+9.2,X+sx+4.7,Z+12.8,1.2,'grt');grSection(id,id==='fruit'?'Fruit':'Vegetables',sx,Z>0?14.6:14.6);
+    grSign(id==='fruit'?'FRUIT':'VEGETABLES',id==='fruit'?'#c8402a':'#2f8a3d','#fff',5.5,1.2,X+sx,3.6,Z+11,0);}
+  // shelf aisles (pantry, snacks, drinks)
+  const aisles=[[-9,'pantry','PANTRY','#7a5a3a',[0xd8a040,0xc84030,0x4a8a3a,0xe8d8a0,0x8a5a2a]],[0,'snacks','SNACKS AND SWEETS','#d89a10',[0xe84040,0xf0c020,0x4aa0e0,0xe070b0,0x6a3a1a,0x40b060]],[9,'drinks','DRINKS','#2f6ac0',[0x3a7ad8,0xe8782a,0xf4d83a,0x40b060,0xd83a2a,0xe8e8f0]]];
+  for(const[ax,id,nm,col,cols]of aisles){grBox(2.2,3.6,22,0x9aa0a6,X+ax,1.8,Z-6);for(let lv=0;lv<4;lv++)for(const s of[-1,1])grStock(X+ax+s*0.62,Z-16.5,X+ax+s*0.62,Z+4.5,0.2+lv*0.9,cols,200+lv*7+ax+s,26,0.42);
+    addSolid(X+ax-1.3,Z-17.3,X+ax+1.3,Z+5.3,3.6,'grs');grSection(id,nm,ax,7.6);grSign(nm,col,'#fff',5.6,1.1,X+ax,5.2,Z+3.6,0);}
+  // back wall: meat counter, dairy fridges, freezers
+  grBox(11,1.2,2,0xd8d8dc,X-12,0.6,Z-23);grBox(11,0.8,1.7,0x9ad0e8,X-12,1.5,Z-23).material=new THREE.MeshLambertMaterial({color:0x9ad0e8,transparent:true,opacity:0.4});grStock(X-16.5,Z-23,X-7.5,Z-23,1.0,[0xc8403a,0xe07a6a,0xf0b0a0,0xa83030,0xe8d0c0],300,14,0.5);
+  addSolid(X-17.6,Z-24.2,X-6.4,Z-21.8,1.4,'grm');grSection('meat','Meat and Fish',-12,-19.6);grSign('MEAT AND FISH','#b8403a','#fff',6.4,1.2,X-12,5.4,Z-27.4,0);
+  for(const[fx,id,nm,col,cols,sc]of[[2.5,'dairy','EGGS AND DAIRY','#d8a830',[0xf4f4f4,0xf4d86a,0x80b8f0,0xe8c8a0,0xffffff],0xe8f2f8],[14,'frozen','FROZEN','#3a9ad0',[0xd8f0ff,0x60b0f0,0xe8782a,0xf4f4f4,0xe84a8a],0xcfe4f0]]){
+    grBox(13,4.4,2.2,sc,X+fx,2.2,Z-26);const gl=new THREE.Mesh(BOX,new THREE.MeshLambertMaterial({color:0x9ad0e8,transparent:true,opacity:0.35}));gl.scale.set(12.4,3.8,0.1);gl.position.set(X+fx,2.2,Z-24.85);scene.add(gl);
+    for(let lv=0;lv<4;lv++)grStock(X+fx-6,Z-25.2,X+fx+6,Z-25.2,0.4+lv*0.95,cols,400+lv+fx,22,0.5);
+    addSolid(X+fx-6.6,Z-27.2,X+fx+6.6,Z-24.8,4.4,'grf');grSection(id,id==='dairy'?'Eggs and Dairy':'Frozen',fx,-21.2);grSign(nm,col,'#fff',6.2,1.2,X+fx,5.6,Z-27.4,0);}
+  // bakery corner (front left) with a baker and a glowing oven
+  grBox(1.6,1.2,10,0xd8b888,X-14,0.6,Z+17.5);const bg=grBox(0.1,0.8,10,0xbfe6f4,X-14.7,1.5,Z+17.5);bg.material=new THREE.MeshLambertMaterial({color:0xbfe6f4,transparent:true,opacity:0.4});
+  grStock(X-14,Z+13,X-14,Z+22,1.2,[0xc8883a,0xe8b868,0xf0d8a0,0x8a5a2a,0xf0a0c0,0xe8e0d0],500,16,0.45);
+  grBox(2.4,2.6,5,0x6a6a70,X-19,1.3,Z+16);const gl2=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:0xff9a30}));gl2.scale.set(0.1,1.2,2.6);gl2.position.set(X-17.75,1.3,Z+16);scene.add(gl2);
+  const ol=new THREE.PointLight(0xff8a30,0.9,10,2);ol.position.set(X-17,1.6,Z+16);scene.add(ol);
+  for(let k=0;k<3;k++)grBox(0.7,0.1,2.8,0x8a5a30,X-19.4,1.6+k*0.8,Z+22.5);grStock(X-19.4,Z+21.2,X-19.4,Z+23.8,1.7,[0xc8883a,0xe8b868,0xf0d8a0],510,5,0.4);
+  addSolid(X-14.9,Z+12,X-13.1,Z+23,1.4,'grb');grSection('bakery','Bakery',-11.6,Z>0?17.5:17.5);grSign('BAKERY','#c8803a','#fff',5,1.2,X-19.5,5,Z+18,Math.PI/2);
+  GRC.baker=grPerson(0xffffff,X-16.5,Z+17.5,Math.PI/2,'chef');GRC.butcher=grPerson(0xf4f4f4,X-12,Z-25.2,0,'cap');
+  // checkout counters, cashier, shopping carts, front sign
+  for(const cx of[10,16]){grBox(1.4,1,4,0x4a4a52,X+cx,0.5,Z+20);grBox(0.7,0.35,0.5,0x222222,X+cx,1.15,Z+19);addSolid(X+cx-0.8,Z+17.9,X+cx+0.8,Z+22.1,1.2,'grc');}
+  GRC.cash=grPerson(0x2a8a4a,X+13,Z+20,-Math.PI/2,'hair');grPerson(0x8a3a8a,X+13,Z+24,Math.PI,'hair');grSign('CHECKOUT','#2a2a30','#ffd21f',4,0.9,X+13,4,Z+27.6,Math.PI);
+  for(let k=0;k<4;k++){const cx=X+18.2,cz=Z+8+k*1.3;grBox(0.6,0.5,0.9,0xaab0b8,cx,0.7,cz);grBox(0.6,0.05,0.05,0x444,cx,1.1,cz-0.45);}
+  grSign('HOOD FRESH MARKET','#1f7a3a','#fff',9,1.6,X,6.8,Z+27.7,Math.PI);
+  const dr=grBox(5,3.2,0.2,0x6a8a9a,X,1.6,Z+28);dr.material=new THREE.MeshLambertMaterial({color:0x9ad0e8,transparent:true,opacity:0.35});
+  W.interact.push({x:X,z:Z+25.5,r:2.4,kind:'gr_out',name:'Exit',cool:0});
+  zoneAdopt('groc',n0);}
+// outside storefront east of the city
+function grBuildOutside(){const x=GRC.ext.x,z=GRC.ext.z,w=32,d=22;
+  const ap=new THREE.Mesh(new THREE.PlaneGeometry(46,16),new THREE.MeshLambertMaterial({color:0x4a4a50}));ap.rotation.x=-Math.PI/2;ap.position.set(x,0.06,z-d/2-8);ap.receiveShadow=true;scene.add(ap);
+  for(let k=-5;k<=5;k++)grBox(0.12,0.02,5,0xf4f4f4,x+k*3.6,0.09,z-d/2-10.5);
+  const rd=new THREE.Mesh(new THREE.PlaneGeometry(6,Math.abs(z-d/2-16-120)),new THREE.MeshLambertMaterial({color:0x4a4a50}));rd.rotation.x=-Math.PI/2;rd.position.set(x,0.05,(120+z-d/2-16)/2);scene.add(rd);
+  grBox(w,9,d,0xf0e6d0,x,4.5,z);grBox(w+0.8,0.8,d+0.8,0x1f7a3a,x,9.4,z);addSolid(x-w/2,z-d/2,x+w/2,z+d/2,10,'grx');
+  // glass front with green awning
+  const gl=new THREE.Mesh(BOX,new THREE.MeshLambertMaterial({color:0x9ad0e8,transparent:true,opacity:0.5}));gl.scale.set(w-4,4,0.2);gl.position.set(x,2.6,z-d/2-0.12);scene.add(gl);
+  const aw=grBox(w-2,0.4,3,0x2f9a4a,x,5.2,z-d/2-1.5);aw.rotation.x=0.18;for(let k=-7;k<=7;k+=2)grBox(1,0.42,3.02,0xf4f4f4,x+k*2,5.22,z-d/2-1.5).rotation.x=0.18;
+  const dr=grBox(3.6,3.6,0.3,0x2a3a4a,x,1.8,z-d/2-0.2);dr.material=new THREE.MeshLambertMaterial({color:0x2a3a4a});
+  grSign('HOOD FRESH MARKET','#1f7a3a','#fff',14,2.4,x,7.6,z-d/2-0.6,Math.PI);grSign('FRUIT   MEAT   BAKERY   AND MORE','#f4f0e0','#1f7a3a',12,1,x,6.3,z-d/2-0.45,Math.PI);
+  // crates of fruit outside
+  for(const cx of[-10,10]){grBox(4,0.8,1.6,0x8a5a30,x+cx,0.4,z-d/2-3.2);grStock(x+cx-1.8,z-d/2-3.2,x+cx+1.8,z-d/2-3.2,0.8,cx<0?[0xd83a2a,0xf0a020,0xf4d83a]:[0x3fa34d,0xe8782a,0xc83a2a],600+cx,7,0.4);addSolid(x+cx-2,z-d/2-4,x+cx+2,z-d/2-2.4,0.9,'grcrate');}
+  const d1={x,z:z-d/2-2.2,r:2.6,kind:'gr_door',name:'Hood Fresh Market',cool:0};W.interact.push(d1);GRC.door=d1;}
+function grEnter(){if(G.wanted>=1){feed('Shopkeeper: "Not with cops chasing you! Lose them first."','#ff9');return;}closePanels();
+  fadeDo(()=>{b3Enter(GRC,GRC.X,GRC.Z+24,Math.PI,'HOOD FRESH MARKET');Cam.yaw=Math.PI;feed('Walk to a section and press E to shop.','#bfe');});}
+function grLeave(){fadeDo(()=>{GRC.in=false;b3Leave(GRC.ext.x,GRC.door.z-4,Math.PI);});}
+function grTick(dt){if(!GRC.in)return;GRC.t+=dt;if(GRC.baker){GRC.baker.armR.rotation.x=-0.9+Math.sin(GRC.t*5)*0.4;}if(GRC.butcher){GRC.butcher.armR.rotation.x=-0.7+Math.sin(GRC.t*7)*0.5;}if(GRC.cash){GRC.cash.armL.rotation.x=-0.6+Math.sin(GRC.t*2)*0.15;}}
+function grInit(){grRegister();
+  try{if(typeof ZONES!=='undefined'&&!ZONES.some(z=>z.id==='groc'))ZONES.push({id:'groc',hit:(c)=>Math.abs(c.x-GRC.X)<50&&Math.abs(c.z-GRC.Z)<50,on:()=>GRC.in});}catch(e){}
+  try{grBuild();}catch(e){console.warn('grocery in',e);}try{grBuildOutside();}catch(e){console.warn('grocery out',e);}
+  {const _l=extraLabel3;extraLabel3=function(d){if(d.kind==='gr_door')return 'Press E: Go into Hood Fresh Market';if(d.kind==='gr_out')return 'Press E: Leave the market';if(d.kind==='gr_sec')return 'Press E: Shop '+d.name;return _l(d);};}
+  {const _p=extraPlace3;extraPlace3=function(d){if(d.kind==='gr_door'){grEnter();return true;}if(d.kind==='gr_out'){grLeave();return true;}if(d.kind==='gr_sec'){grPanel(d.sec);return true;}return _p(d);};}
+  {const _i=extraIcons3;extraIcons3=function(l){_i(l);l.push([GRC.ext.x,GRC.ext.z-12,'G','#4c4']);};}
+  {const _k=knockedOut;knockedOut=function(){GRC.in=false;return _k.apply(this,arguments);};}
+  {const _t=wepTick;wepTick=function(dt){_t(dt);try{grTick(dt);}catch(e){}};}
+  {const _e=itemEffect;itemEffect=function(id){if(id&&id.startsWith('g_'))return grEat(id);return _e.apply(this,arguments);};}}
+
+// ===== MORE SOUND (v109, Irfan 2026-12-11: "add more sound zoo animal sound, guinea pig sound, duck sound ... game is little lacking sound") =====
+// - zoo animals call out on their own (lion, elephant, giraffe, zebra, penguin, monkey, hippo), louder when you are close
+// - guinea pigs wheek and purr, crunch when eating; ducks quack all around the pond and in a chorus when you feed them
+// - small city sounds: far dogs, car honks, birds by day, crickets and frogs by night, seagulls at the lake, cats, wind
+// - inside Hood Fresh Market: soft music, checkout beeps, door chime
+const AMB={t:{dog:20,honk:12,bird:3,cricket:3,frog:5,gull:10,cat:40,wind:30,duck:3,pig:6,zoo:2,mus:0,chime:15},noteI:0};
+function axVol(d,r){return Math.max(0,1-d/r);}
+// a tone with vibrato (animal calls)
+function axTone(f0,f1,dur,type,vol,delay,vibHz,vibAmt,lp){if(!AU.ctx)return;const c=AU.ctx,t=c.currentTime+(delay||0);const o=c.createOscillator(),g=c.createGain();o.type=type||'sawtooth';
+  o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+Math.min(0.06,dur*0.3));g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  let out=g;if(lp){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;g.connect(f);out=f;}
+  if(vibHz){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=vibHz;lg.gain.value=vibAmt||10;l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+dur+0.05);}
+  o.connect(g);out.connect(AU.sfx||AU.master);o.start(t);o.stop(t+dur+0.05);}
+// ---- zoo animal calls (override of zoo.js) ----
+function axZooCall(k,v){v=v||0.5;try{
+  if(k==='lion'){play('giant_scream',0.45*v,0.5);axTone(140,55,1.3,'sawtooth',0.24*v,0.02,18,14,500);axTone(90,50,1.4,'square',0.1*v,0.05,22,8,300);noise(1.1,0.05*v,300,0.1);}
+  else if(k==='elephant'){axTone(380,820,0.35,'sawtooth',0.18*v,0,24,22,2400);axTone(820,560,0.7,'sawtooth',0.16*v,0.3,26,26,2400);noise(0.5,0.05*v,1600,0.25);}
+  else if(k==='giraffe'){play('cow_moo2',0.22*v,1.5);axTone(260,200,0.5,'triangle',0.12*v,0.05,6,6);}
+  else if(k==='zebra'){if(!play('horse',0.45*v,rnd(1.05,1.25)))axTone(600,300,0.5,'sawtooth',0.1*v);axTone(900,500,0.4,'sawtooth',0.05*v,0.1,14,40,2000);}
+  else if(k==='penguin'){play('duck',0.35*v,rnd(1.5,1.8));play('duck',0.3*v,rnd(1.3,1.6),0.22);axTone(700,500,0.18,'square',0.05*v,0.05,0,0,1500);}
+  else if(k==='monkey'){for(let i=0;i<6;i++)axTone(800+Math.random()*500,1300+Math.random()*600,0.1,'square',0.07*v,i*0.13,30,40,3000);play('laughf',0.12*v,2.2,0.1);}
+  else if(k==='hippo'){play('cow_moo1',0.5*v,0.4);axTone(95,70,0.7,'sawtooth',0.16*v,0,16,10,400);noise(0.4,0.05*v,200,0.05);}
+  else axTone(300,200,0.3,'triangle',0.1*v);}catch(e){}}
+function axZooTick(dt){if(typeof ZOO==='undefined'||!ZOO.an||!ZOO.an.length)return;const px=player.x-ZOO.X,pz=player.z-ZOO.Z;if(Math.abs(px)>200||Math.abs(pz)>140)return;
+  AMB.t.zoo-=dt;if(AMB.t.zoo>0)return;AMB.t.zoo=rnd(1.5,4);
+  // pick an animal near the player (calls get quieter with distance)
+  const near=ZOO.an.filter(a=>a&&a.o&&Math.hypot(a.o.position.x-px,a.o.position.z-pz)<55);if(!near.length)return;const a=pick(near);if(!a.sT||G.t>a.sT){a.sT=G.t+rnd(12,30);const d=Math.hypot(a.o.position.x-px,a.o.position.z-pz);axZooCall(a.k||(a.e&&a.e.k),0.25+0.75*axVol(d,55));}}
+// ---- guinea pigs ----
+function axWheek(v){v=v||1;try{const f=rnd(1500,2100);const n=1+Math.floor(Math.random()*3);for(let i=0;i<n;i++){axTone(f,f*1.45,0.16,'triangle',0.12*v,i*0.2,40,60,4500);axTone(f*1.5,f*2.1,0.12,'sine',0.05*v,i*0.2,0,0);}}catch(e){}}
+function axPurr(v){try{for(let i=0;i<8;i++)tone(130+Math.random()*20,0.05,'square',0.035*(v||1),90,i*0.06);}catch(e){}}
+function axCrunch(){try{for(let i=0;i<4;i++)noise(0.05,0.06,2500+Math.random()*1500,i*0.09);}catch(e){}}
+function axPigTick(dt){if(typeof GPG==='undefined'||!GPG.pigs.length)return;AMB.t.pig-=dt;if(AMB.t.pig>0)return;AMB.t.pig=rnd(5,11);let best=0;for(const p of GPG.pigs){const d=Math.hypot(player.x-p.place.x,player.z-p.place.z);best=Math.max(best,axVol(d,28));if(p.eat>0&&d<20)axCrunch();}
+  if(best>0.05){if(Math.random()<0.7)axWheek(best);else axPurr(best);}}
+// ---- ducks ----
+function axDuckTick(dt){if(typeof ZOO==='undefined'||!ZOO.ducks||!ZOO.ducks.length)return;AMB.t.duck-=dt;if(AMB.t.duck>0)return;AMB.t.duck=rnd(2,6);const px=player.x-ZOO.X,pz=player.z-ZOO.Z;const d=Math.hypot(px+52,pz+36);if(d>70)return;
+  const v=0.1+0.45*axVol(d,70);play('duck',v,rnd(0.85,1.3));if(Math.random()<0.4)play('duck',v*0.8,rnd(0.9,1.4),rnd(0.2,0.5));if(Math.random()<0.25){noise(0.4,0.05*v,3000,0.3);noise(0.2,0.04*v,2500,0.55);}}
+// ---- city and nature one-shots ----
+function axTick(dt){if(!G.started||G.paused)return;
+  if(typeof GRC!=='undefined'&&GRC.in){axStoreTick(dt);return;}
+  if(b3In()||MECH.in||BR.in||BC.in||JAIL.in||FC.in||(typeof GX_R!=='undefined'&&GX_R.in))return;
+  const px=player.x,pz=player.z,inCity=Math.abs(px)<270&&Math.abs(pz)<270,night=isNight(),T=AMB.t;
+  for(const k in T)if(k!=='noteI')T[k]-=dt;
+  if(T.dog<=0){T.dog=rnd(25,60);if(inCity||Math.random()<0.4)play(pick('dog','dog2'),rnd(0.07,0.16),rnd(0.9,1.15));}
+  if(T.honk<=0){T.honk=rnd(12,35);if(inCity){const f=rnd(330,460),v=rnd(0.03,0.06);tone(f,0.16,'square',v);tone(f*1.26,0.16,'square',v*0.8);if(Math.random()<0.5){tone(f,0.16,'square',v,0,0.25);tone(f*1.26,0.16,'square',v*0.8,0,0.25);}}}
+  if(T.bird<=0){T.bird=rnd(3,9);if(!night&&G.time>5*60&&(!inCity||Math.random()<0.4)){const n=2+Math.floor(Math.random()*3),b=rnd(2300,3600);for(let i=0;i<n;i++)tone(b+rnd(-200,200),0.07,'sine',0.035,b*1.3,i*0.11);}}
+  if(T.cricket<=0){T.cricket=rnd(3,6);if(night&&!inCity){for(let i=0;i<6;i++)tone(4300,0.025,'square',0.012,0,i*0.05);for(let i=0;i<6;i++)tone(4300,0.025,'square',0.012,0,0.6+i*0.05);}}
+  const dl=Math.hypot(px-LAKE.x,pz-LAKE.z);
+  if(T.frog<=0){T.frog=rnd(4,9);if(night&&dl<LAKE.R+90){const v=0.07*axVol(dl,LAKE.R+90)+0.02;tone(170,0.09,'sawtooth',v,250);tone(210,0.1,'sawtooth',v,150,0.12);}}
+  if(T.gull<=0){T.gull=rnd(10,25);if(!night&&dl<LAKE.R+110){const v=0.05*axVol(dl,LAKE.R+110)+0.015;axTone(1400,900,0.35,'triangle',v,0,12,60,3000);axTone(1500,950,0.3,'triangle',v,0.4,12,60,3000);}}
+  if(T.cat<=0){T.cat=rnd(40,90);if(inCity&&night)play(pick('cat_meow1','cat_meow2','cat_meow3','cat_meow4','cat_meow5'),rnd(0.06,0.12),rnd(0.9,1.2));}
+  if(T.wind<=0){T.wind=rnd(25,55);if(!inCity||Math.random()<0.3)noise(rnd(1.5,3),rnd(0.03,0.06),rnd(300,600));}}
+function axStoreTick(dt){const T=AMB.t;T.mus-=dt;T.chime-=dt;
+  if(T.mus<=0){T.mus=0.55;const sc=[0,4,7,12,7,4,9,5,0,7,11,7],n=sc[AMB.noteI++%sc.length];tone(392*Math.pow(2,n/12),0.5,'triangle',0.018,0);if(AMB.noteI%4===0)tone(196,0.9,'sine',0.02);}
+  if(T.chime<=0){T.chime=rnd(14,30);tone(880,0.18,'sine',0.05);tone(660,0.3,'sine',0.05,0,0.2);if(Math.random()<0.5){noise(0.5,0.04,1200,0.6);}}}
+function axBeep(){try{tone(1900,0.07,'square',0.06);tone(1900,0.07,'square',0.06,0,0.1);}catch(e){}}
+function ambInit(){
+  zooCall=axZooCall;
+  gpgWheek=function(){axWheek(1);};
+  {const _d=zooDucks;zooDucks=function(){const r=_d.apply(this,arguments);for(let i=0;i<5;i++)play('duck',rnd(0.2,0.4),rnd(0.8,1.35),i*0.18+rnd(0,0.1));return r;};}
+  {const _w=wepTick;wepTick=function(dt){_w(dt);try{axTick(dt);axZooTick(dt);axPigTick(dt);axDuckTick(dt);}catch(e){}};}
+  {const _b=grBuy;grBuy=function(id){const c0=G.cash;_b.apply(this,arguments);if(G.cash<c0)axBeep();};}}
+
+// ===== SWIM IN ANY WATER (v109, Irfan 2026-12-11: "i can swim in water any water like duck pond and more") =====
+// Besides the big lake (and the sewer canal) you can now swim in the City Park duck pond, the zoo fountain and the Splash Zone pool.
+// Trick: lakeFloor() (the floor under the lake) gets lower inside these waters, so the game already treats you as swimming (slower, splash sounds, followers swim too).
+const XW=[{t:'c',lx:-52,lz:-36,r:13.6,d:1.0,z:true},{t:'c',lx:-52,lz:0,r:3.4,d:0.7,z:true},{t:'r',x:128,z:584,hw:13,hh:10,d:1.0}];
+function xwOrg(w){return w.z?[ZOO.X+w.lx,ZOO.Z+w.lz]:[w.x,w.z];}
+function xwDepth(x,z){for(const w of XW){const o=xwOrg(w);let e;if(w.t==='c')e=(w.r-Math.hypot(x-o[0],z-o[1]))/1.6;else e=Math.min(w.hw-Math.abs(x-o[0]),w.hh-Math.abs(z-o[1]))/1.6;if(e>0)return w.d*Math.min(1,e);}return 0;}
+function xwSwimming(){return !G.car&&player.state==='foot'&&xwDepth(player.x,player.z)>0.3;}
+const XWS={was:false,t:0,sx:0,sz:0};
+function xwTick(dt){if(!G.started||G.paused)return;const sw=xwSwimming();
+  if(sw&&!XWS.was){play('splash',0.6);for(let i=0;i<10;i++)puff(player.x+rnd(-0.6,0.6),0.2,player.z+rnd(-0.6,0.6),0xe8f4ff,0.5,0.9,2,0.8);if(SAVE.hoodie==='appledom')feed('Guinea pigs can swim too!','#bfe');}
+  XWS.was=sw;if(!sw)return;const mv=Math.hypot(player.x-XWS.sx,player.z-XWS.sz);XWS.sx=player.x;XWS.sz=player.z;XWS.t-=dt;
+  if(mv>0.02&&XWS.t<=0){XWS.t=0.45;noise(0.25,0.05,1800);play('splash',0.14,rnd(1.3,1.7));puff(player.x+rnd(-0.5,0.5),0.15,player.z+rnd(-0.5,0.5),0xe8f4ff,0.3,0.6,2,0.7);}
+  const P=player.P;if(P&&mv>0.02){const s=Math.sin(G.t*7);P.armL.rotation.x=-1.7+s*0.5;P.armR.rotation.x=-1.7-s*0.5;P.legL.rotation.x=s*0.5;P.legR.rotation.x=-s*0.5;}}
+function swimInit(){
+  {const _h=lakeFloor;lakeFloor=function(x,z,gh){const h=_h(x,z,gh);const d=xwDepth(x,z);return d>0?Math.min(h,-d):h;};}
+  {const _f=fwWater;fwWater=function(x,z){return _f(x,z)||xwDepth(x,z)>0.3;};}
+  {const _w=wepTick;wepTick=function(dt){_w(dt);try{xwTick(dt);}catch(e){}};}}
 
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
@@ -13621,7 +13842,7 @@ function playerTick(dt){const P=player.P;
   else{let ix=0,iz=0;if(K.KeyW||K.ArrowUp)iz+=1;if(K.KeyS||K.ArrowDown)iz-=1;if(K.KeyA||K.ArrowLeft)ix-=1;if(K.KeyD||K.ArrowRight)ix+=1;if(Touch.act){ix+=Touch.x;iz+=-Touch.y;}
     const mag=Math.min(1,Math.hypot(ix,iz));const sprint=K.ShiftLeft||K.ShiftRight||Touch.sprint;
     const fy={x:Math.sin(Cam.yaw),z:Math.cos(Cam.yaw)},rt={x:-fy.z,z:fy.x};
-    const mx=fy.x*iz+rt.x*ix,mz=fy.z*iz+rt.z*ix;const spd=(sprint?10.5:5.5)*(INV.energyT>G.t?1.3:1)*mag*(G.swingT>0?0.5:1)*(player.y<-0.4?0.5:1)*WX.slow*(cxOn()?0.35:1)*MODE.spd;
+    const mx=fy.x*iz+rt.x*ix,mz=fy.z*iz+rt.z*ix;const spd=(sprint?10.5:5.5)*(INV.energyT>G.t?1.3:1)*(typeof gppSpd==='function'?gppSpd():1)*mag*(G.swingT>0?0.5:1)*(player.y<-0.4?0.5:1)*WX.slow*(cxOn()?0.35:1)*MODE.spd;
     if(mag>0.1){const th=Math.atan2(mx,mz);player.h+=angDiff(player.h,th)*clamp(dt*12,0,1);player.ph+=dt*spd*1.9;}
     const ml=Math.hypot(mx,mz)||1;player.x+=mx/ml*spd*dt;player.z+=mz/ml*spd*dt;
     if((pressed('Space')||Touch.jumpP)&&player.y<=heightAt(player.x,player.z)+0.05){player.vy=8;SFX.jump();}Touch.jumpP=false;
@@ -13862,7 +14083,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
