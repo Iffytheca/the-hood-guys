@@ -13026,6 +13026,115 @@ function zooInit(){zooSv();for(const j of ZOO_JOBS)if(!JOBS.some(x=>x.id===j.id)
   {const _p=extraPlace3;extraPlace3=function(d){if(d.kind==='zoo_feed'){zooFeed(ZOO_E.find(q=>q.k===d.name));return true;}if(d.kind==='zoo_keeper'){zooKeeperPanel();return true;}if(d.kind==='zoo_ducks'){zooDucks();return true;}return _p(d);};}
   {const _i=extraIcons3;extraIcons3=function(l){_i(l);l.push([ZOO.X+50,ZOO.Z,'ZO','#e94'],[ZOO.X-52,ZOO.Z,'PK','#5c5']);};}}
 
+// =====================================================================================
+// ARMORED TRUCK HEIST (Irfan 2026-12-11: "yes all this").
+// Start it from the PHONE (once per game day). A real armored money truck with a security car behind it
+// drives around the city. Stop it (shoot it, ram it, blow it up) before it gets back to the vault.
+// When it stalls, the guards jump out (bonk or shoot them, they get dizzy and sit down).
+// Crack the back doors (hold E, 8 s) or blow them open, grab the money bag and bring it to your hideout.
+// Pay: $4000 to $6000 in the bag (heists are bank 1.5-3k, train 3-5k, casino 8-12k). Badge "Armored Car Heist".
+// =====================================================================================
+const AT={on:false,stage:'',truck:null,esc:null,guards:[],t:0,tn:null,ni:null,ramCD:0,doors:[],beam:null,endT:0,tip:0};
+const AT_JOBS=[{id:'armortruck',name:'Armored Car Heist',desc:'Rob the armored money truck and stash the bag at your hideout.',goal:1,reward:500}];
+function atSv(){if(!SAVE.at||typeof SAVE.at!=='object'||Array.isArray(SAVE.at))SAVE.at={};return SAVE.at;}
+function atReady(){return atSv().day!==G.day;}
+// ---- the truck model (on top of a van) ----
+function atDressTruck(v){const B=v.body,steel=mat(0x6e767e),dark=mat(0x2a2e33),gold=mat(0xd4a62a);
+  v.bodyMat.color.setHex(0x6e767e);
+  box(2.36,2.1,3.3,steel,0,1.95,-0.75,B);box(2.4,0.22,3.34,gold,0,1.55,-0.75,B);box(2.2,0.12,3.1,dark,0,3.05,-0.75,B);
+  for(const s of[-1,1]){const t=canvasTex(256,96,(g,w,h)=>{g.fillStyle='#6e767e';g.fillRect(0,0,w,h);g.fillStyle='#d4a62a';g.font='900 40px Impact,Arial Black,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('HOOD BANK',w/2,32);g.fillStyle='#fff';g.font='900 26px Impact,Arial Black,sans-serif';g.fillText('ARMORED TRANSPORT',w/2,72);});
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(2.8,1.05),new THREE.MeshLambertMaterial({map:t}));m.position.set(1.19*s,2.2,-0.75);m.rotation.y=s*Math.PI/2;B.add(m);
+    for(let i=0;i<3;i++)box(0.04,0.08,0.4,dark,1.19*s,2.75,-1.8+i*1.05,B);}
+  // back doors on hinges
+  AT.doors=[];for(const s of[-1,1]){const p=new THREE.Group();p.position.set(1.15*s,1.95,-2.7);B.add(p);box(1.14,2.0,0.1,steel,-0.57*s,0,0,p);box(0.08,0.4,0.12,dark,-1.0*s,0,0.06,p);box(0.5,0.3,0.04,dark,-0.57*s,0.5,0.07,p);AT.doors.push({p,s});}
+  // money inside (seen when the doors open)
+  box(2.2,2.0,0.1,mat(0x1a1c20),0,1.95,-2.58,B);for(let i=0;i<6;i++){const m=box(0.5,0.42,0.12,mat(0x3f9a3a),-0.55+(i%3)*0.55,1.2+Math.floor(i/3)*0.5,-2.64,B);}for(const s of[-1,1])box(0.5,0.55,0.12,mat(0xc8b070),s*0.5,2.35,-2.64,B);
+  // roof light bar + bull bar
+  box(1.4,0.16,0.3,mat(0xffb020),0,3.2,0.6,B);box(2.3,0.5,0.14,dark,0,0.75,2.6,B);
+  v.hp=300;v.maxHp=300;v.keep=true;v.armor=true;}
+function atDressEscort(v){v.bodyMat.color.setHex(0x1f2a44);const B=v.body;box(1.2,0.14,0.3,mat(0xffb020),0,1.75,0,B);
+  const s=textSprite('SECURITY','#ffd060',0.5);s.position.y=2.6;v.o.add(s);v.hp=140;v.keep=true;}
+// ---- guards ----
+function atGuard(x,z){const P=makePerson({shirt:0x50607a,pants:0x2a2e3a,cap:0x2a2e3a,skin:pick(SKINS)});P.root.position.set(x,0,z);scene.add(P.root);
+  const g={P,x,z,h:0,hp:8,down:false,hitCD:rnd(0.5,1.2),t:0,stars:null};
+  g.xt={get on(){return AT.on&&!g.down;},get x(){return g.x;},y:1,get z(){return g.z;},r:0.6,hh:1.1,hit(n){if(g.down)return;g.hp-=Math.max(1,n);popText(pick(['OOF!','HEY!','OUCH!']),g.x,2.5,g.z,'#fff',0.8);if(g.hp<=0)atGuardDown(g);}};
+  XT.push(g.xt);AT.guards.push(g);return g;}
+function atGuardDown(g){if(g.down)return;g.down=true;g.t=0;popText('DIZZY!',g.x,2.6,g.z,'#ffd060',0.9);try{SFX.bonk();}catch(e){}
+  const st=new THREE.Group();for(let i=0;i<3;i++){const s=new THREE.Mesh(new THREE.OctahedronGeometry(0.12,0),new THREE.MeshBasicMaterial({color:0xffe040}));s.position.set(Math.cos(i*2.1)*0.45,0,Math.sin(i*2.1)*0.45);st.add(s);}st.position.y=1.5;g.P.root.add(st);g.stars=st;}
+function atGuardTick(g,dt){const P=g.P;if(g.down){g.t+=dt;P.body.rotation.x=Math.max(-0.0,P.body.rotation.x);P.root.position.y=0;
+    // sit on the ground, dizzy
+    P.body.position.y=Math.max(-0.55,P.body.position.y-dt*2);if(g.stars)g.stars.rotation.y+=dt*4;P.legL&&(P.legL.rotation.x=-1.4);P.legR&&(P.legR.rotation.x=-1.4);return;}
+  const pl=G.car||player,dx=pl.x-g.x,dz=pl.z-g.z,d=Math.hypot(dx,dz);
+  // hit by a car?
+  for(const v of V){if(v===AT.truck||Math.abs(v.spd||0)<8)continue;if(dist2(v.x,v.z,g.x,g.z)<(v.r+0.6)**2){atGuardDown(g);popText('BONK!',g.x,2.8,g.z,'#ff9',1);return;}}
+  let mv=false;if(d<45&&!G.car&&player.state!=='down'){g.h=Math.atan2(dx,dz);if(d>1.2){const sp=4.6;g.x+=dx/d*sp*dt;g.z+=dz/d*sp*dt;mv=true;const q={x:g.x,z:g.z};collide(q,0.4,0);g.x=q.x;g.z=q.z;}
+    else{g.hitCD-=dt;if(g.hitCD<=0){g.hitCD=1.3;P.armR.rotation.x=-2.2;player.hp-=6;knockPlayer(0.5,g.x,g.z);popText('STOP RIGHT THERE!',g.x,2.6,g.z,'#9cf',0.7);try{SFX.bonk();}catch(e){}}}}
+  else if(G.car&&d<30){g.h=Math.atan2(dx,dz);P.armR.rotation.x=-2.6+Math.sin(G.t*8)*0.3;}
+  g.t+=dt*(mv?9:0);const s=Math.sin(g.t);if(P.legL){P.legL.rotation.x=s*0.6;P.legR.rotation.x=-s*0.6;}if(mv){P.armL.rotation.x=-s*0.5;P.armR.rotation.x+=(s*0.5-P.armR.rotation.x)*Math.min(1,dt*8);}
+  P.root.position.set(g.x,0,g.z);P.root.rotation.y=g.h;}
+// ---- start / stop ----
+function atStart(){if(AT.on)return;if(!atReady()){feed('The next money truck rolls out tomorrow.','#ff9');return;}
+  if(G.bag){feed('Stash the money bag you have first.','#ff9');return;}
+  const pl=G.car||player;let best=null,bd=1e9;for(let i=0;i<=NB;i++)for(let j=0;j<=NB;j++){const d=Math.abs(Math.hypot(RC[i]-pl.x,RC[j]-pl.z)-130);if(d<bd){bd=d;best=[i,j];}}
+  const opts=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[best[0]+a,best[1]+b]).filter(([a,b])=>a>=0&&a<=NB&&b>=0&&b<=NB);const nx=pick(opts);
+  const x=RC[best[0]],z=RC[best[1]],h=Math.atan2(RC[nx[0]]-x,RC[nx[1]]-z);
+  const v=makeVehicle('van',x,z,h,0x6e767e);v.ai='event';atDressTruck(v);AT.truck=v;AT.tn=nx;AT.ni=best;
+  const bm=new THREE.Mesh(CYL,new THREE.MeshBasicMaterial({color:0xffd060,transparent:true,opacity:0.3,depthWrite:false}));bm.scale.set(1.2,40,1.2);bm.position.y=22;v.o.add(bm);AT.beam=bm;
+  const e=makeVehicle('sedan',x-Math.sin(h)*11,z-Math.cos(h)*11,h,0x1f2a44);e.ai='event';atDressEscort(e);AT.esc=e;
+  AT.place={x:x,z:z,r:0.01,kind:'at_back',name:'Armored Truck',cool:0};W.interact.unshift(AT.place);AT.on=true;AT.stage='chase';AT.t=180;AT.guards=[];AT.open=false;atSv().day=G.day;save();
+  showMsg('ARMORED TRUCK HEIST!',2.5);feed('A Hood Bank money truck is on the road (yellow beam, AT on the map). Stop it before it gets back to the vault!','#ffe9a8');play('notify',0.6);}
+function atEnd(msg,col){if(msg)feed(msg,col||'#ff9');const stage=AT.stage;AT.on=false;if(AT.place){const i=W.interact.indexOf(AT.place);if(i>=0)W.interact.splice(i,1);AT.place=null;}AT.stage='';modeHud('');
+  for(const g of AT.guards){scene.remove(g.P.root);const i=XT.indexOf(g.xt);if(i>=0)XT.splice(i,1);}AT.guards=[];
+  if(AT.beam&&AT.beam.parent)AT.beam.parent.remove(AT.beam);AT.beam=null;
+  for(const v of[AT.truck,AT.esc]){if(!v)continue;if(v===G.car){v.ai=null;continue;}const far=dist2(v.x,v.z,(G.car||player).x,(G.car||player).z)>60*60;if(far||stage==='gone'){const i=V.indexOf(v);if(i>=0)V.splice(i,1);scene.remove(v.o);}else v.ai=null;}
+  AT.truck=AT.esc=null;}
+// ---- driving ----
+function atDrive(v,dt){const tx=RC[AT.tn[0]],tz=RC[AT.tn[1]];if(dist2(v.x,v.z,tx,tz)<40){const opts=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[AT.tn[0]+a,AT.tn[1]+b]).filter(([a,b])=>a>=0&&a<=NB&&b>=0&&b<=NB&&!(a===AT.ni[0]&&b===AT.ni[1]));AT.ni=AT.tn;AT.tn=pick(opts);}
+  const th=Math.atan2(RC[AT.tn[0]]-v.x,RC[AT.tn[1]]-v.z);const df=angDiff(v.h,th);const fast=G.wanted>0||v.hp<v.maxHp;driveVehicle(v,Math.abs(df)>0.5?0.35:(fast?0.85:0.6),clamp(df*2.5,-1,1),false,dt);}
+function atFollow(e,v,dt){const bx=v.x-Math.sin(v.h)*10,bz=v.z-Math.cos(v.h)*10,dx=bx-e.x,dz=bz-e.z,d=Math.hypot(dx,dz);const th=Math.atan2(dx,dz),df=angDiff(e.h,th);
+  if(d<3){driveVehicle(e,0,0,true,dt);return;}driveVehicle(e,d>14?0.95:d>7?0.55:0.25,clamp(df*2.5,-1,1),d<5&&Math.abs(e.spd)>6,dt);}
+function atStall(){const v=AT.truck;AT.stage='stopped';v.stalled=true;popText('STALLED!',v.x,4,v.z,'#ff8040',1.2);play('metal1',0.6);setWantedAtLeast(2,'You stopped the armored truck!');
+  feed('The truck stopped! Deal with the guards, then crack the back doors.','#ffe9a8');
+  const f=vFwd(v);for(const [ox,oz]of[[2.2,0.5]])atGuard(v.x+f.z*ox+f.x*oz,v.z-f.x*ox+f.z*oz);
+  const e=AT.esc;if(e&&!e.broken&&e!==G.car){for(const s of[-1,1]){const fe=vFwd(e);atGuard(e.x+fe.z*1.9*s,e.z-fe.x*1.9*s);}}
+  else{atGuard(v.x-f.x*4,v.z-f.z*4);}}
+function atOpen(blown){if(AT.open)return;AT.open=true;AT.stage='loot';const v=AT.truck;
+  feed(blown?'BOOM! The back doors flew open!':'The doors are open!','#ffe9a8');}
+function atGrab(){const v=AT.truck;if(!v)return;G.bag=rint(40,60)*100;G.bagKind='armortruck';AT.stage='done';
+  showMsg('GOT THE TRUCK MONEY!',2.5);feed('Bring the $'+G.bag+' bag to your HIDEOUT (H). The cops are coming!','#ffe9a8');setWantedAtLeast(4,'Armored truck robbery! Cops are coming.');SFX.cash();
+  for(let i=0;i<4;i++)dropCash(v.x-Math.sin(v.h)*3.5+rnd(-1.5,1.5),v.z-Math.cos(v.h)*3.5+rnd(-1.5,1.5),rint(20,40));AT.endT=25;}
+// ---- tick ----
+function atTick(dt){if(!AT.on)return;const v=AT.truck;if(!v||V.indexOf(v)<0){atEnd('The armored truck is gone.');return;}
+  const pl=G.car||player;
+  if(JAIL&&JAIL.in){atEnd('The money truck heist is over.');return;}
+  if(AT.stage==='chase'){AT.t-=dt;if(v!==G.car)atDrive(v,dt);
+    if(Math.floor(AT.t+dt)!==Math.floor(AT.t))modeHud('ARMORED TRUCK: stop it! '+Math.floor(AT.t/60)+':'+String(Math.floor(AT.t%60)).padStart(2,'0'));
+    // ramming
+    AT.ramCD-=dt;if(G.car&&G.car!==v&&AT.ramCD<=0&&dist2(G.car.x,G.car.z,v.x,v.z)<(v.r+G.car.r+0.6)**2&&Math.abs(G.car.spd)>9){AT.ramCD=0.7;v.hp-=Math.min(40,Math.abs(G.car.spd)*1.2);popText('CRUNCH!',v.x,3.5,v.z,'#ff8040',1);try{SFX.crash();}catch(e){}if(G.wanted<1)setWantedAtLeast(1,'You rammed the money truck!');}
+    if(v.hp<v.maxHp-1&&G.wanted<1)setWantedAtLeast(1,'You attacked the money truck!');
+    if(v.broken||v.hp<=170){atStall();if(v.broken)atOpen(true);}
+    else if(AT.t<=0){AT.stage='gone';atEnd('The armored truck made it back to the vault. Try again tomorrow.');return;}}
+  else{if(v!==G.car)driveVehicle(v,0,0,true,dt);modeHud(AT.stage==='done'?'':AT.stage==='loot'?'TRUCK OPEN: grab the money!':'TRUCK STOPPED: crack the back doors');
+    if(v.broken&&!AT.open)atOpen(true);}
+  if(AT.esc&&AT.esc!==G.car&&!AT.esc.broken){if(AT.stage==='chase')atFollow(AT.esc,v,dt);else driveVehicle(AT.esc,0,0,true,dt);}
+  for(const g of AT.guards)atGuardTick(g,dt);
+  // the doors
+  for(const d of AT.doors){const goal=AT.open?d.s*1.9:0;d.p.rotation.y+=(goal-d.p.rotation.y)*Math.min(1,dt*5);}
+  // the back of the truck
+  const bx=v.x-Math.sin(v.h)*4,bz=v.z-Math.cos(v.h)*4;
+  if(AT.place){AT.place.x=bx;AT.place.z=bz;AT.place.r=(AT.stage==='stopped'||AT.stage==='loot')?3.2:0.01;}
+  if(AT.stage==='done'){AT.endT-=dt;if(AT.endT<=0||dist2(pl.x,pl.z,v.x,v.z)>150*150)atEnd();}}
+// ---- init ----
+function atInit(){atSv();for(const j of AT_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);
+  {const _h=heistDone;heistDone=function(k,d){if(k==='armortruck'){atOpen(false);return;}return _h.apply(this,arguments);};}
+  {const _l=extraLabel3;extraLabel3=function(d){if(d.kind==='at_back'){if(holdAct)return '';if(AT.stage==='stopped'){const up=AT.guards.filter(g=>!g.down).length;return up?'Press E: Crack the back doors ('+up+' guard'+(up>1?'s':'')+' still awake!)':'Press E: Crack the back doors';}if(AT.stage==='loot')return 'Press E: Grab the money bags';return '';}return _l(d);};}
+  {const _p=extraPlace3;extraPlace3=function(d){if(d.kind==='at_back'){if(holdAct)return true;if(AT.stage==='stopped'){holdAct={kind:'armortruck',d,t:0,need:8,label:'Cracking the truck doors... stay close!'};$('bar').classList.remove('hide');try{SFX.alarm();}catch(e){}}else if(AT.stage==='loot')atGrab();return true;}return _p(d);};}
+  {const _e=enterVehicle;enterVehicle=function(v){if(v&&v===AT.truck&&AT.on){hint('The armored truck is locked tight. Stop it and crack the back doors!');return;}return _e.apply(this,arguments);};}
+  {const _ph=phonePanel;phonePanel=function(){_ph.apply(this,arguments);const c=$('pnl')&&$('pnl').querySelector('.box>div');if(!c||BR.in||BC.in)return;
+    const busy=AT.on||!!G.bag||JAIL.in||rccIn();
+    row(c,'Armored Truck Heist',AT.on?'The truck is on the road right now!':!atReady()?'The next money truck rolls out tomorrow.':'Stop the Hood Bank money truck, crack it open, get away. $4000 to $6000.','Start','g',()=>{closePanels();atStart();},busy||!atReady());};}
+  {const _i=extraIcons3;extraIcons3=function(l){_i(l);if(AT.on&&AT.truck)l.push([AT.truck.x,AT.truck.z,'AT','#ffd060']);};}}
+
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
 // far away but still updated every frame (thousands of objects and extra lights). Now each area is packed into its own group that is only attached
@@ -13507,7 +13616,7 @@ function loopBody(now){let dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
     for(const v of V){if(v.type==='plane'&&!v.broken)continue;vehicleVisual(v,dt);}
     if(G.car&&G.car.broken&&G.car.type==='plane'&&G.car.y<=0.1){}
     if(player.hp<=0){player.hp=1;knockedOut();}
-    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);stTick(dt);litTick(dt);h2Tick(dt);dcTick(dt);s2Tick(dt);try{tvsTick(dt);}catch(e){console.warn('tvs',e);}try{sclTick(dt);}catch(e){console.warn('scl',e);}try{pvTick(dt);}catch(e){console.warn('pv',e);}try{sw2Tick(dt);}catch(e){console.warn('sw2',e);}try{muTick(dt);}catch(e){console.warn('mu',e);}try{zooTick(dt);}catch(e){console.warn('zoo',e);}rbWatch();roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
+    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);stTick(dt);litTick(dt);h2Tick(dt);dcTick(dt);s2Tick(dt);try{tvsTick(dt);}catch(e){console.warn('tvs',e);}try{sclTick(dt);}catch(e){console.warn('scl',e);}try{pvTick(dt);}catch(e){console.warn('pv',e);}try{sw2Tick(dt);}catch(e){console.warn('sw2',e);}try{muTick(dt);}catch(e){console.warn('mu',e);}try{zooTick(dt);}catch(e){console.warn('zoo',e);}try{atTick(dt);}catch(e){console.warn('at',e);}rbWatch();roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
     // engine + siren audio
     if(AU.ctx){const v=G.car;AU.engG.gain.setTargetAtTime(v?0.05+Math.min(0.06,Math.abs(v.spd)*0.002):0,AU.ctx.currentTime,0.1);if(v)AU.eng.frequency.setTargetAtTime(v.type==='plane'?60+v.throttle*80:40+Math.abs(v.spd)*3,AU.ctx.currentTime,0.1);
       let near=1e9;for(const c of COPS)near=Math.min(near,dist2(c.x,c.z,player.x,player.z));const sv=G.wanted>0&&near<150*150?0.06*(1-Math.sqrt(near)/150):0;AU.sirG.gain.setTargetAtTime(sv,AU.ctx.currentTime,0.2);AU.sir.frequency.setTargetAtTime(Math.floor(G.t*1.5)%2?950:700,AU.ctx.currentTime,0.05);sndTick(dt);radioTick();AU.radioGain.gain.value=G.car?0.35:0.12;}
@@ -13525,7 +13634,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
