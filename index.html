@@ -13179,6 +13179,89 @@ function fwTick(dt){FW.splT-=dt;dt=Math.min(dt,0.1);
   // Buddy the dog already sinks; give him the same paddling splashes and a fall
   try{if(typeof DOG!=='undefined'&&DOG.o&&SAVE.dog)fwDo('dog',DOG.o,DOG.x,DOG.z,-0.45,'pet',null,dt);}catch(e){}}
 
+// =====================================================================================
+// BUSY CITY (Irfan 2026-12-11: "make it busy city").
+// 1. More walkers, and the city keeps them NEAR YOU: walkers and traffic cars that are far away and out of
+//    sight quietly move to the blocks around you (same total, so it stays fast). +30 walkers, traffic 38 -> 50.
+// 2. Street life on the sidewalks: people sitting on benches, friends chatting, someone on their phone,
+//    bus stops with people waiting, hot dog carts with a vendor and a line (E: hot dog $5, +15 health),
+//    trash cans, newspaper boxes and flower planters.
+//    Street-life people are only drawn when you are near (speed), and they are real: bonk them, shoot them
+//    or hit them with a car and they turn into normal flying people.
+// =====================================================================================
+const BZ={scenes:[],figs:[],t:0,vt:0,carts:[],extra:false};
+function bzSide(cx,cz,side,u,off){// side 0:+z 1:-z 2:+x 3:-x ; u along the side ; returns [x,z,faceAngle (toward the road)]
+  if(side===0)return[cx+u,cz+off,0];if(side===1)return[cx-u,cz-off,Math.PI];if(side===2)return[cx+off,cz-u,Math.PI/2];return[cx-off,cz+u,-Math.PI/2];}
+function bzGroup(x,z,h){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=h;scene.add(g);return g;}
+function bzLocal(g,lx,lz){const c=Math.cos(g.rotation.y),s=Math.sin(g.rotation.y);return[g.position.x+lx*c+lz*s,g.position.z-lx*s+lz*c];}
+// a street-life person (not a normal walker until you hit them)
+function bzFig(g,lx,lz,h,pose){const P=makePerson({});P.root.position.set(lx,0,lz);P.root.rotation.y=h;g.add(P.root);
+  const f={P,g,lx,lz,pose,on:true,ph:rnd(0,6),gone:0,talk:rnd(0,3)};
+  if(pose==='sit'){P.body.position.y=-0.42;P.legL.rotation.x=-1.45;P.legR.rotation.x=-1.45;}
+  if(pose==='phone'){P.armR.rotation.x=-1.9;P.armR.rotation.z=0.35;const ph=box(0.08,0.16,0.02,0x111111,0,-0.62,0.06,P.armR);ph.castShadow=false;P.head.rotation.x=0.3;}
+  f.xt={get on(){return f.on&&f.P.root.visible;},get x(){return bzLocal(f.g,f.lx,f.lz)[0];},y:1,get z(){return bzLocal(f.g,f.lx,f.lz)[1];},r:0.55,hh:1.1,hit(){bzKnock(f,null);}};
+  XT.push(f.xt);BZ.figs.push(f);return f;}
+// turn a street-life person into a real walker and send them flying
+function bzKnock(f,v){if(!f.on)return;f.on=false;f.P.root.visible=false;f.gone=G.t;const[x,z]=bzLocal(f.g,f.lx,f.lz);
+  try{const p=spawnPed('ped',x,z);let vx,vz;if(v){vx=Math.sin(v.h)*Math.abs(v.spd)*0.6;vz=Math.cos(v.h)*Math.abs(v.spd)*0.6;}else{const dx=x-player.x,dz=z-player.z,d=Math.hypot(dx,dz)||1;vx=dx/d*6;vz=dz/d*6;}knockPed(p,vx,5,vz);}catch(e){console.warn('bz knock',e);}}
+// ---- props ----
+function bzBench(g,lx,lz){const b=new THREE.Group();b.position.set(lx,0,lz);g.add(b);box(2.2,0.1,0.6,0x9a6a3a,0,0.5,0,b);box(2.2,0.5,0.08,0x9a6a3a,0,0.85,0.28,b);for(const s of[-1,1])box(0.1,0.5,0.6,0x333333,0.95*s,0.25,0,b);}
+function bzTrash(g,lx,lz){const t=new THREE.Mesh(CYL,mat(0x3a5a3a));t.scale.set(0.35,0.9,0.35);t.position.set(lx,0.45,lz);g.add(t);box(0.75,0.08,0.75,0x2a3a2a,lx,0.93,lz,g);}
+function bzPaper(g,lx,lz,c){box(0.5,1.0,0.45,c,lx,0.5,lz,g);box(0.4,0.25,0.05,0xdddddd,lx,0.75,lz-0.23,g);}
+function bzPlanter(g,lx,lz){box(1.0,0.5,0.9,0x8a8a86,lx,0.25,lz,g);const b=new THREE.Mesh(SPH,mat(0x3f8a3a));b.scale.set(0.55,0.45,0.55);b.position.set(lx,0.75,lz);g.add(b);for(let i=0;i<4;i++){const fl=new THREE.Mesh(SPH,mat(pick([0xff5a7a,0xffd23a,0xffffff,0xc86aff])));fl.scale.setScalar(0.12);fl.position.set(lx+rnd(-0.35,0.35),1.0,lz+rnd(-0.35,0.35));g.add(fl);}}
+function bzCart(g,lx,lz){const c=new THREE.Group();c.position.set(lx,0,lz);g.add(c);box(1.8,0.9,0.9,0xe8e2d0,0,0.75,0,c);box(1.85,0.12,0.95,0xd83a2a,0,1.24,0,c);for(const s of[-1,1]){const w=new THREE.Mesh(CYL,mat(0x222222));w.scale.set(0.3,0.1,0.3);w.rotation.x=Math.PI/2;w.position.set(0.6*s,0.3,0.48);c.add(w);}
+  box(0.06,1.6,0.06,0x888888,0,2.0,0,c);const um=new THREE.Mesh(new THREE.ConeGeometry(1.3,0.5,8),mat(0xf2c21a));um.position.y=2.9;c.add(um);
+  const s=makeSign('HOT DOGS','#d83a2a','#fff',1.6,0.4);scene.remove(s);s.position.set(0,1.0,-0.47);s.rotation.y=Math.PI;c.add(s);
+  const[x,z]=bzLocal(g,lx,lz-1.3);const d={x,z,r:2.0,kind:'bz_food',name:'Hot Dog Cart',cool:0};W.interact.push(d);BZ.carts.push(d);}
+function bzStop(g,lx,lz){const s=new THREE.Group();s.position.set(lx,0,lz);g.add(s);box(3.4,0.1,1.0,0x5a6a7a,0,2.4,0.05,s);box(0.1,2.4,0.1,0x5a6a7a,-1.65,1.2,0.45,s);box(0.1,2.4,0.1,0x5a6a7a,1.65,1.2,0.45,s);
+  const gl=new THREE.Mesh(BOX,new THREE.MeshLambertMaterial({color:0xbfe6ff,transparent:true,opacity:0.35}));gl.scale.set(3.3,1.9,0.05);gl.position.set(0,1.3,0.48);s.add(gl);
+  box(2.6,0.1,0.45,0x9a6a3a,0,0.5,0.1,s);const sg=makeSign('BUS STOP','#1d4fa8','#fff',1.4,0.35);scene.remove(sg);sg.position.set(0,2.2,-0.02);sg.rotation.y=Math.PI;s.add(sg);}
+// ---- one sidewalk scene ----
+function bzScene(cx,cz,side,u){const[x,z,h]=bzSide(cx,cz,side,u,27.4);const g=bzGroup(x,z,h);// local +z = toward the road (curb), -z = toward the buildings; walkers pass at local z -0.9
+  const k=pick(['bench','bench','chat','chat','phone','cart','stop','props','props']);const sc={g,k,figs:[]};
+  if(k==='bench'){bzBench(g,0,0.08);const n=rint(1,2);for(let i=0;i<n;i++)sc.figs.push(bzFig(g,n===1?0:(i?0.5:-0.5),0.0,Math.PI,'sit'));bzTrash(g,1.7,0.1);}
+  if(k==='chat'){const n=rint(2,3);for(let i=0;i<n;i++){const a=i/n*6.283+rnd(-0.2,0.2);const fx=Math.cos(a)*0.7,fz=Math.sin(a)*0.7-2.2;sc.figs.push(bzFig(g,fx,fz,Math.atan2(-fx,-2.2-fz),'chat'));}}
+  if(k==='phone'){sc.figs.push(bzFig(g,0,-2.6,0,'phone'));bzPaper(g,1.3,0.1,pick([0x2a62b8,0xd83a2a,0xf2c21a]));}
+  if(k==='cart'){bzCart(g,0,0.15);sc.figs.push(bzFig(g,0,0.95,Math.PI,'vendor'));const q=rint(1,2);for(let i=0;i<q;i++)sc.figs.push(bzFig(g,-0.2+i*0.4,-1.1-i*0.9,0,'wait'));}
+  if(k==='stop'){bzStop(g,0,0.05);sc.figs.push(bzFig(g,-0.5,0.0,Math.PI,'sit'));if(Math.random()<0.7)sc.figs.push(bzFig(g,1.0,-1.3,Math.PI*0.9,'wait'));}
+  if(k==='props'){bzPlanter(g,-1.2,0.1);bzTrash(g,0.6,0.1);if(Math.random()<0.5)bzPaper(g,1.5,0.1,pick([0x2a62b8,0xd83a2a]));}
+  g.visible=false;BZ.scenes.push(sc);}
+function bzBuild(){const sp={};for(const s of[[3,3,'bank'],[1,5,'police'],[5,2,'bats'],[2,1,'hoodie'],[5,5,'paint'],[6,1,'clinic'],[0,6,'hideout'],[0,2,'mart'],[4,0,'mart'],[6,4,'mart'],[2,6,'mart'],[2,3,'park'],[4,4,'carlot'],[3,6,'gas']])sp[s[0]+','+s[1]]=s[2];
+  for(let i=0;i<NB;i++)for(let j=0;j<NB;j++){const t=sp[i+','+j];if(t==='park'||t==='bank')continue;const cx=bcx(i),cz=bcx(j);
+    for(let side=0;side<4;side++){if(t&&side===0)continue;// shop fronts stay clear
+      const n=Math.random()<0.55?1:(Math.random()<0.4?2:0);const us=n===2?[rnd(-14,-6),rnd(6,14)]:[rnd(-12,12)];for(let q=0;q<n;q++)bzScene(cx,cz,side,us[q]);}}}
+// ---- walkers + traffic stay near you ----
+function bzInCity(x,z){return Math.abs(x)<HALF+20&&Math.abs(z)<HALF+20;}
+function bzRecycle(){const pl=G.car||player;if(!bzInCity(pl.x,pl.z))return;const cam=camera.position;
+  const bi=clamp(Math.floor((pl.x+HALF)/CELL),0,NB-1),bj=clamp(Math.floor((pl.z+HALF)/CELL),0,NB-1);let moved=0;
+  for(const p of PEDS){if(moved>=4)break;if(p.kind!=='ped'||p.state!=='walk'||p.P.rd)continue;if(dist2(p.x,p.z,pl.x,pl.z)<190*190||dist2(p.x,p.z,cam.x,cam.z)<170*170)continue;
+    for(let t=0;t<6;t++){const ni=clamp(bi+rint(-2,2),0,NB-1),nj=clamp(bj+rint(-2,2),0,NB-1);if(ni===2&&nj===3)continue;const s=rnd(0,212);const q=rectPoint(bcx(ni),bcx(nj),s);const d=dist2(q[0],q[1],pl.x,pl.z);
+      if(d<55*55||d>150*150)continue;p.bi=ni;p.bj=nj;p.s=s;p.x=q[0];p.z=q[1];p.y=0;p.P.root.position.set(p.x,0,p.z);moved++;break;}}
+  // traffic: far away cars come back near you
+  let n=0;for(let k=TRAFFIC.length-1;k>=0&&n<3;k--){const v=TRAFFIC[k];if(v.ai!=='traffic'||v===G.car||v.keep||v.owned)continue;if(dist2(v.x,v.z,pl.x,pl.z)<220*220||dist2(v.x,v.z,cam.x,cam.z)<200*200)continue;
+    scene.remove(v.o);const i=V.indexOf(v);if(i>=0)V.splice(i,1);TRAFFIC.splice(k,1);try{bzSpawnCar();}catch(e){}n++;}
+  if(TRAFFIC.length<50){try{bzSpawnCar();}catch(e){}}}
+function bzSpawnCar(){const pl=G.car||player;for(let t=0;t<6;t++){const v=spawnTraffic(true);if(!v)return;if(dist2(v.x,v.z,pl.x,pl.z)<170*170||t===5)return v;scene.remove(v.o);const i=V.indexOf(v);if(i>=0)V.splice(i,1);const k=TRAFFIC.indexOf(v);if(k>=0)TRAFFIC.splice(k,1);}}
+// ---- tick ----
+function bzTick(dt){BZ.t-=dt;BZ.vt-=dt;const cam=camera.position,inside=!(b3In()||MECH.in||BR.in||BC.in||JAIL.in||rccIn()||(typeof SUB!=='undefined'&&SUB.in)||(typeof GX_R!=='undefined'&&GX_R.in));
+  if(BZ.t<=0){BZ.t=1.2;try{bzRecycle();}catch(e){}}
+  if(BZ.vt<=0){BZ.vt=0.4;for(const s of BZ.scenes){const d=dist2(s.g.position.x,s.g.position.z,cam.x,cam.z);s.g.visible=inside&&d<130*130;s.near=s.g.visible&&d<70*70;}
+    // people you knocked come back later, when you are not looking
+    for(const f of BZ.figs)if(!f.on&&G.t-f.gone>90&&dist2(f.g.position.x,f.g.position.z,cam.x,cam.z)>140*140){f.on=true;f.P.root.visible=true;}}
+  const t=G.t;
+  for(const s of BZ.scenes){if(!s.near)continue;for(const f of s.figs){if(!f.on)continue;const P=f.P;
+      // cars hit them
+      const[x,z]=bzLocal(f.g,f.lx,f.lz);for(const v of V){if(Math.abs(v.spd||0)<6||v.y>2)continue;if(dist2(v.x,v.z,x,z)<(v.r+0.5)**2){bzKnock(f,v);break;}}if(!f.on)continue;
+      if(f.pose==='chat'){f.talk-=dt;const a=Math.sin(t*3+f.ph);P.armR.rotation.x=f.talk>0?-0.6+a*0.5:0;P.armL.rotation.x=f.talk>0?-0.3-a*0.3:0;P.head.rotation.y=Math.sin(t*0.7+f.ph)*0.3;P.head.rotation.x=f.talk>0?Math.sin(t*6)*0.08:0;if(f.talk<-3)f.talk=rnd(1.5,4);}
+      else if(f.pose==='sit'){P.head.rotation.y=Math.sin(t*0.4+f.ph)*0.5;P.armL.rotation.x=-0.4;P.armR.rotation.x=-0.4;}
+      else if(f.pose==='phone'){P.head.rotation.x=0.35+Math.sin(t*2+f.ph)*0.03;P.legL.rotation.x=Math.sin(t*0.8+f.ph)>0.9?0.15:0;}
+      else if(f.pose==='vendor'){P.armR.rotation.x=-0.9+Math.sin(t*4+f.ph)*0.4;P.head.rotation.y=Math.sin(t*0.6)*0.4;}
+      else{P.head.rotation.y=Math.sin(t*0.5+f.ph)*0.4;P.root.position.y=0;P.body.rotation.z=Math.sin(t*0.9+f.ph)*0.03;}}}}
+function bzInit(){try{bzBuild();}catch(e){console.warn('bz build',e);}
+  try{if(!BZ.extra){BZ.extra=true;for(let k=0;k<30;k++)spawnPed('ped');}}catch(e){console.warn('bz peds',e);}
+  {const _l=extraLabel3;extraLabel3=function(d){if(d.kind==='bz_food')return 'Press E: Buy a hot dog ($5, +15 health)';return _l(d);};}
+  {const _p=extraPlace3;extraPlace3=function(d){if(d.kind==='bz_food'){if(G.cash<5){feed('Not enough cash.','#f88');return true;}cash(-5);player.hp=Math.min(100,player.hp+15);play('coin',0.4);popText('YUM!',player.x,2.6,player.z,'#ffd060',0.9);return true;}return _p(d);};}}
+
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
 // far away but still updated every frame (thousands of objects and extra lights). Now each area is packed into its own group that is only attached
@@ -13660,7 +13743,7 @@ function loopBody(now){let dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
     for(const v of V){if(v.type==='plane'&&!v.broken)continue;vehicleVisual(v,dt);}
     if(G.car&&G.car.broken&&G.car.type==='plane'&&G.car.y<=0.1){}
     if(player.hp<=0){player.hp=1;knockedOut();}
-    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);stTick(dt);litTick(dt);h2Tick(dt);dcTick(dt);s2Tick(dt);try{tvsTick(dt);}catch(e){console.warn('tvs',e);}try{sclTick(dt);}catch(e){console.warn('scl',e);}try{pvTick(dt);}catch(e){console.warn('pv',e);}try{sw2Tick(dt);}catch(e){console.warn('sw2',e);}try{muTick(dt);}catch(e){console.warn('mu',e);}try{zooTick(dt);}catch(e){console.warn('zoo',e);}try{atTick(dt);}catch(e){console.warn('at',e);}try{fwTick(dt);}catch(e){console.warn('fw',e);}rbWatch();roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
+    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);stTick(dt);litTick(dt);h2Tick(dt);dcTick(dt);s2Tick(dt);try{tvsTick(dt);}catch(e){console.warn('tvs',e);}try{sclTick(dt);}catch(e){console.warn('scl',e);}try{pvTick(dt);}catch(e){console.warn('pv',e);}try{sw2Tick(dt);}catch(e){console.warn('sw2',e);}try{muTick(dt);}catch(e){console.warn('mu',e);}try{zooTick(dt);}catch(e){console.warn('zoo',e);}try{atTick(dt);}catch(e){console.warn('at',e);}try{fwTick(dt);}catch(e){console.warn('fw',e);}try{bzTick(dt);}catch(e){console.warn('bz',e);}rbWatch();roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
     // engine + siren audio
     if(AU.ctx){const v=G.car;AU.engG.gain.setTargetAtTime(v?0.05+Math.min(0.06,Math.abs(v.spd)*0.002):0,AU.ctx.currentTime,0.1);if(v)AU.eng.frequency.setTargetAtTime(v.type==='plane'?60+v.throttle*80:40+Math.abs(v.spd)*3,AU.ctx.currentTime,0.1);
       let near=1e9;for(const c of COPS)near=Math.min(near,dist2(c.x,c.z,player.x,player.z));const sv=G.wanted>0&&near<150*150?0.06*(1-Math.sqrt(near)/150):0;AU.sirG.gain.setTargetAtTime(sv,AU.ctx.currentTime,0.2);AU.sir.frequency.setTargetAtTime(Math.floor(G.t*1.5)%2?950:700,AU.ctx.currentTime,0.05);sndTick(dt);radioTick();AU.radioGain.gain.value=G.car?0.35:0.12;}
@@ -13678,7 +13761,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
