@@ -8990,7 +8990,7 @@ babyTick=function(dt){if(!BABY)return;const B=BABY,P=B.P;const tgt=G.car||player
   else if(a==='roar'){st='roar';if(t>1.6)PET.act=null;}
   else if(a==='dig'){st='idle';rx=0.35;if(Math.random()<dt*10)puff(B.x+Math.sin(B.h)*0.8,0.3,B.z+Math.cos(B.h)*0.8,0x8a6a40,0.35,0.7,2,0.8);if(sCD('pdig',0.35))try{play(pk('dirt1','dirt2','dirt3'),0.4);}catch(e){}if(t>2.6){PET.act=null;petDigFind();}}
   if(!a&&PET.sit&&!PET.moving){lift=-0.32;rx=-0.32;}  // sitting back on its tail
-  if(P.real)realAnim(P,dt,st==='chase'&&spd<0.5?'idle':st,spd*1.8,a==='roar'?t:G.t);if(P.real&&P.B&&!a){const q=P.B;if(q.bn_Neck)q.bn_Neck.rotation.z-=0.3;if(q.bn_Neck1)q.bn_Neck1.rotation.z-=0.25;if(q.bn_Spine2)q.bn_Spine2.rotation.z-=0.08;if(q.bn_Head)q.bn_Head.scale.setScalar(1.45);}
+  if(P.real)realAnim(P,dt,st==='chase'&&spd<0.5?'idle':st,spd*1.8,a==='roar'?t:G.t);if(P.real&&P.B&&!a){const q=P.B;if(q.bn_Neck)q.bn_Neck.rotation.z-=0.3;if(q.bn_Neck1)q.bn_Neck1.rotation.z-=0.25;if(q.bn_Spine2)q.bn_Spine2.rotation.z-=0.08;}
   else{B.walk=(B.walk||0)+dt*spd*1.5;const s=Math.sin(B.walk)*clamp(spd/5,0,0.7);P.legL.th.rotation.x=s;P.legR.th.rotation.x=-s;}
   P.root.position.set(B.x,heightAt(B.x,B.z)+lift,B.z);P.root.rotation.set(rx,B.h+ry,rz);
   if(PET.ride&&P.real&&P.B&&P.B.bn_Spine1&&player.P){// sit the rider ON Rexy's back (it used to float above it)
