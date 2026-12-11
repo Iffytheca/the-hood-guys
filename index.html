@@ -5367,7 +5367,7 @@ function dinoTick(dt){const D=DINO;
 }
 // baby dino pet
 let BABY=null;
-function makeBabyDino(x,z){if(BABY)return;let P;if(REAL.baby){P=makeRealDino(REAL.baby,0.32);REAL.baby=null;}else{P=makeDino();if(!P.real)P.root.scale.setScalar(0.18);else{P=null;}}if(!P){const R0=DINO.realP;DINO.realP=null;P=makeDino();DINO.realP=R0;P.root.scale.setScalar(0.18);}P.root.userData.baby=true;P.dizzy.visible=false;BABY={P,x,z,h:0,walk:0,hop:0};}
+function makeBabyDino(x,z){if(BABY)return;let P;if(REAL.baby){P=makeRealDino(REAL.baby,0.32);REAL.baby=null;}else{P=makeDino();if(!P.real)P.root.scale.setScalar(0.18);else{P=null;}}if(!P){const R0=DINO.realP;DINO.realP=null;P=makeDino();DINO.realP=R0;P.root.scale.setScalar(0.18);}P.root.userData.baby=true;try{P.root.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive){o.material=o.material.clone();o.material.emissive.setRGB(0.06,0.05,0.025);}});}catch(e){}P.dizzy.visible=false;BABY={P,x,z,h:0,walk:0,hop:0};}
 function babyTick(dt){if(!BABY)return;const B=BABY,P=B.P;const tgt=G.car||player;const dx=tgt.x-B.x,dz=tgt.z-B.z,d=Math.hypot(dx,dz);let spd=0;
   if(d>60){B.x=tgt.x-Math.sin(tgt.h||0)*4;B.z=tgt.z-Math.cos(tgt.h||0)*4;}else if(d>3.5){spd=Math.min(d*1.5,G.car?40:11);B.h+=angDiff(B.h,Math.atan2(dx,dz))*clamp(dt*6,0,1);B.x+=Math.sin(B.h)*spd*dt;B.z+=Math.cos(B.h)*spd*dt;}
   B.walk+=dt*spd*1.5;const a=Math.sin(B.walk)*clamp(spd/5,0,0.7);P.legL.th.rotation.x=a;P.legR.th.rotation.x=-a;P.tail.forEach((t,i)=>t.rotation.y=Math.sin(G.t*6-i*0.6)*0.25);P.jaw.rotation.x=Math.max(0,Math.sin(G.t*2))*0.3;realAnim(P,dt,spd>0.5?'chase':'idle',spd*1.8,G.t);
@@ -8989,7 +8989,7 @@ babyTick=function(dt){if(!BABY)return;const B=BABY,P=B.P;const tgt=G.car||player
   else if(a==='roar'){st='roar';if(t>1.6)PET.act=null;}
   else if(a==='dig'){st='idle';rx=0.35;if(Math.random()<dt*10)puff(B.x+Math.sin(B.h)*0.8,0.3,B.z+Math.cos(B.h)*0.8,0x8a6a40,0.35,0.7,2,0.8);if(sCD('pdig',0.35))try{play(pk('dirt1','dirt2','dirt3'),0.4);}catch(e){}if(t>2.6){PET.act=null;petDigFind();}}
   if(!a&&PET.sit&&!PET.moving){lift=-0.32;rx=-0.32;}  // sitting back on its tail
-  if(P.real)realAnim(P,dt,st==='chase'&&spd<0.5?'idle':st,spd*1.8,a==='roar'?t:G.t);
+  if(P.real)realAnim(P,dt,st==='chase'&&spd<0.5?'idle':st,spd*1.8,a==='roar'?t:G.t);if(P.real&&P.B&&!a){const q=P.B;if(q.bn_Neck)q.bn_Neck.rotation.z-=0.3;if(q.bn_Neck1)q.bn_Neck1.rotation.z-=0.25;if(q.bn_Spine2)q.bn_Spine2.rotation.z-=0.08;if(q.bn_Head)q.bn_Head.scale.setScalar(1.45);}
   else{B.walk=(B.walk||0)+dt*spd*1.5;const s=Math.sin(B.walk)*clamp(spd/5,0,0.7);P.legL.th.rotation.x=s;P.legR.th.rotation.x=-s;}
   P.root.position.set(B.x,heightAt(B.x,B.z)+lift,B.z);P.root.rotation.set(rx,B.h+ry,rz);
   if(PET.ride&&P.real&&P.B&&P.B.bn_Spine1&&player.P){// sit the rider ON Rexy's back (it used to float above it)
@@ -13308,11 +13308,25 @@ function gpgHoodie(P){const B=P.body,H=P.head,AL=P.armL,AR=P.armR;hdTint(P,0xdcc
   // ears on the hood
   for(const s of[-1,1]){const e=box(0.14,0.15,0.05,gpgLin(s<0?0x1c1c20:0xecdcb8),0.17*s,0.58,-0.04,H);e.rotation.z=-0.25*s;box(0.08,0.09,0.02,gpgLin(0xe9a8b8),0.17*s,0.58,-0.012,H).rotation.z=-0.25*s;}}
 // ---- the two guinea pigs in the park ----
-function gpgMake(name,cream){const g=new THREE.Group(),fur=cream?0xeedcb4:0x1c1c20,fur2=cream?0xd9c08a:0xf4f4f0,s=1.6;
-  const b=new THREE.Group();g.add(b);box(0.46*s,0.34*s,0.62*s,gpgLin(fur),0,0.22*s,0,b);if(!cream){box(0.47*s,0.2*s,0.3*s,gpgLin(fur2),0,0.17*s,0.14*s,b);}else{box(0.47*s,0.12*s,0.62*s,gpgLin(fur2),0,0.1*s,0,b);}
-  const hd=new THREE.Group();hd.position.set(0,0.28*s,0.34*s);b.add(hd);box(0.34*s,0.3*s,0.3*s,gpgLin(cream?0xeedcb4:fur2),0,0,0.06*s,hd);box(0.14*s,0.1*s,0.1*s,gpgLin(cream?0xd8b088:0xe8b8c0),0,-0.06*s,0.22*s,hd);
-  box(0.05*s,0.05*s,0.03*s,gpgLin(0x111111),-0.1*s,0.05*s,0.21*s,hd);box(0.05*s,0.05*s,0.03*s,gpgLin(0x111111),0.1*s,0.05*s,0.21*s,hd);
-  for(const x of[-1,1])box(0.08*s,0.12*s,0.04*s,gpgLin(0xe9a8b8),0.15*s*x,0.16*s,0.02*s,hd);
+function gpgSph(m,sx,sy,sz,x,y,z,par){const o=new THREE.Mesh(SPH,m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);o.castShadow=true;par.add(o);return o;}
+function gpgMake(name,cream){const g=new THREE.Group(),s=1.6,L=gpgLin;
+  const fur=L(cream?0xeedcb4:0x1c1c20),fur2=L(cream?0xd9c08a:0xf4f4f0),headC=L(cream?0xf2e4c0:0xf4f4f0),pink=L(0xe9a0b0),dark=L(0x0a0a0c),white=L(0xffffff),grey=L(0xd8d8d8);
+  const b=new THREE.Group();g.add(b);
+  gpgSph(fur,0.27*s,0.2*s,0.36*s,0,0.24*s,0,b);
+  if(cream){gpgSph(fur2,0.31*s,0.07*s,0.4*s,0,0.08*s,0,b);gpgSph(fur2,0.2*s,0.1*s,0.14*s,0,0.2*s,-0.3*s,b);}// long cream hair skirt
+  else{gpgSph(white,0.2*s,0.13*s,0.2*s,0,0.2*s,0.18*s,b);gpgSph(white,0.1*s,0.06*s,0.1*s,0.12*s,0.37*s,-0.08*s,b);}// white belly and a patch
+  for(const x of[-1,1])for(const z of[-1,1])gpgSph(pink,0.045*s,0.035*s,0.06*s,x*0.14*s,0.03*s,z*0.2*s,b);// little feet
+  const hd=new THREE.Group();hd.position.set(0,0.27*s,0.32*s);b.add(hd);
+  gpgSph(headC,0.19*s,0.17*s,0.2*s,0,0,0.07*s,hd);
+  gpgSph(headC,0.1*s,0.08*s,0.09*s,0,-0.045*s,0.25*s,hd);// snout
+  gpgSph(pink,0.05*s,0.038*s,0.03*s,0,-0.02*s,0.325*s,hd);// nose
+  for(const x of[-1,1]){gpgSph(dark,0.012*s,0.012*s,0.01*s,x*0.022*s,-0.02*s,0.352*s,hd);// nostrils
+    gpgSph(dark,0.04*s,0.05*s,0.035*s,x*0.105*s,0.045*s,0.215*s,hd);gpgSph(white,0.013*s,0.016*s,0.01*s,x*0.1*s+0.01*s,0.062*s,0.248*s,hd);// shiny eyes
+    for(const k of[-1,0,1]){const w=box(0.14*s,0.004*s,0.004*s,grey,x*0.12*s,-0.045*s+k*0.025*s,0.28*s,hd);w.rotation.y=x*(0.3+k*0.15);}// whiskers
+    const e=gpgSph(cream?fur2:fur,0.075*s,0.1*s,0.03*s,x*0.145*s,0.15*s,0.0,hd);e.rotation.z=-x*0.6;e.rotation.y=x*0.3;
+    const ei=gpgSph(pink,0.045*s,0.065*s,0.012*s,x*0.145*s,0.15*s,0.022*s,hd);ei.rotation.z=-x*0.6;ei.rotation.y=x*0.3;}
+  if(!cream)gpgSph(white,0.05*s,0.12*s,0.05*s,0,0.04*s,0.2*s,hd);// white blaze on the face
+  else gpgSph(fur2,0.18*s,0.05*s,0.2*s,0,0.15*s,0.04*s,hd);// long hair on top
   const lab=textSprite(name,'#fff',0.2);lab.position.y=1.0;g.add(lab);
   return{g,b,hd,name,x:0,z:0,tx:0,tz:0,h:rnd(0,6),t:rnd(1,3),eat:0,ph:rnd(0,6),lab};}
 function gpgBuild(){if(GPG.pigs.length||typeof ZOO==='undefined'||!ZOO.g)return;const g=ZOO.g;
