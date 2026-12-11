@@ -11773,8 +11773,7 @@ function pvInit(){if(!JOBS.some(j=>j.id==='copsoff'))JOBS.push({id:'copsoff',nam
   {const _a=addWanted;addWanted=function(){if(pvOn())return;return _a.apply(this,arguments);};}
   {const _s=setWantedAtLeast;setWantedAtLeast=function(){if(pvOn())return;return _s.apply(this,arguments);};}
   {const _l=extraLabel3;extraLabel3=function(d){if(d.kind==='pvchief')return pvOn()?'Chief Bigsby is GONE FISHING':'Press E: Talk to Chief Bigsby';return _l(d);};}
-  {const _p=extraPlace3;extraPlace3=function(d){if(d.kind==='pvchief'){pvPanel();return true;}return _p(d);};}
-  {const _ph=phonePanel;phonePanel=function(){_ph.apply(this,arguments);const c=$('pnl')&&$('pnl').querySelector('.box>div');if(!c||BR.in||BC.in)return;const rw=row(c,'Weather (test tool)','Turn rain on or off right away','Open','b',()=>pvRainPanel());rw.style.border='2px solid #9cf';};}}
+  {const _p=extraPlace3;extraPlace3=function(d){if(d.kind==='pvchief'){pvPanel();return true;}return _p(d);};}}
 
 // =====================================================================================
 // SEWER 2 (v89): swim in Ratville's canal, the Big Drain pool next door,
