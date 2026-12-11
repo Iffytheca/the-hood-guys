@@ -13719,6 +13719,43 @@ function strInit(){try{strBuild();STR.built=true;}catch(e){console.warn('strip b
   {const _l=extraLabel3;extraLabel3=function(d){if(d.kind==='str_diner')return 'Press E: Diner burger meal ($8, +30 health)';if(d.kind==='str_snack')return 'Press E: Drive-in snacks ($4, +12 health)';return _l(d);};}
   {const _p=extraPlace3;extraPlace3=function(d){if(d.kind==='str_diner'||d.kind==='str_snack'){const pr=d.kind==='str_diner'?8:4,hp=d.kind==='str_diner'?30:12;if(G.cash<pr){feed('Not enough cash.','#f88');return true;}cash(-pr);player.hp=Math.min(100,player.hp+hp);play('coin',0.4);popText('YUM!',player.x,2.6,player.z,'#ffd060',0.9);return true;}return _p(d);};}}
 
+// =====================================================================================
+// MAGNAS AUGUSTUS HOODIE (Irfan 2026-12-11): the most expensive hoodie, $1,500,000, sold at the Hood Mall
+// (Fancy Hoodies). Real metallic gold: Standard material, metalness 1, a painted sky/sun reflection map and a
+// woven gold pattern. Purple emperor cape, laurel crown on the hood, gold sleeve rings, sparkle trail.
+// =====================================================================================
+const MAG={id:'magnas',price:1500000,env:null,map:null,mat:null,rimMat:null};
+function magEnv(){if(MAG.env)return MAG.env;const w=512,h=256,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#fff6d8');gr.addColorStop(0.28,'#ffd77a');gr.addColorStop(0.5,'#fffbe8');gr.addColorStop(0.52,'#5a3a10');gr.addColorStop(1,'#1a0e02');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  for(let i=0;i<9;i++){g.fillStyle='rgba(255,255,255,'+(0.5+0.4*((i*7)%3)/3)+')';g.beginPath();g.ellipse(30+i*58,60+((i*37)%50),22,10,0,0,7);g.fill();}
+  g.fillStyle='#fff';g.beginPath();g.arc(140,50,16,0,7);g.fill();g.beginPath();g.arc(380,40,12,0,7);g.fill();
+  const t=new THREE.CanvasTexture(c);t.mapping=THREE.EquirectangularReflectionMapping;t.encoding=THREE.sRGBEncoding;MAG.env=t;return t;}
+function magMap(){if(MAG.map)return MAG.map;const t=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#e8c040';g.fillRect(0,0,w,h);
+  for(let y=0;y<h;y+=8){for(let x=0;x<w;x+=8){const k=((x+y)/8)%2;g.fillStyle=k?'#f0cc50':'#dcb030';g.fillRect(x,y,8,8);}}
+  g.strokeStyle='rgba(255,246,190,.55)';g.lineWidth=1;for(let i=-h;i<w;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+h,h);g.stroke();}
+  g.strokeStyle='rgba(90,55,0,.35)';for(let i=0;i<w+h;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i-h,h);g.stroke();}},true);MAG.map=t;return t;}
+function magMat(){if(MAG.mat)return MAG.mat;MAG.mat=new THREE.MeshStandardMaterial({color:0xffffff,map:magMap(),metalness:1.0,roughness:0.14,envMap:magEnv(),envMapIntensity:2.2,emissive:0x2a1a00,emissiveIntensity:0.2});return MAG.mat;}
+function magRim(){if(MAG.rimMat)return MAG.rimMat;MAG.rimMat=new THREE.MeshStandardMaterial({color:0xfff0a8,metalness:1,roughness:0.12,envMap:magEnv(),envMapIntensity:1.4,emissive:0x5a3a00,emissiveIntensity:0.4});return MAG.rimMat;}
+function magnasDeco(P){const B=P.body,H=P.head,AL=P.armL,AR=P.armR,F=0.183,BK=-0.183,gm=magMat(),rm=magRim();
+  P.root.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&!o.material.map&&o.material.color.getHex()===0xd4af37)o.material=gm;});
+  P.torso.material=gm;
+  // sleeve rings and waist band
+  for(const a of[AL,AR]){box(0.21,0.09,0.23,rm,0,-0.55,0,a);box(0.2,0.05,0.22,rm,0,-0.12,0,a);}box(0.65,0.1,0.39,rm,0,0.94,0,B);
+  // chest crest: laurel + name
+  const lau=hdTex('magLaurel',128,128,(g,w,h)=>{g.strokeStyle='#2a1a00';g.fillStyle='#2a1a00';g.lineWidth=3;for(const s of[-1,1]){for(let i=0;i<8;i++){const a=0.5+i*0.28,x=64+s*Math.sin(a)*44,y=64+Math.cos(a)*44;g.beginPath();g.ellipse(x,y,9,4,s*(a+0.3),0,7);g.fill();}}g.font='900 40px Impact';g.textAlign='center';g.fillText('M A',64,78);});
+  hdDecal(lau,0.34,0.34,0,1.3,F+0.02,B);
+  // purple cape with gold trim on the back
+  const cape=box(0.7,0.95,0.04,0x6a1a9a,0,1.0,BK-0.06,B);cape.material=plainMat(0x6a1a9a);box(0.72,0.06,0.05,rm,0,1.5,BK-0.06,B);box(0.72,0.06,0.05,rm,0,0.53,BK-0.06,B);for(const s of[-1,1])box(0.05,0.95,0.05,rm,0.355*s,1.0,BK-0.06,B);
+  hdDecal(hmTextTex('MAGNAS',0xffd21f),0.5,0.15,0,1.25,BK-0.095,B,Math.PI);hdDecal(hmTextTex('AUGUSTUS',0xffd21f),0.52,0.15,0,1.05,BK-0.095,B,Math.PI);
+  // laurel crown on the head
+  for(let i=0;i<9;i++){const a=-Math.PI*0.9+i*(Math.PI*1.8/8),l=box(0.1,0.04,0.2,rm,Math.sin(a)*0.3,0.34,Math.cos(a)*0.3,H);l.rotation.y=a;l.rotation.z=0.35*(i%2?1:-1);}
+  const gem=new THREE.Mesh(new THREE.OctahedronGeometry(0.07),new THREE.MeshLambertMaterial({color:0xaa1830,emissive:0x660010}));gem.position.set(0,0.42,0.3);H.add(gem);
+  P.magnas=true;return true;}
+function magInit(){if(!HOODIES.some(h=>h.id==='magnas'))HOODIES.push({id:'magnas',name:'Magnas Augustus Hoodie',col:0xd4af37,price:MAG.price,secret:true});
+  if(!MALL_HOODS.some(h=>h.id==='magnas'))MALL_HOODS.push({id:'magnas',name:'MAGNAS AUGUSTUS Hoodie (real gold)',price:MAG.price});
+  const _h=hoodieDeco;hoodieDeco=function(P,id){if(id==='magnas'){magnasDeco(P);return;}return _h.apply(this,arguments);};
+  const _t=b3Tick;b3Tick=function(dt){_t(dt);if(SAVE.hoodie==='magnas'&&!G.car&&Math.random()<dt*7)puff(player.x+rnd(-0.45,0.45),player.y+rnd(0.5,2.1),player.z+rnd(-0.45,0.45),0xfff0a0,0.1,0.6,0.7,0.9);};}
+
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
 // far away but still updated every frame (thousands of objects and extra lights). Now each area is packed into its own group that is only attached
@@ -14221,7 +14258,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){try{magInit();}catch(e){console.warn('mag',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
