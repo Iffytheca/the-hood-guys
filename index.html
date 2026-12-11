@@ -11195,7 +11195,11 @@ function dcInit(){try{dcHoodieInit();}catch(e){console.warn('ohdeer',e);}try{djI
   try{if(typeof ZONES!=='undefined'&&!ZONES.some(z=>z.id==='dcourt'))ZONES.push({id:'dcourt',hit:(c)=>Math.abs(c.x-DC.X)<50&&Math.abs(c.z-DC.Z)<50,on:()=>DC.in});}catch(e){}
   if(dcBonkers())setTimeout(()=>feed('The deer are still BONKERS today. Watch out in the woods!','#ff9a6a'),5000);}
 // ===== OH DEER HOODIE (Irfan): you get it from Deer Court. Wear it and every deer mocks you and attacks you. =====
-function dcFaceTex(){return hdTex('ohdeerF',128,128,(g,W,H)=>{g.clearRect(0,0,W,H);g.fillStyle='#e8d8c0';g.beginPath();g.ellipse(64,66,34,40,0,0,Math.PI*2);g.fill();
+function dcFaceTex(){return hdTex('ohdeerF',128,128,(g,W,H)=>{g.clearRect(0,0,W,H);
+  // antlers (tan, with branches) and ears behind the face
+  g.strokeStyle='#d2b98a';g.lineCap='round';g.lineWidth=6;for(const s of[-1,1]){const x=64+s*20;g.beginPath();g.moveTo(x,34);g.lineTo(64+s*30,12);g.stroke();g.beginPath();g.moveTo(64+s*26,22);g.lineTo(64+s*40,16);g.stroke();g.beginPath();g.moveTo(64+s*30,12);g.lineTo(64+s*28,2);g.stroke();g.beginPath();g.moveTo(64+s*34,16);g.lineTo(64+s*46,6);g.stroke();}
+  for(const s of[-1,1]){g.save();g.translate(64+s*34,42);g.rotate(s*0.9);g.fillStyle='#6e4524';g.beginPath();g.ellipse(0,0,8,17,0,0,Math.PI*2);g.fill();g.fillStyle='#e8a0a8';g.beginPath();g.ellipse(0,1,4,11,0,0,Math.PI*2);g.fill();g.restore();}
+g.fillStyle='#e8d8c0';g.beginPath();g.ellipse(64,66,34,40,0,0,Math.PI*2);g.fill();
   g.fillStyle='#8a5a32';g.beginPath();g.ellipse(64,58,30,30,0,0,Math.PI*2);g.fill();g.fillStyle='#2a1a10';g.beginPath();g.ellipse(64,92,12,9,0,0,Math.PI*2);g.fill();
   g.fillStyle='#fff';for(const x of[50,78]){g.beginPath();g.arc(x,52,9,0,Math.PI*2);g.fill();}g.fillStyle='#111';for(const x of[52,80]){g.beginPath();g.arc(x,54,4.5,0,Math.PI*2);g.fill();}
   g.strokeStyle='#2a1a10';g.lineWidth=3;g.beginPath();g.arc(64,100,10,0.15*Math.PI,0.85*Math.PI);g.stroke();
