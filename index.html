@@ -6904,7 +6904,7 @@ function phonePanel(){if(BR.in||BC.in){panel('PHONE',c=>c.insertAdjacentHTML('be
   if(SAVE.rocco)row(c,'Big Cap Rocco',SAVE.roccoOff?'Chilling at the turf':'Rolling with you',SAVE.roccoOff?'Call him over':'Send him home','b',()=>{SAVE.roccoOff=!SAVE.roccoOff;save();feed(SAVE.roccoOff?'Rocco: "Call me if you need muscle."':'Rocco: "On my way, kid!"','#ffd21f');phonePanel();});
   else row(c,'Big Cap Rocco','Not picking up. ('+(SAVE.roccoWins||0)+'/3 wins against him)','',null,null);
   row(c,'Pizza Palace','Hot pizza brought to you. +50 health','$15','b',()=>{if(G.cash<15){feed('Not enough cash.');return;}cash(-15);closePanels();feed('Pizza Palace: "Hot pizza on the way!"','#f84');setTimeout(()=>{player.hp=Math.min(100,player.hp+50);popText('PIZZA! +50',player.x,3,player.z,'#f84',1);play('coin',0.5);},3500);},JAIL.in||MECH.in);});}
-function taxiPanel(){const list=[['Hideout',W.hideout],['Clinic',W.clinic],['Airport',W.airport],['Fun Park',{x:FUN.x+30,z:FUN.z-50}],['Hood Beach',{x:BEACH.x+10,z:BEACH.z}],['Casino',{x:CASINO.x,z:CASINO.z+20}],['Frosty Peak',{x:SKI.x0-4,z:SKI.z+4}],['Hoodville Jail',{x:JAIL.x,z:JAIL.z+JAIL.S+6}]];
+function taxiPanel(){const list=[['Hideout',W.hideout],['City Park and Zoo',{x:ZOO.X-105,z:ZOO.Z+2}],['Clinic',W.clinic],['Airport',W.airport],['Fun Park',{x:FUN.x+30,z:FUN.z-50}],['Hood Beach',{x:BEACH.x+10,z:BEACH.z}],['Casino',{x:CASINO.x,z:CASINO.z+20}],['Frosty Peak',{x:SKI.x0-4,z:SKI.z+4}],['Hoodville Jail',{x:JAIL.x,z:JAIL.z+JAIL.S+6}]];
   panel('HOOD TAXI',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Any ride: $50. Hop in!</div>');for(const[n,p]of list)row(c,n,Math.round(Math.hypot(p.x-player.x,p.z-player.z))+' m away','Go','b',()=>{if(G.cash<50){feed('Not enough cash.');return;}cash(-50);closePanels();play('car_start',0.5);fadeDo(()=>{if(G.car)return;player.x=p.x;player.z=p.z+1;player.y=0;const q={x:player.x,z:player.z};collide(q,0.5,0);player.x=q.x;player.z=q.z;feed('Taxi: "Here we are! Have a good one."','#ffd21f');});},G.cash<50);});}
 function phRoadSpot(minD,maxD,cx,cz){cx=cx===undefined?player.x:cx;cz=cz===undefined?player.z:cz;let best=null;for(let i=0;i<60;i++){const along=Math.random()<0.5;const x=along?rnd(-HALF,HALF):RC[rint(0,NB)],z=along?RC[rint(0,NB)]:rnd(-HALF,HALF);const d=Math.hypot(x-cx,z-cz);if(d>=minD&&d<=maxD)return[x,z];if(!best||Math.abs(d-(minD+maxD)/2)<best[2])best=[x,z,Math.abs(d-(minD+maxD)/2)];}return[best[0],best[1]];}
 function phBeam(x,z,col){const o=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,60,12,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.35,side:THREE.DoubleSide,depthWrite:false}));o.position.set(x,30,z);scene.add(o);return o;}
@@ -12770,6 +12770,262 @@ function gxTick(dt){gxRangeTick(dt);gxLaserTick();const w=curWep();const P=playe
   if(GX.neon){const h=(G.t*0.15)%1;GX.neon.emissive.setHSL(h,1,0.45);}
   if(gxCanAtt(w)&&gxOn(w.id,'grip')&&G.t-WS.lastShot<0.02&&P)P.armR.rotation.x+=0.12;}
 
+// =====================================================================================
+// CITY PARK + HOOD CITY ZOO (Irfan 2026-12-11: "no dino park but a park and zoo").
+// East of the city (center about x 860, z 120). A normal park (pond with ducks, fountain,
+// playground, picnic tables, trees) and a zoo with 7 animal homes: lions, elephants, giraffes,
+// zebras, penguins, monkeys, hippos. Walk up to a fence and press E to feed the animals ($5).
+// Badges: Day at the Zoo (visit), Zoo Keeper (feed all 7 kinds). Taxi stop "City Zoo".
+// Everything sits in one group (ZOO.g) that is a zone, so it is only in the scene when you are near.
+// =====================================================================================
+const ZOO={X:860,Z:120,g:null,an:[],ducks:[],fx:[],swings:[],see:null,jet:null,drops:[],keeper:null,near:false,roarT:20,duckT:0,built:false};
+const ZOO_E=[
+  {k:'lion',name:'Lions',one:'lion',r:[0,10,28,45],n:2,col:0xd8b56a,food:'meat',spd:2.2,say:['ROAR!','Nom nom!','Purrr...']},
+  {k:'elephant',name:'Elephants',one:'elephant',r:[34,10,70,55],n:2,col:0xa58a5a,food:'hay',spd:1.6,say:['TOOT TOOT!','Splash!','Munch munch!']},
+  {k:'giraffe',name:'Giraffes',one:'giraffe',r:[76,10,104,55],n:2,col:0x86ad55,food:'leaves',spd:1.8,say:['Yum, leaves!','*long lick*','Munch!']},
+  {k:'zebra',name:'Zebras',one:'zebra',r:[0,-45,28,-10],n:3,col:0xc4b077,food:'hay',spd:2.4,say:['Neigh!','Crunch!','Yum!']},
+  {k:'penguin',name:'Penguins',one:'penguin',r:[34,-40,58,-10],n:6,col:0xe6eef2,food:'fish',spd:1.3,pool:[46,-27,7],say:['Squawk!','Fishy!','*happy flap*']},
+  {k:'monkey',name:'Monkeys',one:'monkey',r:[64,-45,84,-10],n:4,col:0x6f9a48,food:'banana',spd:3,say:['Ooh ooh ah ah!','Banana!','*backflip*']},
+  {k:'hippo',name:'Hippos',one:'hippo',r:[90,-45,110,-10],n:2,col:0x7a6544,food:'melon',spd:1.4,pool:[100,-30,8],say:['CHOMP!','*big yawn*','Gulp!']}];
+const ZOO_JOBS=[{id:'zooday',name:'Day at the Zoo',desc:'Visit the Hood City Zoo.',goal:1,reward:100},
+  {id:'zookeeper',name:'Zoo Keeper',desc:'Feed all 7 kinds of zoo animals.',goal:7,reward:500}];
+function zooSv(){if(!SAVE.zoo||typeof SAVE.zoo!=='object'||Array.isArray(SAVE.zoo))SAVE.zoo={};if(!Array.isArray(SAVE.zoo.fed))SAVE.zoo.fed=[];return SAVE.zoo;}
+// ---- small helpers (local coords inside ZOO.g) ----
+function zB(w,h,d,c,x,y,z,p){return box(w,h,d,typeof c==='number'?(ZOO.lin?zLin(c):mat(c)):c,x,y,z,p||ZOO.g);}
+const ZOO_LM={};function zLin(c,op){const k=c+'|'+(op||1);if(!ZOO_LM[k]){ZOO_LM[k]=new THREE.MeshLambertMaterial(op?{color:c,transparent:true,opacity:op}:{color:c});ZOO_LM[k].color.convertSRGBToLinear();}return ZOO_LM[k];}
+function zPlane(w,d,c,x,z,y,p){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),typeof c==='number'?zLin(c):c);m.rotation.x=-Math.PI/2;m.position.set(x,y||0.02,z);m.receiveShadow=true;(p||ZOO.g).add(m);return m;}
+function zDisc(r,c,x,z,y,op){const m=new THREE.Mesh(new THREE.CircleGeometry(r,28),zLin(c,op));m.rotation.x=-Math.PI/2;m.position.set(x,y||0.03,z);m.receiveShadow=true;ZOO.g.add(m);return m;}
+function zCyl(rt,rb,h,c,x,y,z,p,seg){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||12),typeof c==='number'?mat(c):c);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(p||ZOO.g).add(m);return m;}
+function zSolid(x0,z0,x1,z1,h){addSolid(ZOO.X+Math.min(x0,x1),ZOO.Z+Math.min(z0,z1),ZOO.X+Math.max(x0,x1),ZOO.Z+Math.max(z0,z1),h);}
+function zSign(text,bg,fg,w,h,x,y,z,ry){const s=makeSign(text,bg,fg,w,h);scene.remove(s);s.position.set(x,y,z);s.rotation.y=ry||0;ZOO.g.add(s);return s;}
+function zTex(fn){return new THREE.MeshLambertMaterial({map:canvasTex(128,128,fn)});}
+// ---- fences ----
+function zFence(r,posts){const[x0,z0,x1,z1]=r,H=2.2,rail=mat(0x5a4a3a);
+  const side=(ax,az,bx,bz)=>{const L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(L/2.2));for(let i=0;i<=n;i++)posts.push([ax+(bx-ax)*i/n,az+(bz-az)*i/n]);
+    for(const y of [0.8,1.7]){const m=zB(Math.abs(bx-ax)+0.12,0.12,Math.abs(bz-az)+0.12,rail,(ax+bx)/2,y,(az+bz)/2);m.castShadow=false;}
+    {const m=zB(Math.abs(bx-ax)+0.12,0.08,Math.abs(bz-az)+0.12,0x777777,(ax+bx)/2,H,(az+bz)/2);m.castShadow=false;}
+    zSolid(ax-0.2,az-0.2,bx+0.2,bz+0.2,H);};
+  side(x0,z0,x1,z0);side(x0,z1,x1,z1);side(x0,z0,x0,z1);side(x1,z0,x1,z1);}
+// ---- animals ----
+function zLeg(w,h,c,x,y,z,p){const g=new THREE.Group();g.position.set(x,y,z);p.add(g);zB(w,h,w,c,0,-h/2,0,g);return g;}
+let ZOO_TX=null;
+function zooTex(){if(ZOO_TX)return ZOO_TX;ZOO_TX={
+  gir:zTex((g,w,h)=>{g.fillStyle='#e8b850';g.fillRect(0,0,w,h);g.fillStyle='#8a4f1d';for(let i=0;i<14;i++){const x=(i%4)*34+(Math.floor(i/4)%2)*16+4,y=Math.floor(i/4)*34+4;g.beginPath();g.moveTo(x,y+6);g.lineTo(x+22,y);g.lineTo(x+26,y+22);g.lineTo(x+6,y+26);g.closePath();g.fill();}}),
+  zeb:zTex((g,w,h)=>{g.fillStyle='#f4f4f0';g.fillRect(0,0,w,h);g.fillStyle='#151515';for(let i=0;i<8;i++){g.beginPath();g.moveTo(i*17,0);g.lineTo(i*17+8,0);g.lineTo(i*17+3+Math.sin(i)*4,h);g.lineTo(i*17-4,h);g.closePath();g.fill();}})};return ZOO_TX;}
+function zAnimal(k,x,z){const l=ZOO.lin;ZOO.lin=true;try{return zAnimal0(k,x,z);}finally{ZOO.lin=l;}}
+function zAnimal0(k,x,z){const g=new THREE.Group(),a={k,g,legs:[],x,z,h:rnd(0,6.28),tx:x,tz:z,st:'idle',t:rnd(0.5,3),ph:rnd(0,6),y:0,bits:{}};
+  const L=(w,h,c,lx,ly,lz)=>{const l=zLeg(w,h,c,lx,ly,lz,g);a.legs.push(l);return l;};
+  if(k==='lion'){const c=0xd9a441,mane=a.male?0x7a4a1a:c;zB(1.0,0.85,2.0,c,0,1.05,0,g);for(const[lx,lz]of[[-0.33,0.7],[0.33,0.7],[-0.33,-0.7],[0.33,-0.7]])L(0.26,0.85,c,lx,0.85,lz);
+    const hd=new THREE.Group();hd.position.set(0,1.45,1.1);g.add(hd);a.head=hd;zB(0.72,0.68,0.66,c,0,0,0.15,hd);zB(0.36,0.28,0.3,0xe8c890,0,-0.12,0.52,hd);zB(0.16,0.1,0.08,0x2a1a10,0,0.02,0.68,hd);
+    zB(0.1,0.1,0.04,0x111111,-0.18,0.14,0.49,hd);zB(0.1,0.1,0.04,0x111111,0.18,0.14,0.49,hd);zB(0.16,0.16,0.1,c,-0.28,0.38,0,hd);zB(0.16,0.16,0.1,c,0.28,0.38,0,hd);
+    const tl=new THREE.Group();tl.position.set(0,1.3,-1.0);g.add(tl);zB(0.1,0.1,0.9,c,0,0,-0.45,tl);zB(0.2,0.2,0.22,0x6a3a12,0,0,-0.95,tl);tl.rotation.x=0.6;a.bits.tail=tl;}
+  else if(k==='elephant'){const c=0x8d8f94;zB(2.2,2.0,3.2,c,0,2.5,0,g);for(const[lx,lz]of[[-0.7,1.0],[0.7,1.0],[-0.7,-1.0],[0.7,-1.0]])L(0.7,1.6,c,lx,1.6,lz);
+    const hd=new THREE.Group();hd.position.set(0,3.0,1.75);g.add(hd);a.head=hd;zB(1.4,1.4,1.1,c,0,0,0.4,hd);zB(0.12,0.12,0.04,0x111111,-0.45,0.2,0.96,hd);zB(0.12,0.12,0.04,0x111111,0.45,0.2,0.96,hd);
+    for(const s of[-1,1]){const e=new THREE.Group();e.position.set(0.7*s,0.1,0.25);hd.add(e);zB(0.12,1.4,1.2,0x7f8186,0.05*s,0,-0.5,e);a.bits['ear'+s]=e;zB(0.12,0.12,0.7,0xf2eee0,0.35*s,-0.55,1.15,hd);}
+    let p=hd;const tr=[];for(let i=0;i<3;i++){const t=new THREE.Group();t.position.set(0,i?-0.55:-0.35,i?0:0.85);p.add(t);zB(0.4-i*0.08,0.6,0.4-i*0.08,c,0,-0.3,0,t);tr.push(t);p=t;}a.bits.trunk=tr;
+    const tl=new THREE.Group();tl.position.set(0,3.0,-1.6);g.add(tl);zB(0.12,1.1,0.12,c,0,-0.55,0,tl);a.bits.tail=tl;}
+  else if(k==='giraffe'){const T=zooTex().gir,c=0xd9a441;zB(1.1,1.1,2.0,T,0,2.65,0,g);for(const[lx,lz]of[[-0.35,0.75],[0.35,0.75],[-0.35,-0.75],[0.35,-0.75]])L(0.24,2.15,T,lx,2.15,lz);
+    const nk=new THREE.Group();nk.position.set(0,3.0,0.8);g.add(nk);a.head=nk;nk.rotation.x=0.35;zB(0.42,2.8,0.48,T,0,1.4,0,nk);zB(0.1,2.4,0.14,0x7a4a1a,0,1.4,-0.28,nk);
+    const hd=new THREE.Group();hd.position.set(0,2.85,0.1);nk.add(hd);hd.rotation.x=-0.35;zB(0.44,0.44,0.9,T,0,0,0.3,hd);zB(0.32,0.28,0.3,0xc8a070,0,-0.06,0.78,hd);
+    zB(0.1,0.1,0.04,0x111111,-0.23,0.08,0.45,hd);zB(0.1,0.1,0.04,0x111111,0.23,0.08,0.45,hd);for(const s of[-1,1]){zB(0.08,0.32,0.08,0x7a4a1a,0.12*s,0.36,0.1,hd);zB(0.12,0.12,0.12,0x3a2a1a,0.12*s,0.54,0.1,hd);zB(0.22,0.1,0.12,c,0.3*s,0.18,0,hd);}
+    const tl=new THREE.Group();tl.position.set(0,3.1,-1.0);g.add(tl);zB(0.08,0.9,0.08,c,0,-0.45,0,tl);zB(0.16,0.25,0.16,0x2a1a10,0,-0.95,0,tl);a.bits.tail=tl;}
+  else if(k==='zebra'){const T=zooTex().zeb;zB(0.8,0.8,1.7,T,0,1.25,0,g);for(const[lx,lz]of[[-0.25,0.62],[0.25,0.62],[-0.25,-0.62],[0.25,-0.62]])L(0.2,0.9,T,lx,0.9,lz);
+    const nk=new THREE.Group();nk.position.set(0,1.5,0.75);g.add(nk);a.head=nk;nk.rotation.x=0.6;zB(0.34,0.95,0.42,T,0,0.4,0,nk);zB(0.08,0.9,0.18,0x151515,0,0.45,-0.24,nk);
+    const hd=new THREE.Group();hd.position.set(0,0.95,0.05);nk.add(hd);hd.rotation.x=0.5;zB(0.34,0.36,0.8,T,0,0,0.3,hd);zB(0.3,0.26,0.22,0x222222,0,-0.04,0.7,hd);
+    zB(0.08,0.08,0.04,0x111111,-0.18,0.08,0.4,hd);zB(0.08,0.08,0.04,0x111111,0.18,0.08,0.4,hd);zB(0.08,0.24,0.1,0xeeeeee,-0.12,0.28,0.05,hd);zB(0.08,0.24,0.1,0xeeeeee,0.12,0.28,0.05,hd);
+    const tl=new THREE.Group();tl.position.set(0,1.5,-0.85);g.add(tl);zB(0.07,0.7,0.07,0xeeeeee,0,-0.35,0,tl);zB(0.12,0.2,0.12,0x111111,0,-0.75,0,tl);a.bits.tail=tl;}
+  else if(k==='penguin'){const b=new THREE.Group();g.add(b);a.bits.body=b;zB(0.5,0.75,0.42,0x1a1a22,0,0.55,0,b);zB(0.38,0.6,0.06,0xf4f4f4,0,0.5,0.21,b);
+    const hd=new THREE.Group();hd.position.set(0,1.05,0);b.add(hd);a.head=hd;zB(0.36,0.32,0.34,0x1a1a22,0,0,0,hd);zB(0.26,0.18,0.04,0xf4f4f4,0,-0.02,0.17,hd);zB(0.1,0.07,0.2,0xf29a20,0,-0.04,0.27,hd);
+    zB(0.06,0.06,0.03,0x111111,-0.08,0.05,0.19,hd);zB(0.06,0.06,0.03,0x111111,0.08,0.05,0.19,hd);
+    for(const s of[-1,1]){const f=new THREE.Group();f.position.set(0.27*s,0.8,0);b.add(f);zB(0.06,0.5,0.22,0x1a1a22,0,-0.25,0,f);a.bits['fl'+s]=f;}
+    L(0.14,0.25,0xf29a20,-0.1,0.25,0.02);L(0.14,0.25,0xf29a20,0.1,0.25,0.02);for(const l of a.legs)zB(0.16,0.04,0.22,0xf29a20,0,-0.25,0.06,l);}
+  else if(k==='monkey'){const c=0x7a5230,f=0xe0b890;const b=new THREE.Group();g.add(b);a.bits.body=b;zB(0.45,0.55,0.35,c,0,0.75,0,b);zB(0.3,0.36,0.06,f,0,0.72,0.18,b);
+    const hd=new THREE.Group();hd.position.set(0,1.18,0.02);b.add(hd);a.head=hd;zB(0.4,0.36,0.36,c,0,0,0,hd);zB(0.3,0.26,0.06,f,0,-0.03,0.18,hd);zB(0.06,0.06,0.03,0x111111,-0.07,0.04,0.215,hd);zB(0.06,0.06,0.03,0x111111,0.07,0.04,0.215,hd);
+    zB(0.1,0.14,0.08,f,-0.24,0.02,0,hd);zB(0.1,0.14,0.08,f,0.24,0.02,0,hd);
+    for(const s of[-1,1]){const ar=new THREE.Group();ar.position.set(0.28*s,0.98,0);b.add(ar);zB(0.12,0.62,0.12,c,0,-0.3,0,ar);a.bits['ar'+s]=ar;}
+    L(0.14,0.5,c,-0.12,0.5,0);L(0.14,0.5,c,0.12,0.5,0);
+    const tl=new THREE.Group();tl.position.set(0,0.6,-0.18);b.add(tl);zB(0.07,0.07,0.7,c,0,0.2,-0.3,tl);tl.rotation.x=-0.7;a.bits.tail=tl;}
+  else if(k==='hippo'){const c=0x9a8a9c;const b=new THREE.Group();g.add(b);a.bits.body=b;zB(1.7,1.25,2.6,c,0,1.05,0,b);for(const[lx,lz]of[[-0.55,0.8],[0.55,0.8],[-0.55,-0.8],[0.55,-0.8]])L(0.45,0.55,c,lx,0.55,lz);
+    const hd=new THREE.Group();hd.position.set(0,1.25,1.3);b.add(hd);a.head=hd;zB(1.2,0.6,1.1,c,0,0.15,0.45,hd);zB(0.2,0.2,0.12,0xffffff,-0.35,0.55,0.3,hd);zB(0.2,0.2,0.12,0xffffff,0.35,0.55,0.3,hd);
+    zB(0.1,0.1,0.06,0x111111,-0.35,0.55,0.38,hd);zB(0.1,0.1,0.06,0x111111,0.35,0.55,0.38,hd);zB(0.14,0.14,0.14,c,-0.42,0.6,-0.05,hd);zB(0.14,0.14,0.14,c,0.42,0.6,-0.05,hd);zB(1.0,0.06,0.9,0xe08a9a,0,-0.12,0.5,hd);
+    const jw=new THREE.Group();jw.position.set(0,-0.15,0);hd.add(jw);zB(1.15,0.3,1.0,c,0,-0.1,0.48,jw);zB(0.1,0.22,0.1,0xffffff,-0.4,0.1,0.85,jw);zB(0.1,0.22,0.1,0xffffff,0.4,0.1,0.85,jw);a.bits.jaw=jw;}
+  g.position.set(x,0,z);ZOO.g.add(g);return a;}
+// ---- park pieces ----
+function zTree(list,x,z){list.push([x,z,rnd(0.85,1.3)]);zSolid(x-0.45,z-0.45,x+0.45,z+0.45,6);}
+function zTrees(list){if(!list.length)return;const n=list.length,tr=new THREE.InstancedMesh(BOX,mat(0x6a4a2a),n),lf=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),mat(0x3f8a3a),n),lf2=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),mat(0x4f9d40),n);
+  const o=new THREE.Object3D();list.forEach(([x,z,s],i)=>{o.position.set(x,1.6*s,z);o.scale.set(0.5*s,3.2*s,0.5*s);o.rotation.set(0,0,0);o.updateMatrix();tr.setMatrixAt(i,o.matrix);
+    o.position.set(x,3.9*s,z);o.scale.set(2.2*s,1.9*s,2.2*s);o.rotation.y=i;o.updateMatrix();lf.setMatrixAt(i,o.matrix);o.position.set(x+0.4*s,5.1*s,z-0.3*s);o.scale.set(1.5*s,1.3*s,1.5*s);o.updateMatrix();lf2.setMatrixAt(i,o.matrix);});
+  ZOO.treeM=[tr,lf,lf2];for(const m of[tr,lf,lf2]){m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;ZOO.g.add(m);}}
+function zBench(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;ZOO.g.add(g);zB(2.2,0.1,0.6,0x9a6a3a,0,0.5,0,g);zB(2.2,0.5,0.08,0x9a6a3a,0,0.85,-0.28,g);for(const s of[-1,1])zB(0.1,0.5,0.6,0x333333,0.95*s,0.25,0,g);}
+function zPicnic(x,z){const g=new THREE.Group();g.position.set(x,0,z);ZOO.g.add(g);zB(2.4,0.1,1.0,0xa0703a,0,0.85,0,g);for(const s of[-1,1]){zB(2.4,0.08,0.35,0xa0703a,0,0.48,0.85*s,g);zB(0.1,0.85,0.1,0x7a5028,1.0*s,0.42,0,g);zB(0.1,0.48,1.9,0x7a5028,1.0*s,0.24,0,g);}
+  zB(0.5,0.02,0.4,0xdd3333,0.3,0.91,0,g);zSolid(x-1.3,z-1.1,x+1.3,z+1.1,0.9);}
+function zArch(x,text,col){for(const s of[-1,1]){zB(0.9,5.2,0.9,0x6b5a46,x,2.6,4.6*s);zSolid(x-0.5,4.6*s-0.5,x+0.5,4.6*s+0.5,5.2);}zB(0.8,0.5,10.2,0x6b5a46,x,5.3,0);
+  zSign(text,col,'#fff',8.6,1.6,x-0.45,4.3,0,-Math.PI/2);zSign(text,col,'#fff',8.6,1.6,x+0.45,4.3,0,Math.PI/2);}
+// ---- build ----
+function zooBuild(){if(ZOO.built)return;ZOO.built=true;ZOO.lin=true;try{zooBuild0();}finally{ZOO.lin=false;}}
+function zooBuild0(){const g=new THREE.Group();g.position.set(ZOO.X,0,ZOO.Z);g.name='zoo';ZOO.g=g;scene.add(g);
+  const trees=[],posts=[];
+  // ground: park lawn, paths, zoo paving
+  zPlane(96,120,0x5f9e46,-52,0,0.008);zPlane(130,120,0x6aa64c,52,0,0.008);
+  const dirt=0xcdb98a,pave=0xd9cfb4;zPlane(90,5,dirt,-52,0);zPlane(4,16,dirt,-52,-12);zPlane(4,22,dirt,-28,13);zPlane(22,4,dirt,-75,14);
+  zDisc(9,0xc8b080,-52,0,0.025);zPlane(126,9,pave,53,0);for(let i=0;i<14;i++)zPlane(0.3,9,0xbcb196,-6+i*9,0,0.03);
+  // road from town to the park gate
+  {const rd=new THREE.Mesh(new THREE.PlaneGeometry(505,7),zLin(0x6a665e));rd.rotation.x=-Math.PI/2;rd.position.set(ZOO.X-100-252.5,0.012,ZOO.Z);rd.receiveShadow=true;scene.add(rd);
+    const lm=new THREE.InstancedMesh(new THREE.PlaneGeometry(4,0.3),mat(0xe8e0c0),40),o=new THREE.Object3D();for(let i=0;i<40;i++){o.position.set(ZOO.X-110-i*12.5,0.02,ZOO.Z);o.rotation.set(-Math.PI/2,0,0);o.updateMatrix();lm.setMatrixAt(i,o.matrix);}lm.frustumCulled=false;scene.add(lm);}
+  // ---- PARK ----
+  zArch(-97,'CITY PARK','#2f7a3a');
+  // pond with stones and ducks
+  zDisc(15,0x8a7a5a,-52,-36,0.02);zDisc(14,0x3a8fd0,-52,-36,0.05,0.9);for(let i=0;i<22;i++){const a=i/22*6.283;zB(rnd(0.8,1.4),rnd(0.3,0.55),rnd(0.8,1.4),0x9a9a92,-52+Math.cos(a)*14.6,0.15,-36+Math.sin(a)*14.6).rotation.y=a;}
+  for(let i=0;i<7;i++){const a=i/7*6.283;zB(0.1,1.2,0.1,0x4a7a2a,-52+Math.cos(a)*13.2,0.6,-36+Math.sin(a)*13.2);zB(0.18,0.5,0.18,0x6a4a2a,-52+Math.cos(a)*13.2,1.35,-36+Math.sin(a)*13.2);}
+  for(let i=0;i<6;i++){const d=new THREE.Group();const c=i%3===0?0xf0f0f0:0x8a6a3a;zB(0.5,0.32,0.7,c,0,0.18,0,d);zB(0.3,0.3,0.3,i%3===0?0xf0f0f0:0x1f6a3a,0,0.48,0.3,d);zB(0.16,0.08,0.18,0xf0a020,0,0.44,0.52,d);
+    d.position.set(-52,0.05,-36);g.add(d);ZOO.ducks.push({o:d,a:rnd(0,6.28),r:rnd(4,11),sp:rnd(0.15,0.3)*(i%2?1:-1),cx:-52,cz:-36,to:null});}
+  addPlace('zoo_ducks',ZOO.X-52,ZOO.Z-20.5,2.2,'Pond');
+  // fountain on the main path
+  zCyl(4,4.3,0.7,0xb8b4aa,-52,0.35,0);zDisc(3.6,0x4aa6e0,-52,0,0.72,0.85);zCyl(0.5,0.7,2.2,0xb8b4aa,-52,1.4,0);zCyl(1.6,0.5,0.4,0xb8b4aa,-52,2.6,0);
+  {const jm=new THREE.MeshLambertMaterial({color:0xbfe6ff,transparent:true,opacity:0.6});const j=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.3,1.8,8),jm);j.position.set(-52,3.6,0);g.add(j);ZOO.jet=j;
+    const dm=new THREE.MeshLambertMaterial({color:0xcdeeff,transparent:true,opacity:0.8});for(let i=0;i<16;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(0.1,5,4),dm);g.add(d);ZOO.drops.push({o:d,t:i/16*1.4,a:i/16*6.283});}}
+  zSolid(-56.3,-4.3,-47.7,4.3,0.7);
+  // playground: swings, slide, seesaw, sandbox
+  {const px=-26,pz=34;zPlane(22,16,0xd9c08a,px,pz,0.03);
+    for(const s of[-1,1]){zB(0.18,3.4,0.18,0x2a62b8,px-5+s*0.0,1.7,pz-1.3+s*0);}
+    for(const xx of[px-6,px]){for(const s of[-1,1])zB(0.16,3.5,0.16,0x2a62b8,xx,1.7,pz-1.2*s).rotation.x=0.25*s;}
+    zB(6.4,0.16,0.16,0x2a62b8,px-3,3.35,pz);
+    for(const xx of[px-4.5,px-1.5]){const pv=new THREE.Group();pv.position.set(xx,3.3,pz);g.add(pv);for(const s of[-1,1])zB(0.04,2.6,0.04,0x777777,0.35*s,-1.3,0,pv);zB(0.9,0.08,0.4,0xd83a3a,0,-2.6,0,pv);ZOO.swings.push({o:pv,ph:rnd(0,6)});}
+    zSolid(px-6.4,pz-1.6,px+0.4,pz+1.6,3.4);
+    // slide
+    const sx=px+6,sz=pz+3;zB(1.8,0.15,1.8,0xf0c020,sx,2.6,sz);for(const[a,b]of[[-0.8,-0.8],[0.8,-0.8],[-0.8,0.8],[0.8,0.8]])zB(0.14,2.6,0.14,0xd83a3a,sx+a,1.3,sz+b);
+    for(let i=0;i<5;i++)zB(1.2,0.08,0.12,0xd83a3a,sx,0.5+i*0.5,sz-1.05);const sl=zB(1.1,0.1,3.8,0x2ab84a,sx,1.35,sz+2.5);sl.rotation.x=0.72;for(const s of[-1,1]){const w=zB(0.08,0.3,3.8,0x2ab84a,sx+0.55*s,1.5,sz+2.5);w.rotation.x=0.72;}
+    zSolid(sx-0.9,sz-0.9,sx+0.9,sz+0.9,2.7);
+    // seesaw
+    const ss=new THREE.Group();ss.position.set(px-3,0.55,pz+6);g.add(ss);zB(4.2,0.12,0.4,0xf08a20,0,0,0,ss);for(const s of[-1,1])zB(0.4,0.3,0.4,0xd83a3a,1.9*s,0.2,0,ss);zB(0.3,0.55,0.3,0x555555,px-3,0.27,pz+6);ZOO.see=ss;
+    // sandbox
+    for(const[a,b,w,d]of[[0,-3,6,0.3],[0,3,6,0.3],[-3,0,0.3,6],[3,0,0.3,6]])zB(w,0.4,d,0x9a6a3a,px-6+a,0.2,pz+7+b);zPlane(5.6,5.6,0xe8d8a0,px-6,pz+7,0.06);zB(0.6,0.4,0.6,0x3a8ad8,px-6.5,0.25,pz+6.5);}
+  // picnic area and benches
+  for(const[x,z]of[[-82,26],[-74,32],[-82,38],[-68,24]])zPicnic(x,z);
+  for(const[x,z,r]of[[-70,-3.5,0],[-36,-3.5,0],[-60,3.5,Math.PI],[-42,3.5,Math.PI],[-40,-22,-Math.PI/2],[-64,-22,Math.PI/2],[-18,26,-Math.PI/2]])zBench(x,z,r);
+  // lamp posts
+  for(let i=0;i<6;i++){const x=-90+i*16;zB(0.14,3.6,0.14,0x333333,x,1.8,4.2);zB(0.5,0.3,0.5,0xfff2b0,x,3.7,4.2);}
+  // park trees
+  for(let i=0;i<70;i++){const x=rnd(-100,-6),z=rnd(-58,58);if(Math.abs(z)<7)continue;if(Math.hypot(x+52,z+36)<19)continue;if(x>-40&&z>20&&z<48)continue;if(x<-62&&z>18&&z<44)continue;if(x>-32&&x<-24&&z>5&&z<25)continue;if(Math.abs(x+52)<4&&z<-4&&z>-22)continue;if(Math.abs(z-14)<4&&x<-62)continue;zTree(trees,x,z);}
+  // ---- ZOO ----
+  zArch(-8,'HOOD CITY ZOO','#b8621a');
+  for(const e of ZOO_E){const[x0,z0,x1,z1]=e.r,cx=(x0+x1)/2,cz=(z0+z1)/2,north=z0>0;
+    zPlane(x1-x0,z1-z0,e.col,cx,cz,0.035);zFence(e.r,posts);
+    // rocks, plants, shelters per home
+    for(let i=0;i<4;i++){const rx=rnd(x0+3,x1-3),rz=north?rnd(z0+12,z1-3):rnd(z0+3,z1-12);if(e.pool&&Math.hypot(rx-e.pool[0],rz-e.pool[1])<e.pool[2]+2)continue;const r=zB(rnd(1.2,2.4),rnd(0.7,1.4),rnd(1.2,2.2),0x8e877a,rx,0.4,rz);r.rotation.y=rnd(0,3);}
+    if(e.pool){zDisc(e.pool[2]+0.6,0x9a9a92,e.pool[0],e.pool[1],0.04);zDisc(e.pool[2],e.k==='penguin'?0x3aa6e8:0x5a7a6a,e.pool[0],e.pool[1],0.06,0.9);}
+    const sz=north?z0-0.3:z1+0.3,fz=north?z0-2.2:z1+2.2;
+    zB(0.16,3.4,0.16,0x5a4a3a,cx-2.4,1.7,sz);zB(0.16,3.4,0.16,0x5a4a3a,cx+2.4,1.7,sz);zSign(e.name.toUpperCase(),'#24502a','#fff',5,1.2,cx,3.0,sz+(north?-0.1:0.1),north?Math.PI:0);
+    e.fp=[cx,north?z0+2.2:z1-2.2];e.food3=[cx,north?z0+1.0:z1-1.0];addPlace('zoo_feed',ZOO.X+cx,ZOO.Z+fz,2.4,e.k);
+    // a few trees inside the big homes
+    if(e.k==='giraffe'){for(const[a,b]of[[82,48],[98,40],[90,52]]){trees.push([a,b,1.6]);zSolid(a-0.6,b-0.6,a+0.6,b+0.6,8);}}
+    if(e.k==='lion'){zB(4,1.6,3,0x8e877a,6,0.8,38);zB(3,1.2,2.4,0x9a9286,6.5,2.0,38);}
+    if(e.k==='elephant'){zDisc(5,0x6a8a9a,60,42,0.06,0.9);}
+    if(e.k==='monkey'){const fx=74,fz2=-30;for(const[a,b]of[[-4,-3],[4,-3],[-4,3],[4,3]])zB(0.3,5,0.3,0x7a5028,fx+a,2.5,fz2+b);zB(8.6,0.25,6.6,0x9a6a3a,fx,2.2,fz2).material=mat(0x9a6a3a);zB(8.6,0.25,0.3,0x7a5028,fx,4.6,fz2-3);zB(8.6,0.25,0.3,0x7a5028,fx,4.6,fz2+3);
+      for(let i=0;i<4;i++)zB(0.06,2.2,0.06,0xc8b07a,fx-3+i*2,3.5,fz2);zB(0.4,0.4,0.4,0x4a7a2a,fx+2,4.4,fz2+2);
+      e.spots=[[fx-3,2.35,fz2-2],[fx+3,2.35,fz2+2],[fx,2.35,fz2],[fx-3.6,4.75,fz2-3],[fx+3.6,4.75,fz2+3],[fx+3,4.75,fz2-3]];}
+    for(let i=0;i<e.n;i++){let x,z,tries=0;do{x=rnd(x0+3,x1-3);z=rnd(z0+3,z1-3);tries++;}while(e.pool&&e.k==='hippo'&&tries<5&&Math.hypot(x-e.pool[0],z-e.pool[1])>e.pool[2]);
+      const a=zAnimal(e.k,x,z);a.e=e;a.male=i===0;ZOO.an.push(a);if(e.k==='lion'&&i===0){const m=zB(1.15,1.15,0.5,0x7a4a1a,0,0,-0.05,a.head);m.position.set(0,0.05,-0.08);}}}
+  zFenceInst(posts);
+  // zoo trees and bushes between homes
+  for(const[x,z]of[[31,30],[31,50],[73,30],[73,50],[31,-25],[61,-25],[87,-25],[31,-42],[61,-42],[87,-42],[112,30],[112,-30],[-3,30],[-3,-30],[-3,52],[-3,-52]])zTree(trees,x,z);
+  // snack stand + zookeeper
+  {zB(3.6,2.6,2.4,0xf0e6c8,8,1.3,-6.6);zB(4.2,0.25,3.0,0xd84a3a,8,2.75,-6.4);zSign('ZOO SNACKS','#d84a3a','#fff',3.4,0.8,8,2.2,-5.3,0);zSolid(6.2,-7.8,9.8,-5.4,2.6);
+    try{const P=makePerson({shirt:0x4a7a3a,pants:0x7a6a48,cap:0x4a7a3a});P.root.position.set(-4,0,3.4);P.root.rotation.y=Math.PI/2+0.4;g.add(P.root);ZOO.keeper=P;}catch(e){console.warn('zoo keeper',e);}
+    addPlace('zoo_keeper',ZOO.X-4,ZOO.Z+3.4,2.4,'Zookeeper');}
+  zTrees(trees);
+  g.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.type==='PlaneGeometry')o.castShadow=false;});}
+function zFenceInst(posts){const m=new THREE.InstancedMesh(BOX,mat(0x4a3a2a),posts.length),o=new THREE.Object3D();posts.forEach(([x,z],i)=>{o.position.set(x,1.15,z);o.scale.set(0.18,2.3,0.18);o.updateMatrix();m.setMatrixAt(i,o.matrix);});m.castShadow=true;m.frustumCulled=false;ZOO.g.add(m);}
+// ---- feeding ----
+const ZOO_FOOD={meat:[0xb8463a,0.7,0.3,0.5],hay:[0xe0c45a,1.1,0.6,0.9],leaves:[0x3f8a3a,0.9,0.7,0.9],fish:[0x9ab8d0,0.6,0.15,0.25],banana:[0xf2d43a,0.6,0.18,0.25],melon:[0x3f9a3a,0.7,0.6,0.7]};
+function zooFeed(e){if(!e)return;const busy=ZOO.an.some(a=>a.e===e&&(a.st==='come'||a.st==='eat'));if(busy){feed('They are still eating.','#ff9');return;}
+  if(G.cash<5){feed('Not enough cash. Food costs $5.','#f88');return;}cash(-5);play('coin',0.4);
+  const f=ZOO_FOOD[e.food],fy=e.k==='giraffe'?3.6:0.2;e.curFood=[];if(e.k==='giraffe')e.curFood.push(zB(0.14,3.5,0.14,0x6a4a2a,e.food3[0],1.75,e.food3[1]));
+  e.curFood.push(zB(f[1],f[2],f[3],f[0],e.food3[0],fy,e.food3[1]));if(e.food==='melon')e.curFood.push(zB(f[1]+0.02,0.08,f[3]*0.7,0xd84a4a,e.food3[0],fy+0.3,e.food3[1]));
+  let best=null,bd=1e9;for(const a of ZOO.an)if(a.e===e){const d=Math.hypot(a.x-e.fp[0],a.z-e.fp[1]);if(d<bd){bd=d;best=a;}}
+  if(e.k==='penguin'||e.k==='monkey'){for(const a of ZOO.an)if(a.e===e){a.st='come';a.t=12;a.tx=e.fp[0]+rnd(-2.5,2.5);a.tz=e.fp[1]+(e.fp[1]>0?rnd(0,1.5):-rnd(0,1.5));}}
+  else if(best){best.st='come';best.t=14;best.tx=e.fp[0];best.tz=e.fp[1];}
+  feed('You threw '+({meat:'a big steak',hay:'some hay',leaves:'a branch of leaves',fish:'a bucket of fish',banana:'a bunch of bananas',melon:'a whole watermelon'})[e.food]+' to the '+e.name.toLowerCase()+'.','#bfe');
+  const s=zooSv();if(!s.fed.includes(e.k)){s.fed.push(e.k);Jobs.add('zookeeper',1);save();}}
+function zooEatDone(a){const e=a.e;for(const o of e.curFood||[])ZOO.g.remove(o);e.curFood=null;
+  popText(pick(e.say),ZOO.X+a.x,a.k==='giraffe'?6.5:a.k==='elephant'?5.5:3,ZOO.Z+a.z,'#fff',0.9);zooCall(a.k,1);
+  if(a.k==='elephant')zooSpray(a);}
+function zooCall(k,v){v=v||0.5;try{
+  if(k==='lion'){tone(150,1.1,'sawtooth',0.22*v,60);tone(90,1.2,'square',0.12*v,50,0.05);}
+  else if(k==='elephant'){tone(520,0.25,'square',0.15*v,760);tone(760,0.6,'sawtooth',0.15*v,600,0.22);}
+  else if(k==='giraffe')tone(300,0.3,'triangle',0.15*v,240);
+  else if(k==='zebra'){if(!play('horse',0.5*v,1.15))tone(600,0.4,'sawtooth',0.1*v,300);}
+  else if(k==='penguin'){if(!play('duck',0.45*v,1.5))tone(900,0.15,'square',0.1*v,600);}
+  else if(k==='monkey'){for(let i=0;i<4;i++)tone(700+i*120,0.12,'square',0.08*v,1100+i*100,i*0.16);}
+  else if(k==='hippo'){if(!play('pig',0.5*v,0.55))tone(110,0.6,'sawtooth',0.15*v,70);}}catch(e){}}
+function zooSpray(a){const hx=a.x+Math.sin(a.h)*3.4,hz=a.z+Math.cos(a.h)*3.4;const px=player.x-ZOO.X,pz=player.z-ZOO.Z,d=Math.hypot(px-hx,pz-hz);
+  const dm=new THREE.MeshLambertMaterial({color:0x9fd8ff,transparent:true,opacity:0.75});play('splash',0.4);
+  for(let i=0;i<26;i++){const o=new THREE.Mesh(new THREE.SphereGeometry(0.16,5,4),dm);o.position.set(hx,2.6,hz);ZOO.g.add(o);const sp=d<12?1:0.4,t=0.9;
+    ZOO.fx.push({o,vx:(px-hx)/t*sp+rnd(-1.2,1.2),vy:6+rnd(-1,1.5),vz:(pz-hz)/t*sp+rnd(-1.2,1.2),life:1.4,dl:i*0.02});}
+  if(d<12)setTimeout(()=>{try{feed('The elephant sprayed you with water!','#9df');}catch(e){}},800);}
+// ---- animal behaviour ----
+function zPickSpot(a){const e=a.e,[x0,z0,x1,z1]=e.r;if(e.k==='monkey'&&e.spots&&Math.random()<0.6){const s=pick(e.spots);return[s[0],s[2],s[1]];}
+  if(e.k==='hippo'&&Math.random()<0.7){const an=rnd(0,6.28),r=rnd(0,e.pool[2]-2.5);return[e.pool[0]+Math.cos(an)*r,e.pool[1]+Math.sin(an)*r,0];}
+  if(e.k==='penguin'&&Math.random()<0.4){const an=rnd(0,6.28),r=rnd(0,e.pool[2]-1.5);return[e.pool[0]+Math.cos(an)*r,e.pool[1]+Math.sin(an)*r,0];}
+  const m=e.k==='elephant'?4:e.k==='giraffe'?3:2;return[rnd(x0+m,x1-m),rnd(z0+m,z1-m),0];}
+function zAnimTick(a,dt){const e=a.e,g=a.g;a.t-=dt;let moving=false;
+  if(a.st==='idle'){if(a.t<=0){const s=zPickSpot(a);a.tx=s[0];a.tz=s[1];a.ty=s[2];a.st='walk';a.t=20;}}
+  if(a.st==='walk'||a.st==='come'){const dx=a.tx-a.x,dz=a.tz-a.z,d=Math.hypot(dx,dz);
+    if(e.k==='monkey'&&(a.ty||a.y>0.1||d>0.1)&&!a.hop){a.hop={x0:a.x,z0:a.z,y0:a.y,x1:a.tx,z1:a.tz,y1:a.st==='come'?0:(a.ty||0),t:0,T:Math.max(0.5,Math.min(1.1,d/7))};a.h=Math.atan2(dx,dz);if(Math.random()<0.3)zooCall('monkey',0.25);}
+    if(a.hop){const h=a.hop;h.t+=dt;const f=Math.min(1,h.t/h.T);a.x=h.x0+(h.x1-h.x0)*f;a.z=h.z0+(h.z1-h.z0)*f;a.y=h.y0+(h.y1-h.y0)*f+Math.sin(f*Math.PI)*(1.2+Math.abs(h.y1-h.y0)*0.4);
+      if(f>=1){a.hop=null;if(a.st==='come'){a.st='eat';a.t=rnd(2.5,3.5);}else{a.st='idle';a.t=rnd(0.6,2.5);}}moving=true;}
+    else if(d<0.35||a.t<=0){if(a.st==='come'){a.st='eat';a.t=rnd(3,4);a.h=e.fp[1]>0?Math.PI:0;}else{a.st='idle';a.t=rnd(1.5,5);}}
+    else{const sp=(a.st==='come'?1.7:1)*e.spd;a.x+=dx/d*Math.min(d,sp*dt);a.z+=dz/d*Math.min(d,sp*dt);let dh=Math.atan2(dx,dz)-a.h;while(dh>Math.PI)dh-=6.283;while(dh<-Math.PI)dh+=6.283;a.h+=dh*Math.min(1,dt*4);moving=true;}}
+  if(a.st==='eat'){if(!a.hop){const fx=e.food3[0]-a.x,fz=e.food3[1]-a.z;if(Math.hypot(fx,fz)>0.3)a.h=Math.atan2(fx,fz);}
+    if(a.t<=0){a.st='idle';a.t=rnd(2,4);if(!ZOO.an.some(b=>b.e===e&&(b.st==='eat'||b.st==='come')))zooEatDone(a);}}
+  // pools: hippos sink, penguins swim
+  let sink=0;if(e.pool&&a.y<0.1&&Math.hypot(a.x-e.pool[0],a.z-e.pool[1])<e.pool[2]-0.6)sink=e.k==='hippo'?-0.85:-0.35;
+  a.sk=(a.sk||0)+(sink-(a.sk||0))*Math.min(1,dt*3);
+  g.position.set(a.x,(e.k==='monkey'?a.y:0)+a.sk,a.z);g.rotation.y=a.h;
+  a.ph+=dt*(moving?e.spd*3.2:0);const sw=moving?Math.sin(a.ph):0;
+  a.legs.forEach((l,i)=>{l.rotation.x=sw*0.55*((i===0||i===3)?1:-1)*(e.k==='penguin'?0.5:1);});
+  const T=G.t+a.ph*0.1+a.x;
+  if(a.head){const eat=a.st==='eat';if(e.k==='giraffe')a.head.rotation.x=(eat?0.55:0.35)+Math.sin(T*0.8)*0.05+(eat?Math.sin(T*6)*0.05:0);
+    else if(e.k==='zebra')a.head.rotation.x=(eat?1.5:0.6)+(eat?Math.sin(T*7)*0.1:Math.sin(T)*0.05);
+    else a.head.rotation.x=eat?0.45+Math.sin(T*7)*0.15:Math.sin(T*0.7)*0.05;}
+  if(a.bits.tail)a.bits.tail.rotation.z=Math.sin(T*2.2)*0.35;
+  if(e.k==='elephant'){a.bits['ear-1'].rotation.y=-0.2-Math.abs(Math.sin(T*1.3))*0.4;a.bits['ear1'].rotation.y=0.2+Math.abs(Math.sin(T*1.3))*0.4;const tr=a.bits.trunk;const c=a.st==='eat'?0.5:0.15;tr[0].rotation.x=Math.sin(T*1.1)*0.15+c*0.4;tr[1].rotation.x=Math.sin(T*1.1+0.6)*0.2+c;tr[2].rotation.x=Math.sin(T*1.1+1.2)*0.25+c;}
+  if(e.k==='penguin'){const b=a.bits.body;b.rotation.z=moving?Math.sin(a.ph)*0.18:0;b.rotation.x=a.sk<-0.2?1.25:0;const fl=moving||a.st==='eat'?0.5+Math.sin(T*9)*0.3:0.15;a.bits['fl-1'].rotation.z=-fl;a.bits['fl1'].rotation.z=fl;}
+  if(e.k==='monkey'){const up=a.hop?2.6:a.st==='eat'?1.4+Math.sin(T*8)*0.3:0.3+Math.max(0,Math.sin(T*1.7))*0.4;a.bits['ar-1'].rotation.x=-up;a.bits['ar1'].rotation.x=-up*(a.st==='eat'?1:0.6);a.bits.body.rotation.x=a.hop?-0.3:0;if(a.hop&&a.hop.y1<a.hop.y0-1)a.bits.body.rotation.x=-6.283*Math.min(1,a.hop.t/a.hop.T);}
+  if(e.k==='hippo'){a.yawn=(a.yawn||rnd(4,12))-dt;let op=a.st==='eat'?0.35+Math.sin(T*6)*0.25:0;if(a.yawn<0){op=Math.sin(Math.min(1,-a.yawn/2.4)*Math.PI)*1.0;if(a.yawn<-2.4){a.yawn=rnd(6,14);if(Math.hypot(player.x-ZOO.X-a.x,player.z-ZOO.Z-a.z)<40)zooCall('hippo',0.3);}}a.bits.jaw.rotation.x=op*0.9;a.head.rotation.x=-op*0.35;}}
+// ---- tick ----
+function zooTick(dt){if(!ZOO.built||!ZOO.g)return;if(!ZOO.pf&&typeof PERF!=='undefined'){ZOO.pf=true;const mine=[];ZOO.g.traverse(o=>{if(o.isInstancedMesh)mine.push(o);});PERF.inst=PERF.inst.filter(q=>!mine.includes(q.o));for(const o of mine)o.visible=true;}const px=player.x-ZOO.X,pz=player.z-ZOO.Z,d=Math.hypot(px,pz);let r=ZOO.g;while(r.parent)r=r.parent;ZOO.near=d<260&&r===scene;if(!ZOO.near)return;
+  dt=Math.min(dt,0.1);for(const a of ZOO.an)zAnimTick(a,dt);
+  // visit badge
+  if(px>-8&&px<116&&Math.abs(pz)<56&&!(SAVE.done&&SAVE.done.zooday)){Jobs.add('zooday',1);}
+  // ducks
+  ZOO.duckT-=dt;for(const k of ZOO.ducks){if(k.to){const dx=k.to[0]-k.o.position.x,dz=k.to[1]-k.o.position.z,dd=Math.hypot(dx,dz);if(dd>0.6){k.o.position.x+=dx/dd*2.2*dt;k.o.position.z+=dz/dd*2.2*dt;k.o.rotation.y=Math.atan2(dx,dz);}else if((k.wait=(k.wait||3)-dt)<0){k.to=null;k.wait=0;}}
+    else{k.a+=k.sp*dt;k.o.position.x=k.cx+Math.cos(k.a)*k.r;k.o.position.z=k.cz+Math.sin(k.a)*k.r;k.o.rotation.y=-k.a+(k.sp>0?0:Math.PI);}k.o.position.y=0.06+Math.sin(G.t*2+k.r)*0.03;}
+  if(ZOO.duckT<0){ZOO.duckT=rnd(6,14);if(Math.hypot(px+52,pz+36)<40)play('duck',0.3,rnd(0.9,1.15));}
+  // lion roar now and then
+  ZOO.roarT-=dt;if(ZOO.roarT<0){ZOO.roarT=rnd(18,35);if(Math.hypot(px-14,pz-27)<70)zooCall('lion',0.35);}
+  // swings, seesaw, fountain
+  for(const s of ZOO.swings)s.o.rotation.x=Math.sin(G.t*1.6+s.ph)*0.5;if(ZOO.see)ZOO.see.rotation.z=Math.sin(G.t*1.2)*0.22;
+  if(ZOO.jet){ZOO.jet.scale.y=1+Math.sin(G.t*6)*0.12;for(const q of ZOO.drops){q.t=(q.t+dt)%1.4;const f=q.t/1.4,r=0.3+f*2.6;q.o.position.set(-52+Math.cos(q.a)*r,4.4+f*2.2-f*f*4.8,Math.sin(q.a)*r);}}
+  // keeper looks at you
+  if(ZOO.keeper&&d<40){const kx=-4,kz=3.4;ZOO.keeper.root.rotation.y=Math.atan2(px-kx,pz-kz);}
+  // spray drops
+  for(let i=ZOO.fx.length-1;i>=0;i--){const f=ZOO.fx[i];if(f.dl>0){f.dl-=dt;continue;}f.life-=dt;f.vy-=14*dt;f.o.position.x+=f.vx*dt;f.o.position.y+=f.vy*dt;f.o.position.z+=f.vz*dt;if(f.life<=0||f.o.position.y<0){ZOO.g.remove(f.o);f.o.geometry.dispose();ZOO.fx.splice(i,1);}}}
+// ---- panels ----
+function zooKeeperPanel(){const s=zooSv();panel('HOOD CITY ZOO',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Hi! I am Keeper Kip. Feed every animal once to get the Zoo Keeper badge. Food is $5 at each fence.</div>');
+  for(const e of ZOO_E)c.insertAdjacentHTML('beforeend','<div style="padding:4px 0;border-bottom:1px solid #333">'+e.name+': '+(s.fed.includes(e.k)?'<b style="color:#7dff7d">fed</b>':'<span style="color:#aaa">not fed yet</span>')+'</div>');
+  c.insertAdjacentHTML('beforeend','<div style="margin-top:8px;color:#bbb">Fed '+s.fed.length+' of 7.</div>');});}
+function zooDucks(){if(G.cash<2){feed('Not enough cash. Bread costs $2.','#f88');return;}cash(-2);play('duck',0.5);const px=player.x-ZOO.X,pz=player.z-ZOO.Z;
+  for(const k of ZOO.ducks){const an=rnd(0,6.28);k.to=[-52+clamp(px+52,-10,10)*0.9+Math.cos(an)*1.5,-36+12+Math.sin(an)*1.2];k.wait=4;}feed('The ducks swim over for the bread.','#bfe');}
+// ---- init ----
+function zooInit(){zooSv();for(const j of ZOO_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);
+  try{if(typeof ZONES!=='undefined'&&!ZONES.some(z=>z.id==='zoo'))ZONES.push({id:'zoo',hit:(c)=>Math.abs(c.x-ZOO.X)<160&&Math.abs(c.z-ZOO.Z)<80&&c.y>-5,on:()=>{const p=G.car||player;return Math.hypot(p.x-ZOO.X,p.z-ZOO.Z)<620;}});}catch(e){}
+  try{zooBuild();}catch(e){console.warn('zoo build',e);}
+  {const _l=extraLabel3;extraLabel3=function(d){if(d.kind==='zoo_feed'){const e=ZOO_E.find(q=>q.k===d.name);if(!e)return null;return ZOO.an.some(a=>a.e===e&&(a.st==='come'||a.st==='eat'))?'The '+e.name.toLowerCase()+' are eating...':'Press E: Feed the '+e.name.toLowerCase()+' ($5)';}
+    if(d.kind==='zoo_keeper')return 'Press E: Talk to Keeper Kip';if(d.kind==='zoo_ducks')return 'Press E: Feed the ducks ($2)';return _l(d);};}
+  {const _p=extraPlace3;extraPlace3=function(d){if(d.kind==='zoo_feed'){zooFeed(ZOO_E.find(q=>q.k===d.name));return true;}if(d.kind==='zoo_keeper'){zooKeeperPanel();return true;}if(d.kind==='zoo_ducks'){zooDucks();return true;}return _p(d);};}
+  {const _i=extraIcons3;extraIcons3=function(l){_i(l);l.push([ZOO.X+50,ZOO.Z,'ZO','#e94'],[ZOO.X-52,ZOO.Z,'PK','#5c5']);};}}
+
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
 // far away but still updated every frame (thousands of objects and extra lights). Now each area is packed into its own group that is only attached
@@ -13251,7 +13507,7 @@ function loopBody(now){let dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
     for(const v of V){if(v.type==='plane'&&!v.broken)continue;vehicleVisual(v,dt);}
     if(G.car&&G.car.broken&&G.car.type==='plane'&&G.car.y<=0.1){}
     if(player.hp<=0){player.hp=1;knockedOut();}
-    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);stTick(dt);litTick(dt);h2Tick(dt);dcTick(dt);s2Tick(dt);try{tvsTick(dt);}catch(e){console.warn('tvs',e);}try{sclTick(dt);}catch(e){console.warn('scl',e);}try{pvTick(dt);}catch(e){console.warn('pv',e);}try{sw2Tick(dt);}catch(e){console.warn('sw2',e);}try{muTick(dt);}catch(e){console.warn('mu',e);}rbWatch();roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
+    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);stTick(dt);litTick(dt);h2Tick(dt);dcTick(dt);s2Tick(dt);try{tvsTick(dt);}catch(e){console.warn('tvs',e);}try{sclTick(dt);}catch(e){console.warn('scl',e);}try{pvTick(dt);}catch(e){console.warn('pv',e);}try{sw2Tick(dt);}catch(e){console.warn('sw2',e);}try{muTick(dt);}catch(e){console.warn('mu',e);}try{zooTick(dt);}catch(e){console.warn('zoo',e);}rbWatch();roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
     // engine + siren audio
     if(AU.ctx){const v=G.car;AU.engG.gain.setTargetAtTime(v?0.05+Math.min(0.06,Math.abs(v.spd)*0.002):0,AU.ctx.currentTime,0.1);if(v)AU.eng.frequency.setTargetAtTime(v.type==='plane'?60+v.throttle*80:40+Math.abs(v.spd)*3,AU.ctx.currentTime,0.1);
       let near=1e9;for(const c of COPS)near=Math.min(near,dist2(c.x,c.z,player.x,player.z));const sv=G.wanted>0&&near<150*150?0.06*(1-Math.sqrt(near)/150):0;AU.sirG.gain.setTargetAtTime(sv,AU.ctx.currentTime,0.2);AU.sir.frequency.setTargetAtTime(Math.floor(G.t*1.5)%2?950:700,AU.ctx.currentTime,0.05);sndTick(dt);radioTick();AU.radioGain.gain.value=G.car?0.35:0.12;}
@@ -13269,7 +13525,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
