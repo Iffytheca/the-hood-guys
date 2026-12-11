@@ -12472,6 +12472,149 @@ function ngTick(dt){
     if(f.life<=0){scene.remove(f.o);f.o.material.dispose();NG.fx.splice(i,1);}}
   const w=curWep();ngLoop('blow',w.id==='blower'&&G.t-NG.blowT<0.12&&!G.car,900,0.6);ngLoop('mag',w.id==='magnet'&&G.t-NG.magT<0.12&&!G.car,180,4);}
 
+// =====================================================================================
+// HOOD MALL TOP FLOOR (Irfan 2026-12-11: "mall upper section why cant enter there please let me enter there").
+// Before, the 2nd floor was only a painted balcony. Now: an escalator on each side, a walkable balcony,
+// and the 6 upstairs shops are real rooms you can walk into, each with a shopkeeper and something to do.
+// The floor height up there is given by heightAt only while you are upstairs (player.y > 4.5),
+// so the ground-floor shops under the balcony still work as before.
+// =====================================================================================
+const MU={up:false,lx:0,lz:0,shops:[],bounceT:0,wasGround:true,petT:0,readT:0,ringT:0,built:false};
+const MU_FY=6.0;// top of the balcony slab
+const MU_ESC={zb:-20,zt:-32,cx:5,w:2};// escalator: bottom z, top z (relative to MALL.Z), centre |x|, width
+const MU_LAND={x0:4,x1:6.4,z0:-35,z1:-32};// landing at the top of each escalator (|x| and z relative)
+const MU_SHOP={SHOE:'shoe','BOOK NOOK':'book','PHONE PLUS':'phone','PET PALS':'pet','CANDY LAND':'candy',SPORTS:'sports','SHOE ZONE':'shoe'};
+const MU_JOB={id:'mallup',name:'Upstairs Shopper',desc:'Visit all 6 shops on the top floor of the Hood Mall.',goal:6,reward:300};
+function muSv(){if(!SAVE.mu||typeof SAVE.mu!=='object'||Array.isArray(SAVE.mu))SAVE.mu={};const s=SAVE.mu;if(!Array.isArray(s.seen))s.seen=[];s.seen=s.seen.filter((k,i,a)=>typeof k==='string'&&a.indexOf(k)===i).slice(0,6);return s;}
+// ---- where you may stand while upstairs ----
+function muIn(x,z,pad){const X=MALL.X,Z=MALL.Z,ax=Math.abs(x-X),rz=z-Z,p=pad||0;
+  if(ax>=6.35-p&&ax<=11.6+p&&rz>-44.5-p&&rz<44.5+p)return true;// balcony
+  if(ax>=MU_LAND.x0+0.3-p&&ax<=MU_LAND.x1+p&&rz>=MU_LAND.z0+0.4-p&&rz<=MU_LAND.z1+p)return true;// landing
+  if(ax>=MU_ESC.cx-MU_ESC.w/2+0.3-p&&ax<=MU_ESC.cx+MU_ESC.w/2-0.3+p&&rz>=MU_ESC.zt-0.5-p&&rz<=MU_ESC.zb+p)return true;// escalator
+  for(const sh of MU.shops){if(Math.sign(x-X)!==sh.s)continue;const dz=Math.abs(z-sh.z);
+    if(ax>=11.0-p&&ax<=13.4+p&&dz<1.6+p)return true;// doorway
+    if(ax>=12.95-p&&ax<=16.9+p&&dz<5.6+p)return true;}// shop room
+  return false;}
+function muFloorZone(x,z){const X=MALL.X,Z=MALL.Z,ax=Math.abs(x-X),rz=z-Z;
+  if(ax>=5.9&&ax<=12.2&&rz>-45&&rz<45)return true;// balcony
+  if(ax>=MU_LAND.x0-0.2&&ax<=6.4&&rz>=MU_LAND.z0-0.2&&rz<=MU_LAND.z1+0.1)return true;// landing
+  for(const sh of MU.shops)if(Math.sign(x-X)===sh.s&&ax>=11.9&&ax<=22.2&&Math.abs(z-sh.z)<6.2)return true;// doorways + rooms
+  return false;}
+// ---- build ----
+function muFind(test){const out=[];for(const o of scene.children)if(o.isMesh&&test(o))out.push(o);return out;}
+const muNear=(a,b,e)=>Math.abs(a-b)<(e||0.06);
+function muMat(c){return new THREE.MeshLambertMaterial({color:c});}
+function muBox(w,h,d,c,x,y,z,noShadow){const o=new THREE.Mesh(BOX,typeof c==='number'?muMat(c):c);o.scale.set(w,h,d);o.position.set(x,y,z);o.castShadow=!noShadow;o.receiveShadow=true;scene.add(o);return o;}
+function muBuild(){if(MU.built||typeof MALL==='undefined')return;MU.built=true;const X=MALL.X,Z=MALL.Z,W=MALL.W,L=MALL.Lh;
+  const UP=[['SHOE ZONE','#c0392b'],['BOOK NOOK','#2c7a4b'],['PHONE PLUS','#2a4fa8'],['PET PALS','#b8650f'],['CANDY LAND','#b0307a'],['SPORTS','#5a3aa0']];
+  for(const s of[-1,1])for(let i=0;i<3;i++){const u=UP[(i*2+(s>0?1:0))%UP.length];MU.shops.push({s,z:Z-30+i*25,name:u[0],col:u[1],k:MU_SHOP[u[0]]});}
+  // 1) side walls: replace each full wall with a lower wall + upper wall with door gaps
+  for(const s of[-1,1]){const wx=X+s*(W/2+0.3);
+    muFind(o=>muNear(o.position.x,wx)&&muNear(o.position.z,Z,0.2)&&muNear(o.scale.y,12)&&muNear(o.scale.z,L,0.5)).forEach(o=>o.visible=false);
+    muBox(0.6,MU_FY,L,0xb8a890,wx,MU_FY/2,Z);
+    const gaps=MU.shops.filter(sh=>sh.s===s).map(sh=>sh.z).sort((a,b)=>a-b);let z0=Z-L/2;
+    for(const gz of gaps){const a=gz-2;if(a>z0)muBox(0.6,12-MU_FY,a-z0,0xb8a890,wx,MU_FY+(12-MU_FY)/2,(z0+a)/2);muBox(0.6,12-9.4,4,0xb8a890,wx,9.4+(12-9.4)/2,gz);z0=gz+2;}
+    muBox(0.6,12-MU_FY,Z+L/2-z0,0xb8a890,wx,MU_FY+(12-MU_FY)/2,(z0+Z+L/2)/2);
+    // the wall's solid is now only as tall as the ground floor, so you can walk through the doors upstairs
+    for(const so of W_solidsOf(s,X,W,L))so.h=MU_FY;}
+  // 2) shop fronts upstairs: cut a doorway in each front panel and window
+  for(const sh of MU.shops){const s=sh.s,fx=X+s*(W/2-0.2),wx=X+s*(W/2-0.4),ix=X+s*(W/2-0.6);
+    muFind(o=>muNear(o.position.x,fx)&&muNear(o.position.z,sh.z,0.2)&&muNear(o.scale.y,4.2)&&muNear(o.scale.z,16,0.3)).forEach(o=>o.visible=false);
+    for(const e of[-1,1]){muBox(0.3,4.2,6,0xf2ece2,fx,8.1,sh.z+e*5);}muBox(0.3,0.8,4,0xf2ece2,fx,9.8,sh.z);
+    muFind(o=>muNear(o.position.x,wx)&&muNear(o.position.z,sh.z,0.2)&&o.geometry&&o.geometry.parameters&&muNear(o.geometry.parameters.width,12,0.1)).forEach(o=>o.visible=false);
+    for(const e of[-1,1]){const w=new THREE.Mesh(new THREE.PlaneGeometry(3.6,2.8),new THREE.MeshLambertMaterial({color:0x2a4258}));w.position.set(wx,7.9,sh.z+e*4.6);w.rotation.y=-s*Math.PI/2;scene.add(w);}
+    muFind(o=>muNear(o.position.x,ix)&&Math.abs(o.position.z-sh.z)<1.3&&o.position.y>6&&o.position.y<8).forEach(o=>o.visible=false);
+    // door frame + a welcome mat
+    for(const e of[-1,1])muBox(0.4,3.4,0.25,0xc9a227,X+s*(W/2-0.1),MU_FY+1.7,sh.z+e*2.05);
+    const mt=new THREE.Mesh(new THREE.PlaneGeometry(1.6,3.2),muMat(0x6a2a2a));mt.rotation.x=-Math.PI/2;mt.position.set(X+s*(W/2-1.4),MU_FY+0.03,sh.z);scene.add(mt);
+    muRoom(sh);}
+  // 3) balcony glass railing: leave a gap where the escalator landing joins
+  for(const s of[-1,1]){const gx=X+s*6.05;
+    muFind(o=>muNear(o.position.x,gx)&&muNear(o.position.z,Z,0.2)&&(muNear(o.position.y,6.55)||muNear(o.position.y,7.12))).forEach(o=>o.visible=false);
+    const g0=Z+MU_LAND.z0,g1=Z+MU_LAND.z1;
+    for(const[a,b]of[[Z-L/2,g0],[g1,Z+L/2]]){const len=b-a,cz=(a+b)/2;const gr=new THREE.Mesh(new THREE.PlaneGeometry(len,1.1),new THREE.MeshLambertMaterial({color:0x9fd8ff,transparent:true,opacity:0.35,side:THREE.DoubleSide,depthWrite:false}));
+      gr.position.set(gx,6.55,cz);gr.rotation.y=Math.PI/2;scene.add(gr);muBox(0.12,0.1,len,0xc9a227,gx,7.12,cz,true);}
+    muEscalator(s);}
+  // 4) move the two benches that sat where the escalators go
+  for(const s of[-1,1])muFind(o=>Math.abs(o.position.x-(X+s*4.2))<0.5&&Math.abs(o.position.z-(Z-25))<1.3&&o.position.y<1.3).forEach(o=>{o.position.z+=33;});
+  // places (E) inside each upstairs shop, at the counter
+  for(const sh of MU.shops)addPlace('mu_'+sh.k,X+sh.s*16.5,sh.z,2.6,sh.name);}
+function W_solidsOf(s,X,Wd,L){const wx=X+s*(Wd/2+0.3);return W.solids.filter(so=>so.tag==='mall'&&so.x0<=wx&&so.x1>=wx&&(so.z1-so.z0)>L-2);}
+function muEscalator(s){const X=MALL.X,Z=MALL.Z,cx=X+s*MU_ESC.cx,zb=Z+MU_ESC.zb,zt=Z+MU_ESC.zt,len=Math.abs(zb-zt),ht=MU_FY,slope=Math.hypot(len,ht),th=Math.atan2(ht,len);
+  W.ramps.push({x:cx,z:(zb+zt)/2,h:Math.PI,len,w:MU_ESC.w,ht});
+  const g=new THREE.Group();g.position.set(cx,ht/2,(zb+zt)/2);g.rotation.x=th;scene.add(g);
+  const add=(w,h,d,c,x,y,z)=>{const o=new THREE.Mesh(BOX,typeof c==='number'?muMat(c):c);o.scale.set(w,h,d);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o;};
+  add(MU_ESC.w,0.25,slope,0x4a4a4e,0,-0.14,0);// tread base
+  for(let i=0;i<Math.floor(slope/0.45);i++)add(MU_ESC.w-0.2,0.04,0.06,0xc8c8c8,0,0.0,-slope/2+0.25+i*0.45);// step lines
+  for(const e of[-1,1]){add(0.12,1.0,slope,new THREE.MeshLambertMaterial({color:0xbfe6ff,transparent:true,opacity:0.4,depthWrite:false}),e*(MU_ESC.w/2+0.06),0.5,0);
+    add(0.14,0.1,slope+0.6,0x111111,e*(MU_ESC.w/2+0.06),1.05,0);add(0.16,0.45,slope,0xb8bcc2,e*(MU_ESC.w/2+0.06),-0.15,0);}
+  add(MU_ESC.w+0.3,0.9,slope*0.9,0xd8d0c0,0,-0.65,0);// side skirt underneath
+  // bottom and top plates, landing slab, the UP sign
+  muBox(MU_ESC.w,0.06,0.9,0xb8bcc2,cx,0.03,zb+0.45,true);
+  const lx0=X+s*MU_LAND.x0,lx1=X+s*MU_LAND.x1;muBox(Math.abs(lx1-lx0),0.5,Math.abs(MU_LAND.z1-MU_LAND.z0),0xece4d6,(lx0+lx1)/2,MU_FY-0.25,Z+(MU_LAND.z0+MU_LAND.z1)/2);
+  const gl=new THREE.Mesh(new THREE.PlaneGeometry(Math.abs(lx1-lx0),1.1),new THREE.MeshLambertMaterial({color:0x9fd8ff,transparent:true,opacity:0.35,side:THREE.DoubleSide,depthWrite:false}));gl.position.set((lx0+lx1)/2,MU_FY+0.55,Z+MU_LAND.z0);scene.add(gl);
+  const gl2=gl.clone();gl2.geometry=new THREE.PlaneGeometry(Math.abs(MU_LAND.z1-MU_LAND.z0),1.1);gl2.position.set(lx0,MU_FY+0.55,Z+(MU_LAND.z0+MU_LAND.z1)/2);gl2.rotation.y=Math.PI/2;scene.add(gl2);
+  muBox(Math.abs(lx1-lx0),0.1,0.12,0xc9a227,(lx0+lx1)/2,MU_FY+1.12,Z+MU_LAND.z0,true);
+  m2Sign('UP TO SHOPS','#1f63d0','#fff',2.2,0.6,cx,2.6,zb+0.5,0);m2Sign('DOWN','#1f63d0','#fff',1.4,0.5,cx,MU_FY+2.6,zt-1.6,Math.PI);
+  for(const e of[-1,1])muBox(0.1,2.3,0.1,0x333333,cx+e*1.0,1.15,zb+0.5,true);}
+function muRoom(sh){const X=MALL.X,s=sh.s,z=sh.z,x0=X+s*12.6,x1=X+s*22,cx=(x0+x1)/2,dw=Math.abs(x1-x0),col=parseInt(sh.col.slice(1),16),fy=MU_FY;
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(dw,12),muMat(0xd8ccb8));fl.rotation.x=-Math.PI/2;fl.position.set(cx,fy+0.02,z);fl.receiveShadow=true;scene.add(fl);
+  const fb=muBox(dw,0.5,12,0xb8a890,cx,fy-0.25,z,true);// floor slab
+  const cl=new THREE.Mesh(new THREE.PlaneGeometry(dw,12),muMat(0xeeeae2));cl.rotation.x=Math.PI/2;cl.position.set(cx,fy+4.6,z);scene.add(cl);
+  muBox(0.4,4.6,12,col,x1+s*0.2,fy+2.3,z,true);for(const e of[-1,1])muBox(dw,4.6,0.4,0xf2ece2,cx,fy+2.3,z+e*6.2,true);
+  muBox(dw,0.25,0.42,col,cx,fy+4.45,z-6.0,true);muBox(dw,0.25,0.42,col,cx,fy+4.45,z+6.0,true);
+  for(const e of[-1,1]){const lp=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.9),new THREE.MeshBasicMaterial({color:0xfff4d8}));lp.rotation.x=Math.PI/2;lp.position.set(cx,fy+4.55,z+e*2.6);scene.add(lp);}
+  const pl=new THREE.PointLight(0xfff0d8,0.7,14,2);pl.position.set(cx,fy+3.8,z);scene.add(pl);sh.light=pl;
+  // counter + shopkeeper at the back
+  const kx=X+s*17.6;muBox(1.0,1.1,4,0xf4f0e8,kx,fy+0.55,z);muBox(1.1,0.1,4.1,col,kx,fy+1.12,z);
+  const k=makePerson({hood:false,shirt:col,pants:0x2a3550,skin:pick([0xe8c39e,0xc68642,0x8d5524,0xf1d1b5])});k.root.position.set(X+s*18.8,fy,z);k.root.rotation.y=-s*Math.PI/2;scene.add(k.root);sh.keeper=k;
+  const rnd2=(a,b)=>a+Math.random()*(b-a);const C=[0xe74c3c,0xf1c40f,0x2ecc71,0x3498db,0x9b59b6,0xff7f50,0xffffff];
+  const shelf=(zz)=>{const sx=X+s*14;muBox(2.2,2.6,0.6,0x6a4a2a,sx,fy+1.3,zz);return sx;};
+  if(sh.k==='shoe'){for(const e of[-1,1]){const sx=shelf(z+e*5.4);for(let r=0;r<3;r++)for(let q=0;q<3;q++){const c=pick(C);for(const p of[-0.12,0.12])muBox(0.18,0.14,0.36,c,sx-0.7+q*0.7+p,fy+0.5+r*0.8,z+e*5.2);}}
+    muBox(0.5,0.45,2.4,0x8a5a2a,X+s*13.6,fy+0.23,z+2.2);const mi=new THREE.Mesh(new THREE.PlaneGeometry(1.2,2.2),new THREE.MeshPhongMaterial({color:0xcfe6f2,shininess:120,specular:0xffffff}));mi.position.set(X+s*15.2,fy+1.4,z-5.95);scene.add(mi);}
+  else if(sh.k==='book'){for(const e of[-1,1]){const sx=shelf(z+e*5.4);for(let r=0;r<3;r++)for(let q=0;q<9;q++)muBox(0.16,rnd2(0.45,0.65),0.4,pick(C),sx-0.95+q*0.24,fy+0.45+r*0.8,z+e*5.15,true);}
+    muBox(1.0,0.5,1.0,0x8a2a2a,X+s*14.2,fy+0.25,z-2);muBox(1.0,0.9,0.25,0x8a2a2a,X+s*14.2,fy+0.75,z-2.5);muBox(1.6,0.06,0.9,0x6a4a2a,X+s*14.2,fy+0.8,z+1.8);for(let q=0;q<3;q++)muBox(0.35,0.08,0.5,pick(C),X+s*(13.8+q*0.4),fy+0.87,z+1.8,true);}
+  else if(sh.k==='phone'){for(const e of[-1,0,1]){const tx=X+s*14.6,tz=z+e*3.6;muBox(1.4,0.9,1.0,0xffffff,tx,fy+0.45,tz);for(let q=0;q<3;q++){muBox(0.22,0.03,0.42,0x111111,tx-0.4+q*0.4,fy+0.92,tz);const sc=new THREE.Mesh(new THREE.PlaneGeometry(0.18,0.36),new THREE.MeshBasicMaterial({color:pick([0x3aa0ff,0x40e0a0,0xff60a0])}));sc.rotation.x=-Math.PI/2;sc.position.set(tx-0.4+q*0.4,fy+0.94,tz);scene.add(sc);}}
+    const ad=new THREE.Mesh(new THREE.PlaneGeometry(3,1.6),new THREE.MeshBasicMaterial({color:0x2a4fa8}));ad.position.set(X+s*15,fy+3,z+5.95);ad.rotation.y=Math.PI;scene.add(ad);}
+  else if(sh.k==='pet'){for(const e of[-1,1]){const px=X+s*14.4,pz=z+e*3.6;for(const f of[-1,1])muBox(2.2,0.6,0.08,0xc9c9c9,px,fy+0.3,pz+f*1.1,true);for(const f of[-1,1])muBox(0.08,0.6,2.2,0xc9c9c9,px+f*1.1,fy+0.3,pz,true);
+      const dog=new THREE.Group();const c=e<0?0xc8893a:0xf0f0f0;const b=new THREE.Mesh(BOX,muMat(c));b.scale.set(0.35,0.3,0.6);b.position.y=0.35;dog.add(b);const h=new THREE.Mesh(BOX,muMat(c));h.scale.set(0.3,0.3,0.3);h.position.set(0,0.55,0.38);dog.add(h);
+      for(const ex of[-1,1]){const ear=new THREE.Mesh(BOX,muMat(0x5a3a1a));ear.scale.set(0.08,0.14,0.08);ear.position.set(ex*0.13,0.75,0.38);dog.add(ear);for(const ez of[-1,1]){const l=new THREE.Mesh(BOX,muMat(c));l.scale.set(0.08,0.2,0.08);l.position.set(ex*0.12,0.1,ez*0.22);dog.add(l);}}
+      const n=new THREE.Mesh(BOX,muMat(0x111111));n.scale.set(0.08,0.06,0.04);n.position.set(0,0.55,0.54);dog.add(n);dog.position.set(px,fy,pz);dog.rotation.y=rnd2(0,6);scene.add(dog);(sh.pets=sh.pets||[]).push(dog);}
+    for(let q=0;q<4;q++)muBox(0.5,0.5,0.4,pick([0xe0a050,0x50a0e0,0xe05050]),X+s*(13.4),fy+0.25,z-1+q*0.6);}
+  else if(sh.k==='candy'){for(let q=0;q<6;q++){const jx=X+s*(13.6+(q%3)*1.1),jz=z+(q<3?-4.6:4.6);muBox(0.9,0.8,0.9,0xf4f0e8,jx,fy+0.4,jz);const j=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,0.6,12),new THREE.MeshLambertMaterial({color:0xddf6ff,transparent:true,opacity:0.4,depthWrite:false}));j.position.set(jx,fy+1.1,jz);scene.add(j);
+      for(let r=0;r<6;r++){const b=new THREE.Mesh(new THREE.SphereGeometry(0.08,8,6),muMat(pick(C)));b.position.set(jx+rnd2(-0.15,0.15),fy+0.9+rnd2(0,0.25),jz+rnd2(-0.15,0.15));scene.add(b);}}
+    for(const e of[-1,1]){muBox(0.08,1.8,0.08,0xffffff,X+s*15,fy+0.9,z+e*2.4,true);const lp=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,0.1,20),muMat(e<0?0xff4fa0:0x4fd0ff));lp.rotation.x=Math.PI/2;lp.position.set(X+s*15,fy+2.0,z+e*2.4);scene.add(lp);}}
+  else if(sh.k==='sports'){const sx=X+s*13.8;muBox(0.6,1.2,3,0x333333,sx,fy+0.6,z-4.2);for(let q=0;q<5;q++){const b=new THREE.Mesh(new THREE.SphereGeometry(0.22,10,8),muMat(0xe0701a));b.position.set(sx,fy+1.45,z-5.4+q*0.6);scene.add(b);}
+    muBox(0.1,3.4,0.1,0x666666,X+s*15,fy+1.7,z+5.6,true);muBox(1.2,0.8,0.06,0xffffff,X+s*15,fy+3.2,z+5.5,true);const r=new THREE.Mesh(new THREE.TorusGeometry(0.25,0.025,6,16),muMat(0xff4020));r.rotation.x=Math.PI/2;r.position.set(X+s*15,fy+2.95,z+5.2);scene.add(r);
+    muBox(0.9,0.2,2,0x222222,X+s*14.2,fy+0.1,z+2);muBox(0.08,1.2,0.08,0x444444,X+s*14.2,fy+0.6,z+1.1,true);muBox(0.8,0.06,0.3,0x444444,X+s*14.2,fy+1.2,z+1.1,true);}}
+// ---- what happens at each counter ----
+function muSeen(k){const s=muSv();if(s.seen.includes(k))return;s.seen.push(k);save();Jobs.add('mallup',1);if(s.seen.length<6)feed('Top floor shops visited: '+s.seen.length+' / 6','#ff9ad5');}
+function muLabel(k){if(k==='shoe')return 'Press E: Try Bouncy Sneakers ($50, super jumps for 2 min)';if(k==='book')return 'Press E: Read a book';if(k==='phone')return 'Press E: Try a new ringtone';
+  if(k==='pet')return 'Press E: Pet the puppies';if(k==='candy')return 'Press E: Buy candy ($5, +20 health)';if(k==='sports')return 'Press E: Sports drink ($10, run faster for 1 min)';return '';}
+const MU_BOOKS=['"How to Lose the Cops" by Ima Fastrunner','"Hoodies Through History" (Chapter 1: The First Hood)','"My Life as a Pigeon" by Sir Coo','"The T-Rex Who Loved Pizza"','"Shopping Carts: A Love Story"','"101 Uses for a Rubber Chicken"','"Why Is My Car Flying?" (a true story)'];
+function muUse(k){const sh=MU.shops.find(x=>x.k===k);
+  if(k==='shoe'){if(G.cash<50){feed('Not enough cash.','#f88');return;}cash(-50);MU.bounceT=G.t+120;showMsg('BOUNCY SNEAKERS!',1.6);feed('Jump to try them. They last 2 minutes.','#ff9ad5');tone(500,0.2,'sine',0.12,1200);}
+  else if(k==='book'){if(G.t<MU.readT){feed('You are still reading...','#ccc');return;}MU.readT=G.t+3;feed('You read '+pick(MU_BOOKS)+'. Wow.','#bfe');}
+  else if(k==='phone'){if(G.t<MU.ringT)return;MU.ringT=G.t+2.5;const n=[[880,0],[1175,0.18],[988,0.36],[1319,0.54],[1175,0.72],[1568,0.9]];for(const[f,d]of n)tone(f,0.15,'square',0.07,undefined,d);feed('Phone Plus guy: "Brand new ringtone. Very loud. Very cool."','#bfe');}
+  else if(k==='pet'){if(G.t<MU.petT){feed('The puppies are napping. Try again soon.','#ccc');return;}MU.petT=G.t+20;player.hp=Math.min(100,player.hp+10);tone(600,0.08,'square',0.1,900);tone(700,0.08,'square',0.1,1000,0.15);popText('WOOF!',player.x,player.y+2.6,player.z,'#ffd',0.9);feed('The puppies love you. +10 health.','#bfe');}
+  else if(k==='candy'){if(G.cash<5){feed('Not enough cash.','#f88');return;}cash(-5);player.hp=Math.min(100,player.hp+20);tone(900,0.1,'sine',0.1,1300);feed('Sweet! +20 health.','#ff9ad5');}
+  else if(k==='sports'){if(G.cash<10){feed('Not enough cash.','#f88');return;}cash(-10);INV.energyT=Math.max(INV.energyT||0,G.t)+60;feed('Sports drink! You run faster for 1 minute.','#9cf');tone(400,0.2,'sawtooth',0.08,900);}
+  if(sh&&sh.keeper)sh.keeper.root.rotation.y+=0;}
+// ---- per frame ----
+function muTick(dt){if(!MU.built)return;if(!MALL.in){MU.up=false;return;}
+  MU.up=player.y>4.5&&!G.car;
+  // first time stepping into a shop room counts for the badge
+  if(MU.up){const ax=Math.abs(player.x-MALL.X);if(ax>13.2)for(const sh of MU.shops){if(Math.sign(player.x-MALL.X)===sh.s&&Math.abs(player.z-sh.z)<6){muSeen(sh.k);break;}}}
+  // bouncy sneakers: jumps go higher
+  const onG=player.vy===0;if(MU.bounceT>G.t&&player.vy>7.9&&player.vy<8.1&&MU.wasGround){player.vy=13;}MU.wasGround=onG||player.vy===0;
+  for(const sh of MU.shops)if(sh.pets)for(const d of sh.pets)d.rotation.y+=Math.sin(G.t*2+d.position.z)*dt*0.8;}
+function muInit(){try{muBuild();}catch(e){console.warn('mall top floor',e);}if(!JOBS.some(j=>j.id==='mallup'))JOBS.push(MU_JOB);
+  {const _h=heightAt;heightAt=function(x,z){const h=_h(x,z);if(MU.up&&MALL.in&&muFloorZone(x,z))return Math.max(h,MU_FY);return h;};}
+  {const _c=m2Clamp;m2Clamp=function(pl){if(MU.up){if(!muIn(pl.x,pl.z)){if(muIn(MU.lx,pl.z))pl.x=MU.lx;else if(muIn(pl.x,MU.lz))pl.z=MU.lz;else{pl.x=MU.lx;pl.z=MU.lz;}}MU.lx=pl.x;MU.lz=pl.z;return;}
+    _c(pl);MU.lx=pl.x;MU.lz=pl.z;};}
+  {const _l=extraLabel3;extraLabel3=function(d){if(d.kind&&d.kind.indexOf('mu_')===0)return MU.up?muLabel(d.kind.slice(3)):'';return _l(d);};}
+  {const _p=extraPlace3;extraPlace3=function(d){if(d.kind&&d.kind.indexOf('mu_')===0){if(MU.up)muUse(d.kind.slice(3));return true;}return _p(d);};}}
+
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
 // far away but still updated every frame (thousands of objects and extra lights). Now each area is packed into its own group that is only attached
@@ -12953,7 +13096,7 @@ function loopBody(now){let dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
     for(const v of V){if(v.type==='plane'&&!v.broken)continue;vehicleVisual(v,dt);}
     if(G.car&&G.car.broken&&G.car.type==='plane'&&G.car.y<=0.1){}
     if(player.hp<=0){player.hp=1;knockedOut();}
-    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);stTick(dt);litTick(dt);h2Tick(dt);dcTick(dt);s2Tick(dt);try{tvsTick(dt);}catch(e){console.warn('tvs',e);}try{sclTick(dt);}catch(e){console.warn('scl',e);}try{pvTick(dt);}catch(e){console.warn('pv',e);}try{sw2Tick(dt);}catch(e){console.warn('sw2',e);}rbWatch();roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
+    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);stTick(dt);litTick(dt);h2Tick(dt);dcTick(dt);s2Tick(dt);try{tvsTick(dt);}catch(e){console.warn('tvs',e);}try{sclTick(dt);}catch(e){console.warn('scl',e);}try{pvTick(dt);}catch(e){console.warn('pv',e);}try{sw2Tick(dt);}catch(e){console.warn('sw2',e);}try{muTick(dt);}catch(e){console.warn('mu',e);}rbWatch();roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
     // engine + siren audio
     if(AU.ctx){const v=G.car;AU.engG.gain.setTargetAtTime(v?0.05+Math.min(0.06,Math.abs(v.spd)*0.002):0,AU.ctx.currentTime,0.1);if(v)AU.eng.frequency.setTargetAtTime(v.type==='plane'?60+v.throttle*80:40+Math.abs(v.spd)*3,AU.ctx.currentTime,0.1);
       let near=1e9;for(const c of COPS)near=Math.min(near,dist2(c.x,c.z,player.x,player.z));const sv=G.wanted>0&&near<150*150?0.06*(1-Math.sqrt(near)/150):0;AU.sirG.gain.setTargetAtTime(sv,AU.ctx.currentTime,0.2);AU.sir.frequency.setTargetAtTime(Math.floor(G.t*1.5)%2?950:700,AU.ctx.currentTime,0.05);sndTick(dt);radioTick();AU.radioGain.gain.value=G.car?0.35:0.12;}
@@ -12971,7 +13114,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
