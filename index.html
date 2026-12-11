@@ -12615,6 +12615,161 @@ function muInit(){try{muBuild();}catch(e){console.warn('mall top floor',e);}if(!
   {const _l=extraLabel3;extraLabel3=function(d){if(d.kind&&d.kind.indexOf('mu_')===0)return MU.up?muLabel(d.kind.slice(3)):'';return _l(d);};}
   {const _p=extraPlace3;extraPlace3=function(d){if(d.kind&&d.kind.indexOf('mu_')===0){if(MU.up)muUse(d.kind.slice(3));return true;}return _p(d);};}}
 
+// =====================================================================================
+// GUN WORKSHOP + SHOOTING RANGE (Irfan 2026-12-11: "yes all this").
+// - Attachments for each gun: scope, silencer, laser sight, big mag, front grip (real-looking parts on the gun).
+// - Skins you buy once and put on any gun: camo, neon glow, gold, diamond.
+// - Dual pistols: buy a second one and hold two.
+// - Shooting range in the basement of the Bat and Gun Shop: 30 second rounds, bronze/silver/gold medals per gun.
+// Everything is in the Bat and Gun Shop panel ("GUN WORKSHOP").
+// =====================================================================================
+const GX={quiet:false,side:0,laser:null,dot:null,lt:0,neon:null,camo:null,rin:false};
+const GX_R={in:false,X:-1950,Z:0,round:null,targets:[],door:null};
+const GX_ATT=[{id:'scope',name:'Scope',price:300,desc:'Shots go straighter and farther.'},{id:'sil',name:'Silencer',price:400,desc:'Quiet shots. People do not panic and nobody reports "shots fired".'},
+  {id:'laser',name:'Laser Sight',price:250,desc:'A red laser shows where you aim. A bit more accurate.'},{id:'mag',name:'Big Mag',price:350,desc:'50% more bullets before you reload.'},
+  {id:'grip',name:'Front Grip',price:200,desc:'Less kick and steadier aim.'}];
+const GX_SKINS=[{id:'none',name:'Normal',price:0},{id:'camo',name:'Camo',price:800},{id:'neon',name:'Neon Glow',price:2000},{id:'gold',name:'Gold',price:6000},{id:'diamond',name:'Diamond',price:15000}];
+const GX_JOBS=[{id:'rangeround',name:'First Shots',desc:'Finish a round at the shooting range.',goal:1,reward:100},{id:'rangegold',name:'Sharpshooter',desc:'Win gold at the shooting range with 5 different guns.',goal:5,reward:1000},
+  {id:'gunsmith',name:'Gunsmith',desc:'Put 5 attachments on your guns.',goal:5,reward:300}];
+const GX_MEDAL=[['bronze',12,50],['silver',20,100],['gold',28,200]];
+function gxSv(){sv();if(!SAVE.gx||typeof SAVE.gx!=='object'||Array.isArray(SAVE.gx))SAVE.gx={};const s=SAVE.gx;
+  if(!s.att||typeof s.att!=='object'||Array.isArray(s.att))s.att={};if(!Array.isArray(s.skins))s.skins=[];if(!s.skin||typeof s.skin!=='object'||Array.isArray(s.skin))s.skin={};
+  if(!Array.isArray(s.dual))s.dual=[];if(!s.dualOn||typeof s.dualOn!=='object')s.dualOn={};if(!s.range||typeof s.range!=='object'||Array.isArray(s.range))s.range={};
+  s.skins=s.skins.filter(k=>GX_SKINS.some(x=>x.id===k));s.dual=s.dual.filter(k=>typeof k==='string');return s;}
+const gxCanAtt=w=>w&&w.type==='gun'&&!w.ng&&!w.mini&&!w.ray;
+const gxCanDual=w=>w&&w.type==='gun'&&w.one&&!w.ng&&!w.ray;
+const gxCanSkin=w=>w&&w.type!=='melee'&&w.type!=='throw';
+function gxAtt(id){const a=gxSv().att[id];return a&&typeof a==='object'?a:{};}
+function gxOn(id,k){return gxAtt(id)[k]===1;}
+function gxDual(w){const s=gxSv();return gxCanDual(w)&&s.dual.includes(w.id)&&s.dualOn[w.id]!==0;}
+// ---- stats from attachments (and dual) ----
+function gxApply(w){if(!w||w.type!=='gun')return;if(!w._b)w._b={spread:w.spread,range:w.range,mag:w.mag,snd:w.snd?w.snd.slice():null,rate:w.rate};const b=w._b,d=gxDual(w);
+  if(gxCanAtt(w)){w.spread=(b.spread||0.02)*(gxOn(w.id,'scope')?0.5:1)*(gxOn(w.id,'laser')?0.8:1)*(gxOn(w.id,'grip')?0.85:1)*(d?1.25:1);w.range=(b.range||90)*(gxOn(w.id,'scope')?1.3:1);
+    w.mag=Math.round((b.mag||1)*(gxOn(w.id,'mag')?1.5:1)*(d?2:1));if(b.snd)w.snd=gxOn(w.id,'sil')?[b.snd[0]*0.3,b.snd[1]*0.4,b.snd[2]*0.8]:b.snd.slice();w.rate=(b.rate||0.3)*(d?0.6:1);
+    if(WS.ammo[w.id]!==undefined&&WS.ammo[w.id]>w.mag)WS.ammo[w.id]=w.mag;}}
+function gxApplyAll(){for(const w of WEAPONS)gxApply(w);}
+// ---- parts on the gun ----
+function gxBox(g){const sr=g.rotation.x,sp=g.position.clone();g.rotation.x=0;g.position.set(0,0,0);g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g.children[0]);g.rotation.x=sr;g.position.copy(sp);g.updateMatrixWorld(true);return b;}
+function gxParts(wrap,w){const inner=wrap.children[0];if(!inner)return;const b=gxBox(wrap);if(b.isEmpty())return;const M=RG2M;const P=new THREE.Group();P.userData.att=true;inner.add(P);
+  const L=b.max.z-b.min.z,top=b.max.y,bot=b.min.y,front=b.max.z,small=!!w.one;const by=top-Math.min(small?0.03:0.045,(top-bot)*0.2);let mz=front;
+  const cyl=(r,len,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,14),m);o.rotation.x=Math.PI/2;o.position.set(x,y,z);P.add(o);return o;};
+  const bx=(w2,h,d,m,x,y,z)=>{const o=new THREE.Mesh(BOX,m);o.scale.set(w2,h,d);o.position.set(x,y,z);P.add(o);return o;};
+  if(gxOn(w.id,'scope')){const r=small?0.014:0.021,len=small?0.12:Math.min(0.26,L*0.32),z=b.min.z+L*(small?0.55:0.42),y=top+(small?0.022:0.032);cyl(r,len,M.black,0,y,z);cyl(r*1.25,0.03,M.black,0,y,z+len/2);cyl(r*1.15,0.03,M.black,0,y,z-len/2);
+    const lens=new THREE.Mesh(new THREE.CircleGeometry(r*1.1,12),new THREE.MeshPhongMaterial({color:0x3060a0,shininess:120,specular:0xffffff}));lens.position.set(0,y,z+len/2+0.016);P.add(lens);
+    for(const e of[-0.3,0.3])bx(0.012,y-top+0.004,0.014,M.black,0,(top+y)/2,z+e*len);}
+  if(gxOn(w.id,'sil')){const len=small?0.11:0.16,r=small?0.016:0.02;cyl(r,len,M.black,0,by,front+len/2-0.005);cyl(r*1.05,0.012,M.metal,0,by,front+len-0.004);mz=front+len;}
+  if(gxOn(w.id,'laser')){const z=front-L*(small?0.25:0.22),y=by-(small?0.035:0.045);bx(0.026,0.024,0.06,M.black,0,y,z);const d=new THREE.Mesh(new THREE.CircleGeometry(0.007,8),new THREE.MeshBasicMaterial({color:0xff2020}));d.position.set(0,y,z+0.031);P.add(d);P.userData.laser={y,z:z+0.035};}
+  if(gxOn(w.id,'mag')){if(small)bx(0.032,0.05,0.045,M.black,0,bot-0.02,0.0);else{const m=bx(0.04,0.14,0.065,M.black,0,bot+0.05,b.min.z+L*0.42);m.rotation.x=-0.15;}}
+  if(gxOn(w.id,'grip')&&!small){bx(0.032,0.09,0.035,M.black,0,by-0.09,front-L*0.3);}
+  P.traverse(o=>{if(o.isMesh){o.castShadow=true;o.userData.att=true;}});
+  const mk=new THREE.Object3D();mk.position.set(0,by,mz);P.add(mk);wrap.userData.muzzle=mk;wrap.userData.laser=P.userData.laser||null;}
+// ---- skins ----
+function gxCamoTex(){if(GX.camo)return GX.camo;const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#5a5f3a';g.fillRect(0,0,128,128);
+  for(const col of['#3d4228','#7a6a45','#2a2c1e','#6b7348'])for(let i=0;i<14;i++){g.fillStyle=col;g.beginPath();const x=Math.random()*128,y=Math.random()*128;for(let k=0;k<7;k++){const a=k/7*Math.PI*2,r=6+Math.random()*12;g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);}g.fill();}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);GX.camo=t;return t;}
+function gxSkinMat(id){if(id==='camo')return new THREE.MeshPhongMaterial({map:gxCamoTex(),shininess:10,specular:0x111111});
+  if(id==='gold')return new THREE.MeshPhongMaterial({color:0xd4a52a,specular:0xfff0a0,shininess:110,emissive:0x2a1a00});
+  if(id==='diamond')return new THREE.MeshPhongMaterial({color:0xc8f4ff,specular:0xffffff,shininess:170,emissive:0x0c2a3a});
+  if(id==='neon'){if(!GX.neon)GX.neon=new THREE.MeshPhongMaterial({color:0x151515,emissive:0x00ff88,shininess:60});return GX.neon;}return null;}
+function gxSkin(wrap,w){const id=gxSv().skin[w.id];if(!id||id==='none')return;const m=gxSkinMat(id);if(!m)return;const dark=id==='neon'?null:m;
+  wrap.traverse(o=>{if(!o.isMesh||o.userData.att||o.material&&o.material.isMeshBasicMaterial)return;o.material=m;});}
+// ---- the second pistol ----
+function gxLeft(w){const P=player.P;if(player.gunL){if(player.gunL.parent)player.gunL.parent.remove(player.gunL);player.gunL=null;}if(!P||!gxDual(w))return;
+  const g=makeGunModel(w);g.position.x=0;P.armL.add(g);player.gunL=g;}
+// ---- laser beam ----
+function gxLaserTick(){const w=curWep();const g=player.gunO;const on=g&&g.userData.laser&&!G.car&&player.state==='foot'&&(G.t-WS.lastShot<1.2||WS.mouse||K.KeyF||Touch.fire);
+  if(!GX.laser){GX.laser=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:0.55,depthWrite:false}));GX.dot=new THREE.Mesh(new THREE.SphereGeometry(0.05,8,6),new THREE.MeshBasicMaterial({color:0xff3030}));scene.add(GX.laser);scene.add(GX.dot);}
+  GX.laser.visible=GX.dot.visible=!!on;if(!on)return;GX.lt++;if(GX.lt%2)return;
+  const a=new THREE.Vector3(0,g.userData.laser.y,g.userData.laser.z);g.children[0].localToWorld(a);
+  const tgt=aimTarget(w.range||90,Cam.yaw);let dx=Math.sin(player.h),dz=Math.cos(player.h),dy=0;if(tgt){const d=Math.hypot(tgt.x-a.x,tgt.z-a.z)||1;dx=(tgt.x-a.x)/d;dz=(tgt.z-a.z)/d;dy=(tgt.y-a.y)/d;}
+  const n=Math.hypot(dx,dy,dz);const h=rayHit(a.x,a.y,a.z,dx/n,dy/n,dz/n,Math.min(80,w.range||80));const L=Math.hypot(h.x-a.x,h.y-a.y,h.z-a.z);
+  GX.laser.scale.set(0.012,0.012,L);GX.laser.position.set((a.x+h.x)/2,(a.y+h.y)/2,(a.z+h.z)/2);GX.laser.lookAt(h.x,h.y,h.z);GX.dot.position.set(h.x,h.y,h.z);}
+// ---- workshop panel ----
+function gxWorkshop(){const s=gxSv();panel('GUN WORKSHOP',c=>{c.insertAdjacentHTML('beforeend','<div style="opacity:.8;margin-bottom:6px">Cash: $'+G.cash+'. Pick a gun to add parts, a skin or a second pistol.</div>');
+  for(const w of wepOwned()){if(!gxCanSkin(w))continue;const a=gxAtt(w.id),n=Object.keys(a).filter(k=>a[k]===1).length,sk=s.skin[w.id]||'none';
+    row(c,w.name,(gxCanAtt(w)?n+' parts on':'Skins only')+(sk!=='none'?' - '+GX_SKINS.find(x=>x.id===sk).name+' skin':'')+(gxDual(w)?' - DUAL':''),'Open','b',()=>gxGunPanel(w.id));}
+  c.insertAdjacentHTML('beforeend','<div style="opacity:.75;font-size:13px;margin-top:8px">Skins are bought once, then you can put them on any gun.</div>');});}
+function gxGunPanel(id){const w=WEAPONS.find(x=>x.id===id);if(!w)return;const s=gxSv();const re=()=>gxGunPanel(id);
+  panel(w.name.toUpperCase(),c=>{c.insertAdjacentHTML('beforeend','<div style="opacity:.8;margin-bottom:6px">Cash: $'+G.cash+'</div>');
+    if(gxCanAtt(w)){c.insertAdjacentHTML('beforeend','<h3 style="margin:8px 0 4px;color:#ffcc33">PARTS</h3>');
+      for(const at of GX_ATT){if(w.one&&at.id==='grip')continue;const a=gxAtt(w.id),has=a[at.id]!==undefined,on=a[at.id]===1;
+        row(c,at.name,at.desc+(has?'':' - $'+at.price),has?(on?'Take off':'Put on'):'Buy',has?(on?'d':'b'):'g',()=>{const A=s.att[w.id]=Object.assign({},gxAtt(w.id));
+          if(!has){if(G.cash<at.price){feed('Not enough cash.','#f88');return;}cash(-at.price);A[at.id]=1;Jobs.add('gunsmith',1);try{tone(700,0.08,'square',0.08,1200);}catch(e){}}else A[at.id]=on?0:1;
+          save();gxApply(w);wepAttach();re();});}}
+    if(gxCanDual(w)){const has=s.dual.includes(w.id),on=gxDual(w),pr=Math.max(300,w.price||0);c.insertAdjacentHTML('beforeend','<h3 style="margin:10px 0 4px;color:#ffcc33">DUAL PISTOLS</h3>');
+      row(c,'Second '+w.name,'Hold one in each hand. Shoots faster, double the bullets, a bit less accurate.'+(has?'':' - $'+pr),has?(on?'Use one':'Use two'):'Buy',has?'b':'g',()=>{
+        if(!has){if(G.cash<pr){feed('Not enough cash.','#f88');return;}cash(-pr);s.dual.push(w.id);s.dualOn[w.id]=1;}else s.dualOn[w.id]=on?0:1;save();gxApply(w);wepAttach();re();});}
+    c.insertAdjacentHTML('beforeend','<h3 style="margin:10px 0 4px;color:#ffcc33">SKIN</h3>');
+    for(const sk of GX_SKINS){const own=sk.price===0||s.skins.includes(sk.id),cur=(s.skin[w.id]||'none')===sk.id;
+      row(c,sk.name,own?'':'$'+sk.price+' (then free on every gun)',cur?'On':(own?'Use':'Buy'),own?'b':'g',()=>{if(!own){if(G.cash<sk.price){feed('Not enough cash.','#f88');return;}cash(-sk.price);s.skins.push(sk.id);}
+        s.skin[w.id]=sk.id;save();wepAttach();re();},cur);}
+    row(c,'Back','','Back','b',gxWorkshop);});}
+// ---- shooting range (basement) ----
+function gxTargetTex(){const c=document.createElement('canvas');c.width=64;c.height=80;const g=c.getContext('2d');g.fillStyle='#f4efe2';g.fillRect(0,0,64,80);
+  for(let i=5;i>=1;i--){g.fillStyle=i%2?'#d22':'#f4efe2';g.beginPath();g.arc(32,36,i*5.5,0,Math.PI*2);g.fill();}g.fillStyle='#111';g.font='bold 9px Arial';g.textAlign='center';g.fillText('HOOD RANGE',32,76);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+function gxRangeBuild(){const X=GX_R.X,Z=GX_R.Z,n0=scene.children.length;const mb=(w,h,d,c,x,y,z)=>{const o=new THREE.Mesh(BOX,new THREE.MeshLambertMaterial({color:c}));o.scale.set(w,h,d);o.position.set(X+x,y,Z+z);o.receiveShadow=true;scene.add(o);return o;};
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(26,64),new THREE.MeshLambertMaterial({color:0x7a7a78}));fl.rotation.x=-Math.PI/2;fl.position.set(X,0.02,Z-4);fl.receiveShadow=true;scene.add(fl);
+  const fl2=new THREE.Mesh(new THREE.PlaneGeometry(26,8),new THREE.MeshLambertMaterial({color:0x5a4a3a}));fl2.rotation.x=-Math.PI/2;fl2.position.set(X,0.03,Z+24);scene.add(fl2);
+  for(const s of[-1,1])mb(0.6,7,64,0x8a8f96,s*13.3,3.5,-4);mb(27,7,0.6,0x3a3a3a,0,3.5,-36.3);mb(27,7,0.6,0x8a8f96,0,3.5,28.3);
+  const cl=new THREE.Mesh(new THREE.PlaneGeometry(27,64),new THREE.MeshLambertMaterial({color:0x4a4a4a}));cl.rotation.x=Math.PI/2;cl.position.set(X,7,Z-4);scene.add(cl);
+  for(let i=0;i<6;i++){const lp=new THREE.Mesh(new THREE.PlaneGeometry(10,0.6),new THREE.MeshBasicMaterial({color:0xfff6dc}));lp.rotation.x=Math.PI/2;lp.position.set(X,6.95,Z+20-i*10);scene.add(lp);}
+  const pl=new THREE.PointLight(0xfff0d8,0.8,40,2);pl.position.set(X,6,Z+10);scene.add(pl);const pl2=new THREE.PointLight(0xfff0d8,0.6,40,2);pl2.position.set(X,6,Z-18);scene.add(pl2);
+  // shooting booths
+  mb(26,1.1,0.6,0x5a5f66,0,0.55,19.5);for(let i=-2;i<=2;i++){mb(0.15,2.4,2.4,0x3a3f46,i*5+2.5,1.2,20.6);}mb(26,0.12,0.9,0x2a2a2a,0,1.16,19.6);
+  for(let i=-2;i<=2;i++){mb(0.08,0.02,56,0xd8c060,i*5+2.5,0.04,-8);}// lane lines
+  mb(26,4,1.2,0x2a2a2a,0,2,-35);// backstop
+  for(const s of[-1,1])for(let k=0;k<4;k++)mb(0.3,0.3,0.3,0xffcc33,s*12.9,5.6,15-k*12);
+  const sg=makeSign('HOOD SHOOTING RANGE','#1a1a1a','#ffcc33',8,1.2);sg.position.set(X,5.4,Z+27.9);sg.rotation.y=Math.PI;scene.add(sg);
+  const sg2=makeSign('EYES AND EARS ON','#c0392b','#fff',5,0.9);sg2.position.set(X+8,3.2,Z+27.9);sg2.rotation.y=Math.PI;scene.add(sg2);
+  // targets (12 posts on 5 lanes at different distances)
+  const tex=gxTargetTex(),tm=new THREE.MeshLambertMaterial({map:tex,side:THREE.DoubleSide});
+  for(let i=0;i<12;i++){const lane=i%5-2,dist=8+Math.floor(i/5)*12+(i%3)*3,x=lane*5+2.5-(lane===2?5:0),z=19-dist;const g=new THREE.Group();g.position.set(X+x,0,Z+z);scene.add(g);
+    const post=new THREE.Mesh(BOX,new THREE.MeshLambertMaterial({color:0x6a4a2a}));post.scale.set(0.1,1.1,0.1);post.position.y=0.55;g.add(post);
+    const hinge=new THREE.Group();hinge.position.y=1.1;g.add(hinge);const bd=new THREE.Mesh(new THREE.PlaneGeometry(0.95,1.2),tm);bd.position.y=0.6;hinge.add(bd);
+    const t={g,hinge,x:X+x,z:Z+z,bx:X+x,up:0,want:0,t:0,mv:0,on:false};hinge.rotation.x=-Math.PI/2;GX_R.targets.push(t);
+    XT.push({get on(){return t.on;},get x(){return t.x;},y:1.7,get z(){return t.z;},r:0.6,hh:0.75,hit(){gxTargetHit(t);}});}
+  addPlace('gx_range',X,Z+21.8,2.2,'Range Counter');addPlace('gx_rout',X-9,Z+26.5,2,'Exit');
+  const dr=mb(2.4,3.6,0.2,0x6a4a2a,-9,1.8,28);m2Sign('EXIT','#14833b','#fff',1.4,0.5,X-9,3.9,Z+27.85,Math.PI);
+  zoneAdopt('range',n0);}
+function gxTargetHit(t){if(!t.on||!GX_R.round)return;t.on=false;t.want=0;const R=GX_R.round;const pts=t.mv?2:1;R.score+=pts;
+  try{tone(1500,0.06,'square',0.08,2200);}catch(e){}if(Math.random()<0.4)popText(t.mv?'+2 MOVING!':pick(['BULLSEYE!','NICE!','+1']),t.x,2.6,t.z,'#ffcc33',0.7);modeHud('RANGE: '+R.score+' points - '+Math.ceil(R.t)+' s');}
+function gxRangeEnter(){if(G.wanted>=1){feed('Range guy: "Not with cops after you. Lose them first."','#ff9');return;}const d=W.interact.find(q=>q.kind==='bats');GX_R.door=d?{x:d.x,z:d.z}:{x:0,z:30};closePanels();
+  fadeDo(()=>{b3Enter(GX_R,GX_R.X,GX_R.Z+24,Math.PI,'HOOD SHOOTING RANGE');Cam.yaw=Math.PI;feed('Walk to the counter and press E to start a 30 second round with the gun you hold.','#ffcc33');});}
+function gxRangeLeave(){gxRoundEnd(true);fadeDo(()=>{GX_R.in=false;const d=GX_R.door||{x:0,z:30};b3Leave(d.x,d.z+4,0);});}
+function gxRoundStart(){const w=curWep();if(w.type!=='gun'||w.ng&&w.id!=='cal50'&&w.id!=='crossbow'){feed('Hold a real gun for the range (press X to switch).','#ff9');return;}if(GX_R.round)return;
+  GX_R.round={w:w.id,t:30,score:0,next:0.6};for(const t of GX_R.targets){t.on=false;t.want=0;}WS.ammo[w.id]=w.mag;WS.rel=0;showMsg('GO!',1);try{play('whistle',0.5);}catch(e){}}
+function gxRoundEnd(quiet){const R=GX_R.round;if(!R)return;GX_R.round=null;for(const t of GX_R.targets){t.on=false;t.want=0;}modeHud('');if(quiet)return;
+  const s=gxSv(),w=WEAPONS.find(x=>x.id===R.w),best=s.range[R.w]||0;let got=0,pay=0,name='';for(let i=0;i<3;i++)if(R.score>=GX_MEDAL[i][1])got=i+1;
+  for(let i=best;i<got;i++){pay+=GX_MEDAL[i][2];}if(got>best){s.range[R.w]=got;name=GX_MEDAL[got-1][0].toUpperCase();if(got===3)Jobs.add('rangegold',1);}
+  Jobs.add('rangeround',1);save();if(pay)cash(pay);
+  showMsg(got?(GX_MEDAL[got-1][0].toUpperCase()+' MEDAL!'):'NO MEDAL',2.2);feed('Range: '+R.score+' points with the '+(w?w.name:'gun')+'. Bronze 12, silver 20, gold 28.'+(name?' New best: '+name+' (+$'+pay+')':''),'#ffcc33');}
+function gxRangeTick(dt){if(!GX_R.in)return;const p=player,X=GX_R.X,Z=GX_R.Z;p.x=clamp(p.x,X-12.6,X+12.6);p.z=clamp(p.z,Z+20.4,Z+27.4);if(G.wanted){G.wanted=0;G.maxWant=0;}
+  const R=GX_R.round;for(const t of GX_R.targets){const goal=t.on?0:-Math.PI/2;t.hinge.rotation.x+=(goal-t.hinge.rotation.x)*Math.min(1,dt*12);if(t.on){t.t-=dt;if(t.mv){t.x=t.bx+Math.sin(G.t*2.2+t.bx)*1.8;t.g.position.x=t.x;}if(t.t<=0)t.on=false;}}
+  if(!R)return;const w=curWep();if(w.id!==R.w){feed('You switched guns. Round over.','#ff9');gxRoundEnd(false);return;}WS.ammo[w.id]=w.mag;WS.rel=0;
+  R.t-=dt;R.next-=dt;if(R.next<=0){R.next=rnd(0.6,1.0);const free=GX_R.targets.filter(t=>!t.on);const up=GX_R.targets.length-free.length;if(free.length&&up<4){const t=pick(free);t.on=true;t.t=rnd(2.2,3);t.mv=Math.random()<0.3?1:0;if(!t.mv){t.x=t.bx;t.g.position.x=t.x;}}}
+  if(Math.floor(R.t+dt)!==Math.floor(R.t))modeHud('RANGE: '+R.score+' points - '+Math.max(0,Math.ceil(R.t))+' s');if(R.t<=0)gxRoundEnd(false);}
+// ---- init ----
+function gxInit(){gxSv();for(const j of GX_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);
+  try{if(typeof ZONES!=='undefined'&&!ZONES.some(z=>z.id==='range'))ZONES.push({id:'range',hit:(c)=>Math.abs(c.x-GX_R.X)<40&&Math.abs(c.z-GX_R.Z)<45,on:()=>GX_R.in});}catch(e){}
+  try{gxRangeBuild();}catch(e){console.warn('range',e);}gxApplyAll();
+  {const _m=makeGunModel;makeGunModel=function(w){const g=_m.apply(this,arguments);try{if(w&&w.type!=='melee'&&w.type!=='throw'&&!w.mini){if(gxCanAtt(w))gxParts(g,w);gxSkin(g,w);}else if(w&&w.mini)gxSkin(g,w);}catch(e){console.warn('gx parts',e);}return g;};}
+  {const _a=wepAttach;wepAttach=function(){_a.apply(this,arguments);try{gxLeft(curWep());}catch(e){}};}
+  {const _f=fireOnce;fireOnce=function(w){const sil=w&&gxCanAtt(w)&&gxOn(w.id,'sil');const gt=G.gunT;if(sil||GX_R.in)GX.quiet=true;let r;try{r=_f.apply(this,arguments);}finally{GX.quiet=false;}
+    try{if(sil||GX_R.in){G.gunT=gt;WS.shotHeat=Math.max(0,WS.shotHeat-1);}if(gxDual(w)){GX.side^=1;if(GX.side&&player.gunL){const p=new THREE.Vector3(0,0.12,0.45);player.gunL.children[0].localToWorld(p);flash(p.x,p.y,p.z,0.14);}}}catch(e){}return r;};}
+  {const _w=witness;witness=function(){if(GX.quiet)return;return _w.apply(this,arguments);};}
+  {const _l=extraLabel3;extraLabel3=function(d){if(d.kind==='gx_range')return GX_R.round?'':'Press E: Start a 30 second round ('+curWep().name+')';if(d.kind==='gx_rout')return 'Press E: Back upstairs to the shop';return _l(d);};}
+  {const _p=extraPlace3;extraPlace3=function(d){if(d.kind==='gx_range'){gxRoundStart();return true;}if(d.kind==='gx_rout'){gxRangeLeave();return true;}return _p(d);};}
+  {const _g=gunShopRows;gunShopRows=function(c,re){c.insertAdjacentHTML('beforeend','<h3 style="margin:14px 0 6px;color:#ffcc33">GUN WORKSHOP</h3>');
+    row(c,'Parts, skins and dual pistols','Scopes, silencers, laser sights, big mags, grips, gold and diamond skins.','Open','g',gxWorkshop);
+    row(c,'Shooting Range (basement)','30 second rounds with the gun you hold. Win medals and cash.','Go down','g',gxRangeEnter);
+    return _g.apply(this,arguments);};}
+  {const _t=wepTick;wepTick=function(dt){_t(dt);try{gxTick(dt);}catch(e){}};}}
+function gxTick(dt){gxRangeTick(dt);gxLaserTick();const w=curWep();const P=player.P;
+  if(player.gunL&&P&&!G.car){const aiming=G.t-WS.lastShot<1.2||WS.mouse||K.KeyF||Touch.fire;if(aiming){P.armL.rotation.set(-1.5,0,0.05);}}
+  if(GX.neon){const h=(G.t*0.15)%1;GX.neon.emissive.setHSL(h,1,0.45);}
+  if(gxCanAtt(w)&&gxOn(w.id,'grip')&&G.t-WS.lastShot<0.02&&P)P.armR.rotation.x+=0.12;}
+
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
 // far away but still updated every frame (thousands of objects and extra lights). Now each area is packed into its own group that is only attached
@@ -13114,7 +13269,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
