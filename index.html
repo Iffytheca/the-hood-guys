@@ -13611,6 +13611,114 @@ function swimInit(){
   {const _f=fwWater;fwWater=function(x,z){return _f(x,z)||xwDepth(x,z)>0.3;};}
   {const _w=wepTick;wepTick=function(dt){_w(dt);try{xwTick(dt);}catch(e){}};}}
 
+// =====================================================================================
+// HOOD STRIP + CITY EVENTS (Irfan 2026-12-11: "make the city alive, it needs something").
+// Roadside strip along the zoo road (z=120, x 255..760): Hood Diner, Star Motel, Moonlight Drive-In.
+// South side: Hood Fair (stalls, carousel, bandstand with a band and a dancing crowd).
+// Parade: every few minutes floats and marchers roll east along the zoo road.
+// Everything is blocky voxel boxes. One group, only visible when you are near (cheap).
+// =====================================================================================
+const STR={g:null,t:0,band:[],crowd:[],car:null,screen:null,scTex:null,scT:0,par:null,parT:60,musT:0,beat:0,near:false,built:false,dN:null};
+const STR_LM={};
+function sMat(c,op){const k=c+'|'+(op||1);if(!STR_LM[k]){STR_LM[k]=new THREE.MeshLambertMaterial(op?{color:c,transparent:true,opacity:op}:{color:c});STR_LM[k].color.convertSRGBToLinear();}return STR_LM[k];}
+function sBas(c){const k='b'+c;if(!STR_LM[k])STR_LM[k]=new THREE.MeshBasicMaterial({color:c,fog:false});return STR_LM[k];}
+function sB(w,h,d,c,x,y,z,p){const m=box(w,h,d,typeof c==='number'?sMat(c):c,x,y,z,p||STR.g);m.castShadow=false;return m;}
+function sSolid(x,z,w,d,h){addSolid(x-w/2,z-d/2,x+w/2,z+d/2,h);}
+function sSign(text,bg,fg,w,h,x,y,z,ry,p){const s=makeSign(text,bg,fg,w,h);scene.remove(s);s.position.set(x,y,z);s.rotation.y=ry||0;(p||STR.g).add(s);return s;}
+// small blocky parked car (faces +z)
+function sCar(x,z,ry,c){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;STR.g.add(g);
+  sB(2.0,0.7,4.2,c,0,0.65,0,g);sB(1.7,0.6,2.2,c,0,1.25,-0.2,g);sB(1.72,0.4,1.0,0x9fd4ee,0,1.28,0.45,g);sB(1.72,0.4,1.0,0x9fd4ee,0,1.28,-0.9,g);
+  for(const sx of[-1,1])for(const sz of[-1.3,1.3])sB(0.3,0.6,0.7,0x222222,1.0*sx,0.3,sz,g);sB(1.6,0.2,0.1,0xffe9a0,0,0.7,2.12,g);return g;}
+function sPerson(x,z,h,o,p){const P=makePerson(o||{});P.root.position.set(x,0,z);P.root.rotation.y=h||0;(p||STR.g).add(P.root);return P;}
+function sStall(x,z,col,label,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;STR.g.add(g);
+  sB(3.2,1.0,1.4,0x9a6a3a,0,0.5,0,g);for(const sx of[-1,1])sB(0.12,2.6,0.12,0x6a4a2a,1.5*sx,1.3,0.6,g);
+  for(let i=0;i<6;i++)sB(0.54,0.12,1.7,i%2?0xffffff:col,-1.35+i*0.54,2.65,0.3,g).rotation.x=0.18;
+  sSign(label,'#222','#ffd24a',2.2,0.5,0,3.2,0.55,0,g);for(let i=0;i<5;i++)sB(0.4,0.3,0.4,[0xe74c3c,0xf1c40f,0x2ecc71,0xff7f50,0x9b59b6][i],-1.1+i*0.55,1.15,0.1,g);return g;}
+function strBuild(){const g=new THREE.Group();g.name='strip';STR.g=g;scene.add(g);
+  // ---- Hood Diner (north side, x 400) ----
+  {const x=595,z=100;sB(15,5,9,0xd9d4c4,x,2.5,z);sB(15.4,0.6,9.4,0xd8332a,x,5.3,z);sB(15.4,0.5,0.3,0xffffff,x,4.0,z+4.7);
+    for(let i=0;i<7;i++)sB(1.0,0.3,0.32,i%2?0xffffff:0xd8332a,x-6.6+i*2.2,4.35,z+4.75);
+    sB(12,1.8,0.2,0x9fd4ee,x,2.3,z+4.55);sB(1.8,3,0.2,0x6a4a2a,x+5.2,1.5,z+4.55);
+    sSign('HOOD DINER','#d8332a','#ffffff',8,1.6,x,6.5,z+4.8,0);sB(0.3,9,0.3,0x888888,x-10,4.5,z+7);sSign('EAT','#ffd24a','#d8332a',3,1.2,x-10,9,z+7,0);
+    sB(1.0,0.3,3.6,0x333333,x,0.02,z+8.5);sSolid(x,z,15.4,9.4,5);
+    for(const dx of[-4.5,-1.5,1.5]){sB(1.8,0.12,1.2,0x9a6a3a,x+dx,0.95,z+7.2);sB(0.2,0.9,0.2,0x6a4a2a,x+dx,0.45,z+7.2);for(const s of[-1,1])sB(1.8,0.1,0.4,0xd8332a,x+dx,0.5,z+7.2+s*1.0);}
+    sPerson(x-1.5,z+8.3,Math.PI,{}).body.position.y=-0.4;sPerson(x+1.5,z+6.1,0,{});
+    W.interact.push({x:x+5.2,z:z+6.2,r:2.4,kind:'str_diner',name:'Hood Diner',cool:0});
+    sCar(x+13,z+12,Math.PI/2,0xf1c40f);sCar(x-14,z+14,Math.PI/2,0x3a86d8);}
+  // ---- Star Motel (x 470..530) ----
+  {const x=640,z=96;sB(34,3.2,8,0xc9a77a,x,1.6,z);sB(34,3.2,8,0xb98f5a,x,4.8,z);sB(35,0.5,9,0x6a3a2a,x,6.6,z);
+    for(let i=0;i<8;i++){const dx=x-14+i*4;sB(1.2,2.2,0.2,[0xd8332a,0x3a86d8][i%2],dx,1.1,z+4.05);sB(1.4,1.1,0.2,0x9fd4ee,dx+1.5,1.9,z+4.05);sB(1.2,2.2,0.2,[0xd8332a,0x3a86d8][i%2],dx,4.3,z+4.05);sB(1.4,1.1,0.2,0x9fd4ee,dx+1.5,5.1,z+4.05);}
+    sB(36,0.15,1.6,0x777777,x,3.25,z+4.9);for(const dx of[-16,-6,6,16])sB(0.15,3.2,0.15,0x777777,x+dx,1.6,z+5.6);
+    sB(0.4,11,0.4,0x888888,x-20,5.5,z+9);sSign('STAR MOTEL','#2a2a6a','#ffd24a',6,1.5,x-20,11.5,z+9,0);sSign('VACANCY','#111','#5dff6a',3.4,0.8,x-20,9.6,z+9,0);
+    sSolid(x,z,35,9,6.8);sB(18,0.02,6,0x4a4a48,x,0.02,z+8);
+    sCar(x-11,z+9,0,0xe67e22);sCar(x-3,z+9,0,0x2ecc71);sCar(x+9,z+9,0,0xffffff);sCar(x+15,z+9,0,0x9b59b6);
+    // pool
+    sB(10,0.15,6,0x6fd0f0,x+30,0.08,z+6);sB(10.6,0.25,6.6,0xdddddd,x+30,0.05,z+6);for(const px of[-3,3])sB(0.1,0.1,0.1,0xffffff,x+30+px,0.2,z+6);}
+  // ---- Moonlight Drive-In (x 600..720) ----
+  {const x=720,z=40;sB(26,13,1.2,0x2a2a30,x,8,z);const sc=new THREE.Mesh(BOX,sBas(0xffffff));sc.scale.set(23,10.5,0.2);sc.position.set(x,8.2,z+0.7);g.add(sc);STR.screen=sc;
+    for(const dx of[-8,8])sB(1.0,2.2,1.0,0x555555,x+dx,1.1,z-0.2);sSign('MOONLIGHT DRIVE-IN','#111','#ffd24a',10,1.4,x,14.4,z+0.7,0);sSolid(x,z,26,1.6,14);
+    sB(70,0.03,52,0x6a665e,x,0.02,z+30);
+    for(let r=0;r<3;r++)for(let c=0;c<4;c++){const cx=x-24+c*16,cz=z+14+r*12;if((r*4+c)%3===1)continue;sCar(cx,cz,Math.PI,[0xd8332a,0x3a86d8,0xf1c40f,0x2ecc71,0xff7f50,0x9b59b6,0xffffff][(r*4+c)%7]);sB(0.1,1.2,0.1,0x333333,cx+2.2,0.6,cz);}
+    sB(7,3,5,0xe8e2d0,x+30,1.5,z+40);sB(8,0.5,6,0xd8332a,x+30,3.2,z+40);sSign('SNACKS','#d8332a','#fff',4,1,x+30,2.2,z+37.4,0);sSolid(x+30,z+40,7,5,3);
+    W.interact.push({x:x+30,z:z+36,r:2.6,kind:'str_snack',name:'Drive-In Snacks',cool:0});
+    // ticket booth + sign out front by the road
+    sB(2.4,3,2.4,0xffffff,x-20,1.5,z+42);sB(3,0.4,3,0xd8332a,x-20,3.2,z+42);sSolid(x-20,z+42,2.4,2.4,3);
+    const sCv=document.createElement('canvas');sCv.width=256;sCv.height=128;STR.scCv=sCv;STR.scTex=new THREE.CanvasTexture(sCv);STR.scTex.encoding=THREE.sRGBEncoding;sc.material=new THREE.MeshBasicMaterial({map:STR.scTex,fog:false});}
+  // ---- Hood Fair (south side, x 400..470, z 138..176) ----
+  {const x0=592,z0=150;sB(60,0.03,40,0x8f8a72,x0+10,0.02,z0+10);
+    sStall(x0-10,z0-6,0xd8332a,'COTTON CANDY',0);sStall(x0-3,z0-6,0x3a86d8,'POPCORN',0);sStall(x0+4,z0-6,0xf1c40f,'LEMONADE',0);sStall(x0+11,z0-6,0x2ecc71,'BALLOON POP',0);
+    // carousel
+    const car=new THREE.Group();car.position.set(x0+30,0,z0+8);g.add(car);STR.car=car;sB(9,0.4,9,0xcccccc,0,0.2,0,car);sB(0.5,4.6,0.5,0xffd24a,0,2.4,0,car);
+    for(let i=0;i<6;i++){const a=i/6*6.283,hx=Math.cos(a)*3.2,hz=Math.sin(a)*3.2;sB(0.14,3.4,0.14,0xcccccc,hx,1.9,hz,car);sB(0.9,0.8,1.6,[0xe74c3c,0xf1c40f,0x3498db,0x2ecc71,0xff7f50,0xffffff][i],hx,1.2,hz,car).rotation.y=-a;}
+    const roof=new THREE.Mesh(new THREE.ConeGeometry(5.4,1.8,6),sMat(0xd8332a));roof.position.set(0,4.8,0);car.add(roof);sSolid(x0+30,z0+8,9,9,3);
+    // bandstand
+    const bx=x0+8,bz=z0+14;sB(10,0.6,5,0x9a6a3a,bx,0.3,bz);for(const dx of[-4.8,4.8])sB(0.2,4,0.2,0x6a4a2a,bx+dx,2.5,bz-2.2);sB(11,0.4,6,0xd8332a,bx,4.6,bz);sSign('THE HOOD BAND','#111','#ffd24a',5,1.0,bx,4.0,bz+2.4,0);
+    const cols=[0xe74c3c,0x3498db,0xf1c40f];for(let i=0;i<3;i++){const P=sPerson(bx-3+i*3,bz,0,{shirt:cols[i],hood:i===1});P.root.position.y=0.6;STR.band.push({P,ph:i});}
+    sB(0.6,0.5,0.6,0xcc2222,bx-3,0.9,bz+1.2);sB(0.8,0.1,0.8,0xdddddd,bx,0.95,bz+1.4);
+    for(let i=0;i<10;i++){const P=sPerson(bx-6+(i%5)*3+rnd(-0.6,0.6),bz+6+Math.floor(i/5)*2.4,Math.PI,{});STR.crowd.push({P,ph:rnd(0,6)});}
+    sSolid(bx,bz,10,5,4);
+    // string lights
+    for(let i=0;i<14;i++)sB(0.25,0.25,0.25,[0xff5a5a,0xffd24a,0x5dff8a,0x5aaaff][i%4],x0-12+i*3,3.6+Math.sin(i)*0.2,z0+2,g).material=sBas([0xff5a5a,0xffd24a,0x5dff8a,0x5aaaff][i%4]);
+    sSign('HOOD FAIR','#d8332a','#ffd24a',7,1.8,x0+10,6.8,z0-9,Math.PI);sB(0.4,6,0.4,0x888888,x0+10,3,z0-9);
+    for(const [px,pz] of [[x0-12,z0+2],[x0+14,z0+2],[x0+22,z0+14]]){sPerson(px,pz,rnd(0,6),{});}
+    for(let i=0;i<5;i++){const P=sPerson(x0-10+i*3.4,z0-3+rnd(-0.4,0.4),0,{});STR.crowd.push({P,ph:rnd(0,6),lite:true});}}
+  // ---- parade ----
+  {const par={g:new THREE.Group(),on:false,x:260,ph:0,march:[]};par.g.visible=false;scene.add(par.g);STR.par=par;
+    const floatBox=(fx,col,txt)=>{const f=new THREE.Group();f.position.set(fx,0,0);par.g.add(f);sB(3,0.5,7,0x333333,0,0.5,0,f);sB(3.2,2.4,6.6,col,0,1.8,0,f);sB(3.4,0.3,7,0xffd24a,0,3.2,0,f);
+      for(let i=0;i<4;i++)sB(0.3,0.3,0.3,[0xff5a5a,0xffd24a,0x5dff8a,0x5aaaff][i],0,3.6,-2.6+i*1.7,f).material=sBas([0xff5a5a,0xffd24a,0x5dff8a,0x5aaaff][i]);
+      sSign(txt,'#111','#ffd24a',5,1.0,1.75,2.2,0,Math.PI/2,f);sSign(txt,'#111','#ffd24a',5,1.0,-1.75,2.2,0,-Math.PI/2,f);return f;};
+    par.floats=[floatBox(-8,0xd8332a,'HOOD PARADE'),floatBox(-45,0x3a86d8,'HOODIES RULE'),floatBox(-80,0x2ecc71,'WELCOME')];
+    const rotMat=0;for(let i=0;i<8;i++){const P=makePerson({shirt:[0xd8332a,0x3a86d8,0xf1c40f,0x2ecc71][i%4],pants:0x222222});P.root.position.set(-18-i*2.2,0,(i%2?1.6:-1.6));P.root.rotation.y=Math.PI/2;par.g.add(P.root);par.march.push({P,ph:i});}
+    par.g.position.set(260,0,121.6);}
+  g.visible=false;}
+// ---- music: simple pentatonic loop, volume by distance ----
+const STR_SC=[261,293,329,392,440,523,587,659];
+function strMusic(dt,dist,x){if(dist>70)return;STR.musT-=dt;if(STR.musT>0)return;STR.musT=0.42;STR.beat++;const v=Math.max(0.02,0.1*(1-dist/70));
+  const m=[0,2,4,2,5,4,2,0,3,4,5,7,5,4,2,4][STR.beat%16];tone(STR_SC[m],0.3,'triangle',v,0,0);if(STR.beat%2===0)tone(STR_SC[m]/2,0.35,'sine',v*0.8,0,0);if(STR.beat%4===0)noise(0.06,v*0.8,300,0);}
+function strScreen(dt){STR.scT+=dt;if(STR.scT<0.25)return;STR.scT=0;const c=STR.scCv.getContext('2d'),t=G.t,w=256,h=128;
+  c.fillStyle=isNight()?'#1b2a6a':'#6ab0f0';c.fillRect(0,0,w,h);c.fillStyle='#2f9a3a';c.fillRect(0,96,w,32);
+  c.fillStyle='#ffd24a';c.beginPath();c.arc(30+((t*12)%200),24,12,0,7);c.fill();
+  const bx=((t*40)%220)+10,by=96-Math.abs(Math.sin(t*3))*50;c.fillStyle='#d8332a';c.fillRect(bx,by-16,18,16);c.fillStyle='#fff';c.fillRect(bx+10,by-12,5,5);
+  c.fillStyle='#fff';c.font='bold 14px Arial';c.fillText('HOOD CARTOONS',60,18);STR.scTex.needsUpdate=true;}
+function strTick(dt){if(!STR.built)return;STR.t+=dt;const px=player.x,pz=player.z;
+  const dS=Math.hypot(px-670,pz-100);const near=dS<260;if(near!==STR.near){STR.near=near;STR.g.visible=near;}
+  // parade timing (always, so it can start when you are close)
+  const par=STR.par;
+  if(!par.on){STR.parT-=dt;if(STR.parT<=0&&!(typeof b3In==='function'&&b3In())&&px>180&&px<900&&Math.abs(pz-120)<200){par.on=true;par.x=262;par.g.visible=true;popText('PARADE!',player.x,3.2,player.z,'#ffd24a',1);}}
+  else{par.x+=dt*5.5;par.g.position.x=par.x;par.ph+=dt;
+    for(const m of par.march){const s=Math.sin(par.ph*6+m.ph*0.9);m.P.legL.rotation.x=s*0.7;m.P.legR.rotation.x=-s*0.7;m.P.armL.rotation.x=-s*0.6;m.P.armR.rotation.x=s*0.6;}
+    const dp=Math.hypot(par.x-px,121-pz);if(dp<60&&Math.floor(par.ph*2)!==STR.pb){STR.pb=Math.floor(par.ph*2);const v=Math.max(0.03,0.2*(1-dp/60));noise(0.08,v,160,0);tone(110,0.12,'square',v*0.5,0,0);if(STR.pb%4===0)tone(660,0.15,'triangle',v*0.6,0,0);}
+    if(par.x>800||Math.hypot(par.x-px,121-pz)>700){par.on=false;par.g.visible=false;STR.parT=rnd(150,240);}}
+  if(!STR.near)return;
+  STR.car.rotation.y+=dt*0.6;
+  for(const b of STR.band){const s=Math.sin(STR.t*6+b.ph);b.P.armL.rotation.x=-0.9+s*0.5;b.P.armR.rotation.x=-0.9-s*0.5;b.P.head.rotation.z=s*0.12;}
+  for(const c of STR.crowd){const s=Math.sin(STR.t*5+c.ph);c.P.root.position.y=Math.max(0,s)*0.18;c.P.armL.rotation.x=c.lite?0:-2.2+s*0.4;c.P.armR.rotation.x=c.lite?0:-2.2-s*0.4;}
+  strScreen(dt);
+  const dF=Math.hypot(px-(592+8),pz-(164));strMusic(dt,dF,0);}
+function strInit(){try{strBuild();STR.built=true;}catch(e){console.warn('strip build',e);return;}
+  {const _l=extraLabel3;extraLabel3=function(d){if(d.kind==='str_diner')return 'Press E: Diner burger meal ($8, +30 health)';if(d.kind==='str_snack')return 'Press E: Drive-in snacks ($4, +12 health)';return _l(d);};}
+  {const _p=extraPlace3;extraPlace3=function(d){if(d.kind==='str_diner'||d.kind==='str_snack'){const pr=d.kind==='str_diner'?8:4,hp=d.kind==='str_diner'?30:12;if(G.cash<pr){feed('Not enough cash.','#f88');return true;}cash(-pr);player.hp=Math.min(100,player.hp+hp);play('coin',0.4);popText('YUM!',player.x,2.6,player.z,'#ffd060',0.9);return true;}return _p(d);};}}
+
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
 // far away but still updated every frame (thousands of objects and extra lights). Now each area is packed into its own group that is only attached
@@ -14095,7 +14203,7 @@ function loopBody(now){let dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
     for(const v of V){if(v.type==='plane'&&!v.broken)continue;vehicleVisual(v,dt);}
     if(G.car&&G.car.broken&&G.car.type==='plane'&&G.car.y<=0.1){}
     if(player.hp<=0){player.hp=1;knockedOut();}
-    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);stTick(dt);litTick(dt);h2Tick(dt);dcTick(dt);s2Tick(dt);try{tvsTick(dt);}catch(e){console.warn('tvs',e);}try{sclTick(dt);}catch(e){console.warn('scl',e);}try{pvTick(dt);}catch(e){console.warn('pv',e);}try{sw2Tick(dt);}catch(e){console.warn('sw2',e);}try{muTick(dt);}catch(e){console.warn('mu',e);}try{zooTick(dt);}catch(e){console.warn('zoo',e);}try{atTick(dt);}catch(e){console.warn('at',e);}try{fwTick(dt);}catch(e){console.warn('fw',e);}try{bzTick(dt);}catch(e){console.warn('bz',e);}try{gpgTick(dt);}catch(e){console.warn('gpg',e);}rbWatch();roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
+    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);stTick(dt);litTick(dt);h2Tick(dt);dcTick(dt);s2Tick(dt);try{tvsTick(dt);}catch(e){console.warn('tvs',e);}try{sclTick(dt);}catch(e){console.warn('scl',e);}try{pvTick(dt);}catch(e){console.warn('pv',e);}try{sw2Tick(dt);}catch(e){console.warn('sw2',e);}try{muTick(dt);}catch(e){console.warn('mu',e);}try{zooTick(dt);}catch(e){console.warn('zoo',e);}try{atTick(dt);}catch(e){console.warn('at',e);}try{fwTick(dt);}catch(e){console.warn('fw',e);}try{bzTick(dt);}catch(e){console.warn('bz',e);}try{strTick(dt);}catch(e){console.warn('str',e);}try{gpgTick(dt);}catch(e){console.warn('gpg',e);}rbWatch();roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
     // engine + siren audio
     if(AU.ctx){const v=G.car;AU.engG.gain.setTargetAtTime(v?0.05+Math.min(0.06,Math.abs(v.spd)*0.002):0,AU.ctx.currentTime,0.1);if(v)AU.eng.frequency.setTargetAtTime(v.type==='plane'?60+v.throttle*80:40+Math.abs(v.spd)*3,AU.ctx.currentTime,0.1);
       let near=1e9;for(const c of COPS)near=Math.min(near,dist2(c.x,c.z,player.x,player.z));const sv=G.wanted>0&&near<150*150?0.06*(1-Math.sqrt(near)/150):0;AU.sirG.gain.setTargetAtTime(sv,AU.ctx.currentTime,0.2);AU.sir.frequency.setTargetAtTime(Math.floor(G.t*1.5)%2?950:700,AU.ctx.currentTime,0.05);sndTick(dt);radioTick();AU.radioGain.gain.value=G.car?0.35:0.12;}
@@ -14113,7 +14221,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
