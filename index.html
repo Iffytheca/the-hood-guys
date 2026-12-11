@@ -13135,6 +13135,50 @@ function atInit(){atSv();for(const j of AT_JOBS)if(!JOBS.some(x=>x.id===j.id))JO
     row(c,'Armored Truck Heist',AT.on?'The truck is on the road right now!':!atReady()?'The next money truck rolls out tomorrow.':'Stop the Hood Bank money truck, crack it open, get away. $4000 to $6000.','Start','g',()=>{closePanels();atStart();},busy||!atReady());};}
   {const _i=extraIcons3;extraIcons3=function(l){_i(l);if(AT.on&&AT.truck)l.push([AT.truck.x,AT.truck.z,'AT','#ffd060']);};}}
 
+// =====================================================================================
+// FOLLOWERS SWIM AND FALL (Irfan 2026-12-11: pets and crew "can swim... swimming is weird with them,
+// bypass gravity, fix it").
+// Before: your crew, pet Rex and pets walked ON TOP of the lake (their height ignored the water) and
+// snapped straight down from anything high, like there was no gravity.
+// Now, after everyone has moved this frame, each follower:
+//  - falls down with gravity when the ground drops away (and lands with a little puff),
+//  - sinks into the lake to the same depth as you and SWIMS: crew do arm strokes and kicks,
+//    pets paddle with their head above the water, Rex wades with his tail swaying,
+//  - splashes when going in and makes small splashes while swimming.
+// The parrot stays on your shoulder, and riding a pet is left alone.
+// =====================================================================================
+const FW={st:new Map(),splT:0};
+function fwWater(x,z){return typeof inLake==='function'&&typeof LAKE!=='undefined'&&inLake(x,z,1.5)&&heightAt(x,z)<0.05&&!MECH.in;}
+// one follower: root = THREE object, x/z = where it is, deep = root height when swimming, kind = 'human'|'pet'|'rex'
+function fwDo(key,root,x,z,deep,kind,P,dt){if(!root||!root.visible)return;let s=FW.st.get(key);const gy=root.position.y;
+  if(!s){s={y:gy,vy:0,x,z,sw:false,sp:0};FW.st.set(key,s);}
+  const moved=Math.hypot(x-s.x,z-s.z);s.sp=moved/Math.max(dt,0.001);s.x=x;s.z=z;
+  if(moved>6){s.y=gy;s.vy=0;}// teleported (caught up with you): no fall
+  const wet=fwWater(x,z),target=wet?deep:gy;
+  // gravity: never snap down, fall instead
+  if(target<s.y-0.05){s.vy-=26*dt;s.y+=s.vy*dt;if(s.y<=target){s.y=target;if(s.vy<-6&&!wet){try{puff(x,target+0.1,z,0xd8d0c0,0.4,0.5,1,0.6);}catch(e){}}s.vy=0;}}
+  else{s.y=target;s.vy=0;}
+  const falling=s.y>target+0.01;
+  if(wet&&!falling){if(!s.sw){s.sw=true;fwSplash(x,z,0.35);}
+    const t=G.t+(key.length*1.7),mv=s.sp>0.6;root.position.y=s.y+Math.sin(t*2.6)*0.06;
+    if(kind==='human'&&P){const a=t*7;if(mv){P.armL.rotation.x=-1.5+Math.sin(a)*1.2;P.armR.rotation.x=-1.5-Math.sin(a)*1.2;P.armL.rotation.z=0.2;P.armR.rotation.z=-0.2;}
+      else{P.armL.rotation.x=-0.3+Math.sin(t*3)*0.2;P.armR.rotation.x=-0.3-Math.sin(t*3)*0.2;P.armL.rotation.z=0.7+Math.sin(t*3)*0.2;P.armR.rotation.z=-0.7-Math.sin(t*3)*0.2;}
+      if(P.legL){P.legL.rotation.x=Math.sin(t*12)*0.35;P.legR.rotation.x=-Math.sin(t*12)*0.35;}if(P.body)P.body.rotation.x=mv?0.35:0;s.posed=true;}
+    else if(kind==='pet'){root.rotation.x=mv?-0.15:0;}
+    else if(kind==='rex'&&P&&P.body){P.body.rotation.z=Math.sin(t*1.5)*0.06;}
+    s.ft=(s.ft||0)-dt;if(mv&&s.ft<=0){s.ft=kind==='human'?0.45:0.6;try{puff(x+rnd(-0.4,0.4),0.15,z+rnd(-0.4,0.4),0xe8fff8,rnd(0.25,0.45),0.5,1,0.7);}catch(e){}}}
+  else{root.position.y=s.y;if(s.sw){s.sw=false;if(kind==='pet')root.rotation.x=0;if(kind==='human'&&P&&s.posed){s.posed=false;P.armL.rotation.z=0;P.armR.rotation.z=0;if(P.body)P.body.rotation.x=0;}}}}
+function fwSplash(x,z,v){try{for(let i=0;i<6;i++)puff(x+rnd(-0.8,0.8),0.2,z+rnd(-0.8,0.8),0xe8fff8,rnd(0.4,0.7),0.6,2.2,0.8);if(FW.splT<=0){FW.splT=0.4;const d=Math.hypot(x-player.x,z-player.z);if(d<40)play('splash',v*clamp(1-d/40,0.2,1),rnd(1.1,1.4));}}catch(e){}}
+function fwTick(dt){FW.splT-=dt;dt=Math.min(dt,0.1);
+  // crew
+  try{if(typeof CREW!=='undefined')CREW.list.forEach((m,i)=>{if(!m.P||m.downT>G.t)return;fwDo('crew'+i+(m.c&&m.c.name||''),m.P.root,m.x,m.z,-1.0,'human',m.P,dt);});}catch(e){}
+  // pet Rex (baby dino)
+  try{if(BABY&&BABY.P&&!(typeof PET!=='undefined'&&PET.ride))fwDo('rex',BABY.P.root,BABY.x,BABY.z,-1.2,'rex',BABY.P,dt);}catch(e){}
+  // cat / bunny / other walking pets (not the shoulder parrot, not while riding)
+  try{if(typeof XP!=='undefined'&&XP.o&&XP.id!=='parrot'&&!XP.ride)fwDo('xp'+XP.id,XP.o,XP.x,XP.z,-0.32,'pet',null,dt);}catch(e){}
+  // Buddy the dog already sinks; give him the same paddling splashes and a fall
+  try{if(typeof DOG!=='undefined'&&DOG.o&&SAVE.dog)fwDo('dog',DOG.o,DOG.x,DOG.z,-0.45,'pet',null,dt);}catch(e){}}
+
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
 // far away but still updated every frame (thousands of objects and extra lights). Now each area is packed into its own group that is only attached
@@ -13616,7 +13660,7 @@ function loopBody(now){let dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
     for(const v of V){if(v.type==='plane'&&!v.broken)continue;vehicleVisual(v,dt);}
     if(G.car&&G.car.broken&&G.car.type==='plane'&&G.car.y<=0.1){}
     if(player.hp<=0){player.hp=1;knockedOut();}
-    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);stTick(dt);litTick(dt);h2Tick(dt);dcTick(dt);s2Tick(dt);try{tvsTick(dt);}catch(e){console.warn('tvs',e);}try{sclTick(dt);}catch(e){console.warn('scl',e);}try{pvTick(dt);}catch(e){console.warn('pv',e);}try{sw2Tick(dt);}catch(e){console.warn('sw2',e);}try{muTick(dt);}catch(e){console.warn('mu',e);}try{zooTick(dt);}catch(e){console.warn('zoo',e);}try{atTick(dt);}catch(e){console.warn('at',e);}rbWatch();roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
+    trafficLightsTick();cheatTick(dt);modeTick(dt);modeTick2(dt);storyTick(dt);gmTick(dt);lwTick(dt);ttTick(dt);b1Tick(dt);b2Tick(dt);b3Tick(dt);m2Tick(dt);busTick(dt);stTick(dt);litTick(dt);h2Tick(dt);dcTick(dt);s2Tick(dt);try{tvsTick(dt);}catch(e){console.warn('tvs',e);}try{sclTick(dt);}catch(e){console.warn('scl',e);}try{pvTick(dt);}catch(e){console.warn('pv',e);}try{sw2Tick(dt);}catch(e){console.warn('sw2',e);}try{muTick(dt);}catch(e){console.warn('mu',e);}try{zooTick(dt);}catch(e){console.warn('zoo',e);}try{atTick(dt);}catch(e){console.warn('at',e);}try{fwTick(dt);}catch(e){console.warn('fw',e);}rbWatch();roccoReturnTick();lifeTick(dt);fun3Tick(dt);dayTick(dt);brSky();bcSky();secretsTick(dt);fxTick(dt);hintTick(dt);hudTick();drawMini();touchLabels();
     // engine + siren audio
     if(AU.ctx){const v=G.car;AU.engG.gain.setTargetAtTime(v?0.05+Math.min(0.06,Math.abs(v.spd)*0.002):0,AU.ctx.currentTime,0.1);if(v)AU.eng.frequency.setTargetAtTime(v.type==='plane'?60+v.throttle*80:40+Math.abs(v.spd)*3,AU.ctx.currentTime,0.1);
       let near=1e9;for(const c of COPS)near=Math.min(near,dist2(c.x,c.z,player.x,player.z));const sv=G.wanted>0&&near<150*150?0.06*(1-Math.sqrt(near)/150):0;AU.sirG.gain.setTargetAtTime(sv,AU.ctx.currentTime,0.2);AU.sir.frequency.setTargetAtTime(Math.floor(G.t*1.5)%2?950:700,AU.ctx.currentTime,0.05);sndTick(dt);radioTick();AU.radioGain.gain.value=G.car?0.35:0.12;}
