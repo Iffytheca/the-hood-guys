@@ -5277,7 +5277,7 @@ function realAnim(P,dt,state,speed,t){if(!P||!P.real)return;const dur=P.act.getC
   let T={neck:0,spine:0,jaw:0.05,yaw:0,tail:Math.sin(G.t*1.6)*0.18,tailUp:0,arms:0};const k=G.t;
   if(state==='idle'||(!moving&&state==='chase')){T.spine=Math.sin(k*1.2)*0.015;T.neck=Math.sin(k*0.5)*0.03;T.yaw=Math.sin(k*0.3)*0.12;T.jaw=0.05+Math.max(0,Math.sin(k*0.6))*0.05;T.tail=Math.sin(k*0.8)*0.1;}
   else if(state==='chase'){T.jaw=0.18+Math.sin(k*3)*0.08;T.tail=Math.sin(P.ct*2.3)*0.25;T.neck=0.06;}
-  else if(state==='roar'||state==='intro'){const s=Math.min(1,t*3);T.neck=-0.75*s;T.spine=-0.22*s;T.jaw=0.72*s;T.yaw=Math.sin(k*30)*0.04*s;T.tailUp=-0.25*s;T.tail=Math.sin(k*9)*0.1;T.arms=0.5*s;}
+  else if(state==='roar'||state==='intro'){const s=Math.min(1,t*3);T.neck=-0.75*s;T.spine=-0.22*s;T.jaw=0.95*s;T.yaw=Math.sin(k*30)*0.04*s;T.tailUp=-0.25*s;T.tail=Math.sin(k*9)*0.1;T.arms=0.5*s;}
   else if(state==='charge'){T.neck=0.38;T.spine=0.16;T.jaw=0.6;T.tail=Math.sin(P.ct*2.3)*0.12;T.tailUp=-0.15;}
   else if(state==='stomp'){const up=t<0.7?t/0.7:Math.max(0,1-(t-0.7)*4);T.spine=-0.5*up+(t>0.7&&t<1.1?0.18:0);T.neck=-0.35*up;T.jaw=0.5;T.tailUp=0.35*up;T.arms=0.6*up;}
   else if(state==='whip'){T.neck=0.25;T.jaw=0.4;T.tail=Math.sin(t*14)*0.9;T.tailUp=-0.2;}
@@ -5286,7 +5286,7 @@ function realAnim(P,dt,state,speed,t){if(!P||!P.real)return;const dur=P.act.getC
   const q=P.pose,f=clamp(dt*(state==='roar'?10:6),0,1);for(const n in T)q[n]=lerp(q[n],T[n],f);
   const B=P.B,add=(n,ax,v)=>{if(B[n])B[n].rotation[ax]+=v;};
   add('bn_Spine1','z',q.spine*0.6);add('bn_Spine2','z',q.spine*0.4);add('bn_Neck','z',q.neck*0.5);add('bn_Neck1','z',q.neck*0.5);add('bn_Neck','y',q.yaw*0.5);add('bn_Neck1','y',q.yaw*0.5);
-  add('bn_Jaw','z',-q.jaw*0.55);
+  add('bn_Jaw','z',-q.jaw*0.3);
   for(let i=1;i<=6;i++){add('bn_Tail0'+i,'y',q.tail*0.22);add('bn_Tail0'+i,'z',q.tailUp*0.12);}
   add('bn_LeftArm','z',-q.arms);add('bn_RightArm','z',-q.arms);
   // keep the lowest toe on the ground
