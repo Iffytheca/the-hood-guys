@@ -14229,6 +14229,13 @@ function alBuildNeon(){const words=[['BAR','#ff2a6a','#ffe0f0'],['PIZZA','#ff8a1
   for(const d of FD.doors){if(d.type==='kebab'||d.bh<8)continue;const[x,z,ry]=alFacePos({x:d.bx,z:d.bz,w:d.bw,d:d.bd},d.face,d.u,0.35);
     const mt=d.type==='apt'?dm.apt:d.type==='bake'?dm.bake:mats[(nd*7+Math.floor(Math.abs(d.x)))%mats.length];
     const m=new THREE.Mesh(dg,mt);m.position.set(x,5.9,z);m.rotation.y=ry;scene.add(m);nd++;}
+  // buildings that got no door sign above (no door, or a low door): give them one too
+  const have=new Set(FD.doors.filter(d=>d.bh>=8).map(d=>d.bx+','+d.bz));
+  for(const b of BLD){if(have.has(b.x+','+b.z)||b.h<8)continue;const f=alFace(b);const[x,z,ry]=alFacePos(b,f,0,0.35);const m=new THREE.Mesh(dg,mats[(nd*5+Math.floor(Math.abs(b.x)))%mats.length]);m.position.set(x,Math.min(5.9,b.h-1.5),z);m.rotation.y=ry;scene.add(m);nd++;}
+  // special buildings (bank, police, marts...): neon of their own name above the front door
+  const sw={bank:['BANK','#ffd21f','#fff8d0'],police:['POLICE','#2a6aff','#e0eaff'],bats:['BAT SHOP','#ff8a1a','#fff0d8'],hoodie:['HOODIES','#ff2a9a','#ffe0f4'],paint:['PAINT','#b04aff','#f0e0ff'],clinic:['CLINIC','#4aff6a','#e0ffe8'],hideout:['HIDEOUT','#4aff6a','#e0ffe8'],mart:['MINI MART','#ff2a2a','#ffe0e0'],carlot:['CARS','#2ad8ff','#e0faff'],gas:['GAS','#ffd21f','#fff8d0']};
+  const sg=new THREE.PlaneGeometry(5.4,1.35);for(const k in sw){const mt=new THREE.MeshBasicMaterial({map:kbNeonTex(sw[k][0],sw[k][1],sw[k][2]),side:THREE.DoubleSide,fog:false});AL.neonMats.push(mt);
+    for(const d of W.interact){if(d.kind!==k)continue;const m=new THREE.Mesh(sg,mt);m.position.set(d.x,7.6,d.z-2.0);scene.add(m);nd++;}}
   AL.nsig=n+nd;}
 // ---------- billboards ----------
 function alPx(g,x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h);}
