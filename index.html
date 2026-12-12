@@ -13915,7 +13915,9 @@ function rmShell(cx,cz,w,d,h,wallC,trimC,floorA,floorB){// floor, ceiling, 4 wal
   rmB(w/2-2,h,0.6,wallC,cx-w/4-1.0,h/2,cz+d/2+0.3);rmB(w/2-2,h,0.6,wallC,cx+w/4+1.0,h/2,cz+d/2+0.3);rmB(4,h-3.4,0.6,wallC,cx,3.4+(h-3.4)/2,cz+d/2+0.3);
   rmB(w,0.4,0.2,trimC,cx,0.2,cz-d/2);rmB(0.2,0.4,d,trimC,cx-w/2,0.2,cz);rmB(0.2,0.4,d,trimC,cx+w/2,0.2,cz);
   addSolid(cx-w/2-1.2,cz-d/2-1.2,cx+w/2+1.2,cz-d/2,h,'rm');addSolid(cx-w/2-1.2,cz-d/2,cx-w/2,cz+d/2,h,'rm');addSolid(cx+w/2,cz-d/2,cx+w/2+1.2,cz+d/2,h,'rm');
-  addSolid(cx-w/2-1.2,cz+d/2,cx-2,cz+d/2+1.2,h,'rm');addSolid(cx+2,cz+d/2,cx+w/2+1.2,cz+d/2+1.2,h,'rm');}
+  addSolid(cx-w/2-1.2,cz+d/2,cx-2,cz+d/2+1.2,h,'rm');addSolid(cx+2,cz+d/2,cx+w/2+1.2,cz+d/2+1.2,h,'rm');
+  // real front door in the doorway (closed, so nobody walks out into the sky)
+  addSolid(cx-2,cz+d/2,cx+2,cz+d/2+1.2,h,'rm');rmB(4.4,3.7,0.3,0xf4f0e6,cx,1.85,cz+d/2+0.3);rmB(3.6,3.4,0.34,0x6a3a1a,cx,1.7,cz+d/2+0.3);for(const dx of[-0.9,0.9])rmB(1.5,1.4,0.36,0x7a4a24,cx+dx,2.3,cz+d/2+0.3);for(const dx of[-0.9,0.9])rmB(1.5,1.2,0.36,0x7a4a24,cx+dx,0.9,cz+d/2+0.3);rmB(0.2,0.2,0.2,0xffd21f,cx+1.4,1.6,cz+d/2-0.05);rmB(0.2,0.2,0.2,0xffd21f,cx-1.4,1.6,cz+d/2-0.05);}
 function rmWindow(x,y,z,w,h,ry,list){const m=new THREE.MeshBasicMaterial({color:0xaad4f4,fog:false});const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);p.position.set(x,y,z);p.rotation.y=ry||0;scene.add(p);RM.win.push(m);
   const nx=Math.sin(ry||0),nz=Math.cos(ry||0);rmB(w+0.3,0.18,0.18,0xf2efe6,x+nx*0.05,y+h/2+0.09,z+nz*0.05);rmB(w+0.3,0.18,0.18,0xf2efe6,x+nx*0.05,y-h/2-0.09,z+nz*0.05);}
 function rmPerson(shirt,x,z,ry,hat){const P=grPerson(shirt,x,z,ry,hat);RM.people.push(P);return P;}
@@ -14062,7 +14064,8 @@ function rmFlat(k){const P=RM_FL[k],X=RM.XF+k*30,Z=RM.Z,W2=14,D2=16;rmShell(X,Z,
   const r=rmPerson(P.col,X+1.5,Z+3,-Math.PI/2+0.3,k===2?'hair':'hair');RM['res'+k]=r;W.interact.push({x:X+1.5,z:Z+3,r:2.3,kind:'rm_res',name:P.name,k,cool:0});
   (RM.flatNum=RM.flatNum||[])[k]=rmNumSign('FLAT 10'+(k+1),2.4,0.6,X,3.9,Z+D2/2-0.3,Math.PI);
   W.interact.push({x:X,z:Z+D2/2-1.1,r:2.2,kind:'rm_flatout',name:'Flat door',k,cool:0});}
-function rmBuild(){if(RM.built)return;RM.built=true;RM.floor=1;rmBakery();rmLobby();for(let k=0;k<4;k++)rmFlat(k);}
+function alLinG(){const m=new THREE.MeshLambertMaterial({color:0x6a7a5a});m.color.convertSRGBToLinear();return m;}
+function rmBuild(){if(RM.built)return;RM.built=true;RM.floor=1;{const gp=new THREE.Mesh(new THREE.PlaneGeometry(420,130),alLinG());gp.rotation.x=-Math.PI/2;gp.position.set(-1980,-0.08,RM.Z);scene.add(gp);}rmBakery();rmLobby();for(let k=0;k<4;k++)rmFlat(k);}
 // ---------- enter / leave ----------
 function rmEnter(type,d){if(G.wanted>=1){feed('Not with cops chasing you! Lose them first.','#ff9');return;}closePanels();
   RM.ret={x:d.x,z:d.z};RM.cur=type;
