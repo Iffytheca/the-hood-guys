@@ -14234,6 +14234,10 @@ function alBuildNeon(){const words=[['BAR','#ff2a6a','#ffe0f0'],['PIZZA','#ff8a1
   // buildings that got no door sign above (no door, or a low door): give them one too
   const have=new Set(FD.doors.filter(d=>d.bh>=8).map(d=>d.bx+','+d.bz));
   for(const b of BLD){if(have.has(b.x+','+b.z)||b.h<8)continue;const f=alFace(b);const[x,z,ry]=alFacePos(b,f,0,0.35);const m=new THREE.Mesh(dg,alWordMat('HOOD CITY'));m.position.set(x,Math.min(5.9,b.h-1.5),z);m.rotation.y=ry;scene.add(m);nd++;}
+  // every other side of every building (and low buildings) gets a decoration neon too, so no wall is bare
+  {const dw=['HOOD CITY','NIGHT LIFE','LUCKY STAR','WELCOME','NEON CITY','OPEN 24H'];const g2=new THREE.PlaneGeometry(3.8,0.95);
+   for(const b of BLD){const f0=alFace(b);for(let f=0;f<4;f++){if(f===f0&&b.h>=8)continue;const wl=f<2?b.w:b.d;if(wl<6)continue;const[x,z,ry]=alFacePos(b,f,0,0.35);
+     const m=new THREE.Mesh(g2,alWordMat(dw[(Math.floor(Math.abs(b.x*3+b.z*7))+f)%dw.length]));m.position.set(x,Math.max(3.4,Math.min(5.9,b.h*0.55)),z);m.rotation.y=ry;scene.add(m);nd++;}}}
   // special buildings (bank, police, marts...): neon of their own name above the front door
   const sw={bank:['BANK','#ffd21f','#fff8d0'],police:['POLICE','#2a6aff','#e0eaff'],bats:['BAT SHOP','#ff8a1a','#fff0d8'],hoodie:['HOODIES','#ff2a9a','#ffe0f4'],paint:['PAINT','#b04aff','#f0e0ff'],clinic:['CLINIC','#4aff6a','#e0ffe8'],hideout:['HIDEOUT','#4aff6a','#e0ffe8'],mart:['MINI MART','#ff2a2a','#ffe0e0'],carlot:['CARS','#2ad8ff','#e0faff'],gas:['GAS','#ffd21f','#fff8d0']};
   const sg=new THREE.PlaneGeometry(5.4,1.35);for(const k in sw){const mt=new THREE.MeshBasicMaterial({map:kbNeonTex(sw[k][0],sw[k][1],sw[k][2]),side:THREE.DoubleSide,fog:false});AL.neonMats.push(mt);
