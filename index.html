@@ -12118,7 +12118,7 @@ function spdCollect(){const L=[];scene.traverse(o=>{if(!(o.isMesh||o.isSprite)||
 function spdCheck(){const c=camera.position;const lim=(scene.fog?scene.fog.far:1e6)+25;
   for(const o of SPD.list){const w=o.matrixWorld.elements;const g=o.geometry;let r=2;
     if(g){if(!g.boundingSphere)g.computeBoundingSphere();if(g.boundingSphere){const s=Math.max(Math.hypot(w[0],w[1],w[2]),Math.hypot(w[4],w[5],w[6]),Math.hypot(w[8],w[9],w[10]));r=(g.boundingSphere.radius+g.boundingSphere.center.length())*s+1;}}
-    const dx=w[12]-c.x,dy=w[13]-c.y,dz=w[14]-c.z;const far=Math.sqrt(dx*dx+dy*dy+dz*dz)-r>lim;const want=far?2:1;if(o.layers.mask!==want)o.layers.mask=want;}}
+    const dx=w[12]-c.x,dy=w[13]-c.y,dz=w[14]-c.z;const dd=Math.sqrt(dx*dx+dy*dy+dz*dz);const lm=Math.min(lim,150+r*55);const far=dd-r>lm;const want=far?2:1;if(o.layers.mask!==want)o.layers.mask=want;}}
 function spdInit(){spdCollect();setInterval(()=>{try{SPD.re++;if(SPD.re%25===0)spdCollect();spdCheck();}catch(e){}},300);}
 
 // =====================================================================================
