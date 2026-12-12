@@ -4716,8 +4716,11 @@ function buildCity(){
     box(w+0.6,0.6,d+0.6,0x333333,cx,h+0.3,bz);
     const sg=makeSign(txt,bg,fg,Math.min(w-2,14),3.2);sg.position.set(cx,h-2,bz+d/2+0.06);
     // door / garage opening
-    if(sp==='paint'||sp==='hideout'){box(10,6,0.2,0x1a1a1a,cx,3,bz+d/2+0.05);}else{box(3,4.4,0.2,0x2a1d10,cx,2.2,bz+d/2+0.05);box(5,2.5,0.2,0x9fd2ff,cx-6,2.6,bz+d/2+0.05);box(5,2.5,0.2,0x9fd2ff,cx+6,2.6,bz+d/2+0.05);}
-    const door={x:cx,z:bz+d/2+2.4,r:sp==='paint'?6:2.6,kind:sp,name:txt};W.interact.push(door);
+    if(sp==='hideout'){sg.position.y=h-1.0;const fz=bz+d/2+0.05,gc=cx-3;box(9.4,4.8,0.14,0x2a2a30,gc,2.4,fz);box(8.6,4.2,0.2,0x8a9098,gc,2.2,fz+0.06);for(let k=0;k<7;k++)box(8.6,0.08,0.24,0x5a6068,gc,0.45+k*0.62,fz+0.08);box(1.6,0.3,0.26,0xffd21f,gc,0.25,fz+0.1);
+      box(2.4,3.6,0.2,0x3a2a1a,cx+4.6,1.8,fz+0.05);box(2.7,3.9,0.12,0xf2efe6,cx+4.6,1.95,fz);box(0.2,0.2,0.28,0xffd21f,cx+5.3,1.7,fz+0.1);box(0.5,0.3,0.3,0xfff3c4,cx+4.6,4.4,fz+0.1);
+      for(const s of[-1,1]){box(0.4,0.5,0.35,0x333333,gc+s*5.2,4.6,fz+0.1);box(0.3,0.3,0.4,0xfff3c4,gc+s*5.2,4.2,fz+0.12);}}
+    else if(sp==='paint'){box(10,6,0.2,0x1a1a1a,cx,3,bz+d/2+0.05);}else{box(3,4.4,0.2,0x2a1d10,cx,2.2,bz+d/2+0.05);box(5,2.5,0.2,0x9fd2ff,cx-6,2.6,bz+d/2+0.05);box(5,2.5,0.2,0x9fd2ff,cx+6,2.6,bz+d/2+0.05);}
+    const door={x:cx,z:bz+d/2+2.4,r:sp==='paint'||sp==='hideout'?6:2.6,kind:sp,name:txt};W.interact.push(door);
     if(sp==='mart')door.cool=0;
     if(sp==='police'){W.policeSpawn={x:cx,z:cz+28+4};for(let k=0;k<3;k++)W.parked.push({type:'police',x:cx-18+k*6,z:cz-8,h:0});}
     if(sp==='hideout')W.hideout=door;if(sp==='clinic')W.clinic=door;
