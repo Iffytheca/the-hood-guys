@@ -4640,6 +4640,7 @@ function onRoad(x,z){if(Math.abs(x)>HALF+8||Math.abs(z)>HALF+8)return false;cons
 
 // ---- merged box builder ----
 function MB(){return{p:[],n:[],u:[],i:[]};}
+const BLD=[];
 function quad(mb,a,b,c,d,n,uw,uh,u0,v0){const k=mb.p.length/3;mb.p.push(...a,...b,...c,...d);for(let i=0;i<4;i++)mb.n.push(...n);u0=u0||0;v0=v0||0;mb.u.push(u0,v0,u0+uw,v0,u0+uw,v0+uh,u0,v0+uh);mb.i.push(k,k+1,k+2,k,k+2,k+3);}
 function mbBox(side,top,x,z,w,d,y0,h,tile){const x0=x-w/2,x1=x+w/2,z0=z-d/2,z1=z+d/2,y1=y0+h;tile=tile||8;const uw=w/tile,ud=d/tile,uh=h/tile,v0=y0/tile;
   quad(side,[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1],uw,uh,0,v0);
@@ -4701,7 +4702,7 @@ function buildCity(){
     const fill=(x0,z0,x1,z1)=>{// fill rect with buildings
       const w=x1-x0,d=z1-z0;const nx=w>30?2:1,nz=d>30?2:1;for(let a=0;a<nx;a++)for(let b=0;b<nz;b++){const bw=w/nx-2,bd=d/nz-2;const x=x0+(a+0.5)*w/nx,z=z0+(b+0.5)*d/nz;
         let h=rnd(8,18)+(3-dc)*rnd(6,14);if(Math.random()<0.15)h+=rnd(10,30);h=Math.round(h/4)*4;const st=rint(0,FACADES.length-1);
-        const bw2=bw*rnd(0.8,1),bd2=bd*rnd(0.8,1);mbBox(sides[st],tops,x,z,bw2,bd2,0,h);addSolid(x-bw2/2,z-bd2/2,x+bw2/2,z+bd2/2,h);
+        const bw2=bw*rnd(0.8,1),bd2=bd*rnd(0.8,1);mbBox(sides[st],tops,x,z,bw2,bd2,0,h);addSolid(x-bw2/2,z-bd2/2,x+bw2/2,z+bd2/2,h);BLD.push({x,z,w:bw2,d:bd2,h,cx,cz});
         if(h>24&&Math.random()<0.6){const w2=bw2*0.6,d2=bd2*0.6,h2=rnd(4,12);mbBox(sides[st],tops,x,z,w2,d2,h,h2);addSolid(x-w2/2,z-d2/2,x+w2/2,z+d2/2,h+h2);}
         if(Math.random()<0.5)box(3,2,3,0x8a8d92,x+rnd(-bw2/4,bw2/4),h+1,z+rnd(-bd2/4,bd2/4));}};
     if(!sp){fill(cx-25,cz-25,cx+25,cz+25);continue;}
@@ -6678,8 +6679,7 @@ const ITEM_CODES={
   POOF:{give:[['smoke',1]],txt:'a Smoke Bomb'},
   MEDIC:{give:[['medkit',1]],txt:'a Medkit'},
   BACKPACK:{bag:1,txt:'a School Backpack'},
-  DEERCOURT:{court:1,txt:'a trip to Deer Court'},
-  MAGNAS:{hoodie:'magnas',hname:'Magnas Augustus Hoodie',txt:'the Magnas Augustus Hoodie'}};
+  DEERCOURT:{court:1,txt:'a trip to Deer Court'}};
 const INV={energyT:0,fw:[]};
 function invInit(){if(!Array.isArray(SAVE.inv))SAVE.inv=[];if(SAVE.bag===undefined)SAVE.bag=0;if(!Array.isArray(SAVE.codes))SAVE.codes=[];}
 function invSlots(){invInit();return BAGS[SAVE.bag].slots;}
@@ -6707,7 +6707,7 @@ function fireworkTick(dt){for(let i=INV.fw.length-1;i>=0;i--){const f=INV.fw[i];
 function giveCode(code){const C=ITEM_CODES[code];invInit();if(SAVE.codes.includes(code)){feed('You already used the code '+code+'.','#aaa');play('ui_err',0.5);return;}
   if(C.bag){if(SAVE.bag>=C.bag){feed('You already have a backpack this big.','#aaa');return;}SAVE.bag=C.bag;bagVisual();invHud();}
   if(C.court){if(typeof DC==='undefined'||DC.in||DC.pending){feed('Not right now.','#aaa');return;}if(G.car||b3In()){feed('Get out of the car and go outside first, then use the code.','#ff9');return;}SAVE.codes.push(code);save();closePanels();G.paused=false;showMsg('CODE: '+C.txt+'!',2.5);DC.pending=1.2;return;}
-  if(C.hoodie){const hn=C.hname||'Meow Hoodie';if((SAVE.hoodies||[]).includes(C.hoodie)){feed('You already have the '+hn+'.','#aaa');return;}unlockHoodie(C.hoodie,hn);if(C.hoodie==='longword')lwMoo(0.6);else if(C.hoodie==='magnas')play('coin',0.6);else meowSnd(0.4,1.1);SAVE.codes.push(code);save();showMsg('CODE: '+C.txt+'!',2.5);feed('Code worked! Wear the '+hn+' at the Hoodie Shop.','#ffb347');return;}
+  if(C.hoodie){const hn=C.hname||'Meow Hoodie';if((SAVE.hoodies||[]).includes(C.hoodie)){feed('You already have the '+hn+'.','#aaa');return;}unlockHoodie(C.hoodie,hn);if(C.hoodie==='longword')lwMoo(0.6);else meowSnd(0.4,1.1);SAVE.codes.push(code);save();showMsg('CODE: '+C.txt+'!',2.5);feed('Code worked! Wear the '+hn+' at the Hoodie Shop.','#ffb347');return;}
   if(C.give){let need=0;for(const[id,n]of C.give)need+=Math.ceil(n/ITEMS[id].stack);if(SAVE.inv.length+need>invSlots()&&!C.give.every(([id])=>invCount(id)>0)){feed('Your backpack is full! Use or drop something first.','#ff9');play('ui_err',0.5);return;}for(const[id,n]of C.give)invAdd(id,n);}
   SAVE.codes.push(code);save();showMsg('CODE: '+C.txt+'!',2.5);play(pk('powerup1','powerup2'),0.6);feed('Code worked! You got '+C.txt+'. Press I to open your backpack.','#9f9');}
 // backpack on the player's back
@@ -11765,11 +11765,6 @@ function pvRobTick(dt){const on=pvOn();if(!on){if(PV.rob)pvRobEnd();PV.robT=40;r
   if(R.st==='run'&&(G.car||b3In()||R.t>25)){R.st='away';R.t=0;}
   const dx=tx-R.x,dz=tz-R.z,L=Math.hypot(dx,dz)||1;R.x+=dx/L*sp*dt;R.z+=dz/L*sp*dt;P.root.position.set(R.x,0,R.z);P.root.rotation.y=Math.atan2(dx,dz);const k=Math.sin(G.t*14)*0.8;P.legL.rotation.x=k;P.legR.rotation.x=-k;P.armL.rotation.x=-k;P.armR.rotation.x=k;
   if(R.st==='run'&&Math.hypot(player.x-R.x,player.z-R.z)<1.3){const n=Math.min(300,Math.floor(G.cash*0.1));if(n>0){cash(-n);R.stolen=n;}R.st='away';R.t=0;popText(n?'-$'+n+'!':'*pat pat* broke?!',player.x,2.6,player.z,'#ff7070',1);feed(n?'The robber grabbed $'+n+'! Bonk him before he gets away to get it back!':'The robber checked your pockets. Nothing. He looks sad.','#ff9');try{play('punch4',0.4,1.2);}catch(e){}}}
-// ---------- rain test tool (phone + pause) ----------
-function pvRain(on){if(on){SEC.rainT=180;SEC.rain=1;SEC.nextRain=9999;feed('Test tool: heavy rain ON.','#9cf');}else{SEC.rainT=0;SEC.rain=0;SEC.nextRain=rnd(250,500);feed('Test tool: rain OFF.','#9cf');}}
-function pvRainPanel(){panel('WEATHER (TEST TOOL)',c=>{c.insertAdjacentHTML('beforeend','<div style="line-height:1.5;margin-bottom:8px">Rain right now: <b>'+(SEC.rain>0.3?'YES':SEC.rain>0?'a little':'NO')+'</b><br>Use this to test rain secrets (Sewer City manhole, Gold-ish Hoodie melting...).</div>');
-  row(c,'Start heavy rain','Rains for 3 minutes, right away','Rain ON','g',()=>{pvRain(true);closePanels();});
-  row(c,'Stop the rain','Dry right away','Rain OFF','b',()=>{pvRain(false);closePanels();});});}
 function pvInit(){if(!JOBS.some(j=>j.id==='copsoff'))JOBS.push({id:'copsoff',name:'Police Day Off',desc:'Secret: give Chief Bigsby a dozen donuts.',goal:1,reward:500});pvSv();try{pvBuild();}catch(e){console.warn('pv',e);}
   {const _a=addWanted;addWanted=function(){if(pvOn())return;return _a.apply(this,arguments);};}
   {const _s=setWantedAtLeast;setWantedAtLeast=function(){if(pvOn())return;return _s.apply(this,arguments);};}
@@ -13854,6 +13849,46 @@ function hg23Init(){
     if(bar){const mk=(txt,code)=>{const b=document.createElement('button');b.className='btn s b';b.textContent=txt;b.style.minWidth='56px';const dn=ev=>{ev.preventDefault();GC.keys[code]=true;},up=ev=>{ev.preventDefault();GC.keys[code]=false;};b.addEventListener('pointerdown',dn);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up);bar.insertBefore(b,bar.lastChild);};mk('TURN <','KeyQ');mk('TURN >','KeyE');}
     GC.cv.addEventListener('pointermove',e=>{if(e.buttons&&GC.game&&GC.game.cy!==undefined)GC.game.cy-=e.movementX*0.012;});};}}
 
+// =====================================================================================
+// CITY ENTRANCES (Irfan 2026-12-12: "buildings look empty, just props, no door or entrance, and should glow at night").
+// Every filler building gets a street-side entrance: door with frame and step, striped awning, shop windows,
+// a sign bar and a lamp. Windows, sign and lamp GLOW at night (they join LIT_MATS). Everything is merged into a
+// few meshes (cheap). Press E at a door: a tiny shop (snack, drink, coffee). Shops close 11 PM to 6 AM.
+// =====================================================================================
+const FD={doors:[],mbs:{},names:['CAFE','BOOKS','TOYS','PIZZA','TACOS','FLOWERS','MUSIC','SHOES','BAKERY','GAMES','DELI','PETS','TAILOR','CANDY']};
+function fdMat(c,emi){const m=new THREE.MeshLambertMaterial({color:c});m.color.convertSRGBToLinear();if(emi!==undefined){m.emissive=new THREE.Color(emi);m.emissiveIntensity=0;LIT_MATS.push(m);}return m;}
+function fdOpen(){const h=G.time/60;return h>=6&&h<23;}
+function fdBuild(){const M={door:fdMat(0x5a3a1e),frame:fdMat(0xf2efe6),step:fdMat(0x9a968c),glass:fdMat(0x9fd2ff,0xffd98a),lamp:fdMat(0xfff3c4,0xffe08a),
+    awA:fdMat(0xd8332a),awB:fdMat(0xffffff),sgn:fdMat(0x2a6ad0,0x3a7aff),sgn2:fdMat(0xd88a1a,0xffb040),sgn3:fdMat(0x2fa84f,0x40ff70),knob:fdMat(0xffd21f)};
+  const mb={};for(const k in M)mb[k]=MB();
+  const put=(k,face,bx,bz,bw,bd,u,y0,w,h,out)=>{// box on a wall face; u = offset along the wall, out = depth out of the wall
+    let x,z,W2,D2;if(face===0){x=bx+u;z=bz+bd/2+out/2;W2=w;D2=out;}else if(face===1){x=bx+u;z=bz-bd/2-out/2;W2=w;D2=out;}else if(face===2){x=bx+bw/2+out/2;z=bz+u;W2=out;D2=w;}else{x=bx-bw/2-out/2;z=bz+u;W2=out;D2=w;}
+    mbBox(mb[k],null,x,z,W2,D2,y0,h,8);};
+  let n=0;
+  for(const b of BLD){const dx=b.x-b.cx,dz=b.z-b.cz;let face;if(Math.abs(dx)>Math.abs(dz)+1)face=dx>0?2:3;else face=dz>=0?0:1;
+    const wl=(face<2)?b.w:b.d;if(wl<8)continue;const u=rnd(-wl/6,wl/6),dw=2.6;
+    put('frame',face,b.x,b.z,b.w,b.d,u,0,dw+0.5,3.9,0.12);put('door',face,b.x,b.z,b.w,b.d,u,0,dw,3.6,0.22);put('knob',face,b.x,b.z,b.w,b.d,u+0.9,1.5,0.25,0.25,0.3);
+    put('step',face,b.x,b.z,b.w,b.d,u,0,dw+1.4,0.2,0.9);
+    const sk=['sgn','sgn2','sgn3'][n%3];put(sk,face,b.x,b.z,b.w,b.d,u,4.2,dw+1.6,0.7,0.2);
+    put('lamp',face,b.x,b.z,b.w,b.d,u+dw/2+0.6,3.7,0.35,0.35,0.2);
+    // awning: alternating stripes
+    for(let i=-2;i<2;i++)put(i%2?'awA':'awB',face,b.x,b.z,b.w,b.d,u+i*0.85+0.42,3.8,0.85,0.22,1.5);
+    // shop windows each side
+    for(const s of[-1,1]){const cu=u+s*(dw/2+0.4+1.5);if(Math.abs(cu)+1.5<wl/2-0.5){put('frame',face,b.x,b.z,b.w,b.d,cu,0.9,3.4,2.5,0.1);put('glass',face,b.x,b.z,b.w,b.d,cu,1.0,3.0,2.3,0.16);}}
+    // interaction spot in front of the door
+    let px=b.x,pz=b.z;const off=2.4;if(face===0){px+=u;pz+=b.d/2+off;}else if(face===1){px+=u;pz-=b.d/2+off;}else if(face===2){px+=b.w/2+off;pz+=u;}else{px-=b.w/2+off;pz+=u;}
+    const nm=FD.names[Math.floor((b.x*7+b.z*13)%FD.names.length+FD.names.length)%FD.names.length];
+    const d={x:px,z:pz,r:2.2,kind:'fd_shop',name:nm+' SHOP',cool:0};W.interact.push(d);FD.doors.push(d);n++;}
+  for(const k in M){const m=new THREE.Mesh((()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(mb[k].p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(mb[k].n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(mb[k].u,2));g.setIndex(mb[k].i);g.computeBoundingSphere();return g;})(),M[k]);if(mb[k].p.length)scene.add(m);}
+  FD.n=n;}
+function fdPanel(d){panel(d.name,c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Welcome in! Cash: $'+G.cash+'</div>');
+  const buy=(t,sub,pr,fn)=>row(c,t,sub+' - $'+pr,'Buy','g',()=>{if(G.cash<pr){feed('Not enough cash.','#f88');return;}cash(-pr);fn();play('coin',0.4);fdPanel(d);});
+  buy('Snack','+10 health',3,()=>{player.hp=Math.min(100,player.hp+10);});buy('Cold drink','+6 health',2,()=>{player.hp=Math.min(100,player.hp+6);});
+  buy('Hot coffee','Run faster for 20 seconds',4,()=>{try{invInit();}catch(e){}INV.energyT=G.t+20;popText('ZOOM!',player.x,2.6,player.z,'#ffd060',0.9);});});}
+function fdInit(){fdBuild();
+  {const _l=extraLabel3;extraLabel3=function(d){if(d.kind==='fd_shop')return fdOpen()?'Press E: '+d.name:'Closed. Back at 6 AM.';return _l(d);};}
+  {const _p=extraPlace3;extraPlace3=function(d){if(d.kind==='fd_shop'){if(!fdOpen()){feed('The shop is closed. Open 6 AM to 11 PM.','#aaa');return true;}fdPanel(d);return true;}return _p(d);};}}
+
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
 // far away but still updated every frame (thousands of objects and extra lights). Now each area is packed into its own group that is only attached
@@ -14274,7 +14309,7 @@ function dayTick(dt){G.time+=dt*2;if(G.time>=1440){G.time-=1440;G.day++;}const h
   const dusk=clamp(1-Math.abs(el)*4,0,1);_sky.copy(SKY_NIGHT).lerp(SKY_DAY,day);_sky.lerp(SKY_DUSK,dusk*0.55);scene.background=_sky;scene.fog.color.copy(_sky);
   sun.intensity=0.15+day*1.35;hemi.intensity=0.28+day*0.55;sun.color.setHSL(0.1,0.6,0.6+day*0.3);
   const pl=G.car||player;const a=(hr-6)/24*Math.PI*2;sun.position.set(pl.x+Math.cos(a)*120+30,Math.max(30,Math.abs(Math.sin(a))*160),pl.z+60);sun.target.position.set(pl.x,0,pl.z);
-  const night=1-day;for(const m of LIT_MATS)m.emissiveIntensity=night*0.9;lampMat.emissiveIntensity=night>0.4?1.2:0;headMat.emissiveIntensity=0.3+night*1.5;tailMat.emissiveIntensity=0.3+night;
+  const night=1-day;for(const m of LIT_MATS)m.emissiveIntensity=night*1.25;lampMat.emissiveIntensity=night>0.4?1.2:0;headMat.emissiveIntensity=0.3+night*1.5;tailMat.emissiveIntensity=0.3+night;
   const hh=Math.floor(hr),mm=Math.floor(G.time%60);$('clock').textContent='Day '+G.day+' '+seasonName()+'  '+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');}
 
 // ---------------- HUD ----------------
@@ -14356,7 +14391,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){try{magInit();}catch(e){console.warn('mag',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}try{hg23Init();}catch(e){console.warn('hg23',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){try{magInit();}catch(e){console.warn('mag',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}try{hg23Init();}catch(e){console.warn('hg23',e);}try{fdInit();}catch(e){console.warn('fd',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
