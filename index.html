@@ -14218,20 +14218,22 @@ function alVanTick(v,dt){const d=alDist(v.x,v.z);const vis=d<130;v.g.visible=vis
   v.P.root.visible=true;v.P.root.position.set(bx,heightAt(bx,bz),bz);v.P.root.rotation.y=(ph>=2&&ph<5)||ph>=10?v.fa+Math.PI:(ph>=7&&ph<10?v.fa:v.fa+Math.PI);
   const mv=(ph>=2&&ph<5)||(ph>=7&&ph<10);const a=mv?Math.sin(v.t*9)*0.6:0;v.P.legL.rotation.x=a;v.P.legR.rotation.x=-a;v.P.armL.rotation.x=v.P.armR.rotation.x=-1.2;v.box.visible=ph<6||ph>=11;}
 // ---------- neon signs ----------
+const AL_WM={};const AL_COL=[['#ff2a6a','#ffe0f0'],['#ff8a1a','#fff0d8'],['#2ad8ff','#e0faff'],['#ffd21f','#fff8d0'],['#ff2a9a','#ffe0f4'],['#4aff6a','#e0ffe8'],['#b04aff','#f0e0ff']];
+function alWordMat(w){if(!AL_WM[w]){const c=AL_COL[Object.keys(AL_WM).length%AL_COL.length];AL_WM[w]=new THREE.MeshBasicMaterial({map:kbNeonTex(w,c[0],c[1]),side:THREE.DoubleSide,fog:false});AL.neonMats.push(AL_WM[w]);}return AL_WM[w];}
 function alBuildNeon(){const words=[['BAR','#ff2a6a','#ffe0f0'],['PIZZA','#ff8a1a','#fff0d8'],['HOTEL','#2ad8ff','#e0faff'],['CAFE','#ffd21f','#fff8d0'],['NOODLES','#ff2a9a','#ffe0f4'],['GYM','#4aff6a','#e0ffe8'],['DISCO','#b04aff','#f0e0ff'],['TACOS','#ff6a2a','#fff0e0'],['BOOKS','#2ad8ff','#e0faff'],['ARCADE','#ff2a6a','#ffe0f0'],['DONUTS','#ff8acb','#fff0f8'],['LAUNDRY','#4aa8ff','#e8f4ff'],['PHONES','#4aff6a','#e0ffe8'],['OPEN','#ff2a2a','#ffe0e0'],['MOTEL','#ffd21f','#fff8d0'],['SUSHI','#ff2a9a','#ffe0f4']];
   const mats=words.map(w=>new THREE.MeshBasicMaterial({map:kbNeonTex(w[0],w[1],w[2]),side:THREE.DoubleSide,fog:false}));AL.neonMats=mats;
   const geo=new THREE.PlaneGeometry(4.6,1.15);let n=0;
-  for(const b of BLD){if(b.h<11||Math.random()>0.4||n>=70)continue;const f=alFace(b),wl=f<2?b.w:b.d;if(wl<9)continue;const u=(Math.random()<0.5?-1:1)*rnd(wl/6+2.6,Math.max(wl/6+2.7,wl/2-2.6));const[x,z,ry]=alFacePos(b,f,u,0.4);
+  for(const b of BLD){if(true)continue;const f=alFace(b),wl=f<2?b.w:b.d;if(wl<9)continue;const u=(Math.random()<0.5?-1:1)*rnd(wl/6+2.6,Math.max(wl/6+2.7,wl/2-2.6));const[x,z,ry]=alFacePos(b,f,u,0.4);
     const m=new THREE.Mesh(geo,mats[Math.floor(Math.random()*mats.length)]);m.position.set(x,Math.min(b.h-1.5,rnd(7.5,10.5)),z);m.rotation.y=ry;scene.add(m);n++;}
   // a neon sign over EVERY door (shops, apartments, bakeries)
   const dm={apt:new THREE.MeshBasicMaterial({map:kbNeonTex('APARTMENTS','#2ad8ff','#e0faff'),side:THREE.DoubleSide,fog:false}),bake:new THREE.MeshBasicMaterial({map:kbNeonTex('BAKERY','#ffb040','#fff4d8'),side:THREE.DoubleSide,fog:false})};AL.neonMats.push(dm.apt,dm.bake);
   const dg=new THREE.PlaneGeometry(4.2,1.05);let nd=0;
   for(const d of FD.doors){if(d.type==='kebab'||d.bh<8)continue;const[x,z,ry]=alFacePos({x:d.bx,z:d.bz,w:d.bw,d:d.bd},d.face,d.u,0.35);
-    const mt=d.type==='apt'?dm.apt:d.type==='bake'?dm.bake:mats[(nd*7+Math.floor(Math.abs(d.x)))%mats.length];
+    const mt=d.type==='apt'?dm.apt:d.type==='bake'?dm.bake:alWordMat(d.name.replace(' SHOP',''));
     const m=new THREE.Mesh(dg,mt);m.position.set(x,5.9,z);m.rotation.y=ry;scene.add(m);nd++;}
   // buildings that got no door sign above (no door, or a low door): give them one too
   const have=new Set(FD.doors.filter(d=>d.bh>=8).map(d=>d.bx+','+d.bz));
-  for(const b of BLD){if(have.has(b.x+','+b.z)||b.h<8)continue;const f=alFace(b);const[x,z,ry]=alFacePos(b,f,0,0.35);const m=new THREE.Mesh(dg,mats[(nd*5+Math.floor(Math.abs(b.x)))%mats.length]);m.position.set(x,Math.min(5.9,b.h-1.5),z);m.rotation.y=ry;scene.add(m);nd++;}
+  for(const b of BLD){if(have.has(b.x+','+b.z)||b.h<8)continue;const f=alFace(b);const[x,z,ry]=alFacePos(b,f,0,0.35);const m=new THREE.Mesh(dg,alWordMat('HOOD CITY'));m.position.set(x,Math.min(5.9,b.h-1.5),z);m.rotation.y=ry;scene.add(m);nd++;}
   // special buildings (bank, police, marts...): neon of their own name above the front door
   const sw={bank:['BANK','#ffd21f','#fff8d0'],police:['POLICE','#2a6aff','#e0eaff'],bats:['BAT SHOP','#ff8a1a','#fff0d8'],hoodie:['HOODIES','#ff2a9a','#ffe0f4'],paint:['PAINT','#b04aff','#f0e0ff'],clinic:['CLINIC','#4aff6a','#e0ffe8'],hideout:['HIDEOUT','#4aff6a','#e0ffe8'],mart:['MINI MART','#ff2a2a','#ffe0e0'],carlot:['CARS','#2ad8ff','#e0faff'],gas:['GAS','#ffd21f','#fff8d0']};
   const sg=new THREE.PlaneGeometry(5.4,1.35);for(const k in sw){const mt=new THREE.MeshBasicMaterial({map:kbNeonTex(sw[k][0],sw[k][1],sw[k][2]),side:THREE.DoubleSide,fog:false});AL.neonMats.push(mt);
