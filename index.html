@@ -13921,6 +13921,58 @@ function rmWindow(x,y,z,w,h,ry,list){const m=new THREE.MeshBasicMaterial({color:
 function rmPerson(shirt,x,z,ry,hat){const P=grPerson(shirt,x,z,ry,hat);RM.people.push(P);return P;}
 function rmTable(x,z,top,cloth){rmCyl(0.9,0.12,top||0x9a6a3a,x,1.0,z);rmCyl(0.12,1.0,0x444444,x,0.5,z);rmCyl(0.5,0.05,0x333333,x,0.03,z);rmSolid(x,z,1.8,1.8,1.1);
   for(const[a,b]of[[1.3,0],[-1.3,0],[0,1.3],[0,-1.3]]){rmB(0.6,0.12,0.6,cloth||0xd8332a,x+a,0.62,z+b);rmB(0.6,0.7,0.1,cloth||0xd8332a,x+a*1.08,0.95,z+b*1.08);rmB(0.1,0.6,0.1,0x444444,x+a,0.3,z+b);}}
+
+// ---------- lamps, number signs, mirrors, camera, elevator floors ----------
+function rmShadeMat(c){return new THREE.MeshLambertMaterial({color:new THREE.Color(c).convertSRGBToLinear(),emissive:0x664411,emissiveIntensity:0.7,side:THREE.DoubleSide});}
+function rmPendant(x,z,cy,col){rmCyl(0.3,0.06,0x444444,x,cy-0.03,z);rmB(0.05,0.7,0.05,0x222222,x,cy-0.4,z);
+  const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.62,0.45,14,1,true),rmShadeMat(col||0xf2d8a0));sh.position.set(x,cy-0.95,z);scene.add(sh);
+  const b=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:0xfff2c0}));b.scale.set(0.17,0.17,0.17);b.position.set(x,cy-1.02,z);scene.add(b);}
+function rmFloorLamp(x,z,col){rmCyl(0.34,0.07,0x333333,x,0.04,z);rmB(0.06,1.5,0.06,0x333333,x,0.8,z);
+  const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.44,0.55,14,1,true),rmShadeMat(col||0xf6e2b0));sh.position.set(x,1.85,z);scene.add(sh);
+  const b=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:0xfff2c0}));b.scale.set(0.16,0.16,0.16);b.position.set(x,1.8,z);scene.add(b);}
+function rmNumSign(text,w,h,x,y,z,ry,bg,fg){const cv=document.createElement('canvas');cv.width=256;cv.height=Math.max(48,Math.round(256*h/w));const g=cv.getContext('2d');const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;
+  const o={draw(str){g.fillStyle=bg||'#222';g.fillRect(0,0,cv.width,cv.height);g.strokeStyle=fg||'#ffd21f';g.lineWidth=5;g.strokeRect(4,4,cv.width-8,cv.height-8);g.fillStyle=fg||'#ffd21f';g.font='900 '+Math.round(cv.height*0.55)+'px Impact,Arial Black,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(str,cv.width/2,cv.height/2+3,cv.width-20);t.needsUpdate=true;}};
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}));m.position.set(x,y,z);m.rotation.y=ry||0;scene.add(m);o.draw(text);return o;}
+function rmRB(w,h,d,c,x,y,z,ry){const o=new THREE.Mesh(BOX,rmLin(c));o.scale.set(w,h,d);o.position.set(x,y,z);o.rotation.y=ry;scene.add(o);return o;}
+const RMM={list:[],rt:null,cam:null,busy:false};
+function rmMirror(x,y,z,w,h,ry){if(!RMM.rt){RMM.rt=new THREE.WebGLRenderTarget(640,360);RMM.cam=new THREE.PerspectiveCamera();}
+  const mat=new THREE.ShaderMaterial({uniforms:{tex:{value:RMM.rt.texture},tm:{value:new THREE.Matrix4()}},
+    vertexShader:'uniform mat4 tm;varying vec4 vP;void main(){vP=tm*vec4(position,1.0);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+    fragmentShader:'uniform sampler2D tex;varying vec4 vP;void main(){vec4 c=texture2DProj(tex,vP);gl_FragColor=vec4(c.rgb*vec3(0.92,0.96,1.0),1.0);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}'});
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.y=ry||0;scene.add(m);RMM.list.push(m);
+  const nx=Math.sin(ry||0),nz=Math.cos(ry||0),tx=Math.cos(ry||0),tz=-Math.sin(ry||0),fc=0xb8923a;
+  rmRB(w+0.36,0.18,0.14,fc,x-nx*0.02,y+h/2+0.09,z-nz*0.02,ry||0);rmRB(w+0.36,0.18,0.14,fc,x-nx*0.02,y-h/2-0.09,z-nz*0.02,ry||0);
+  for(const sd of[-1,1])rmRB(0.18,h,0.14,fc,x+tx*sd*(w/2+0.09)-nx*0.02,y,z+tz*sd*(w/2+0.09)-nz*0.02,ry||0);return m;}
+function rmMirrorPass(){if(!RM.in||RMM.busy||!RMM.list.length)return;
+  let best=null,bd=19*19;for(const m of RMM.list){const dx=m.position.x-player.x,dz=m.position.z-player.z,d=dx*dx+dz*dz;if(d<bd){bd=d;best=m;}}
+  if(!best)return;camera.updateMatrixWorld();best.updateMatrixWorld(true);
+  const mp=new THREE.Vector3().setFromMatrixPosition(best.matrixWorld),n=new THREE.Vector3(0,0,1).transformDirection(best.matrixWorld),cp=new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld);
+  const view=mp.clone().sub(cp);if(view.dot(n)>0)return;
+  view.reflect(n).negate().add(mp);const rot=new THREE.Matrix4().extractRotation(camera.matrixWorld);
+  const la=new THREE.Vector3(0,0,-1).applyMatrix4(rot).add(cp);const tg=mp.clone().sub(la);tg.reflect(n).negate().add(mp);
+  const vc=RMM.cam;vc.position.copy(view);vc.up.set(0,1,0).applyMatrix4(rot).reflect(n);vc.lookAt(tg);vc.near=camera.near;vc.far=camera.far;vc.updateMatrixWorld();vc.projectionMatrix.copy(camera.projectionMatrix);
+  const tm=best.material.uniforms.tm.value;tm.set(0.5,0,0,0.5,0,0.5,0,0.5,0,0,0.5,0.5,0,0,0,1);tm.multiply(vc.projectionMatrix);tm.multiply(vc.matrixWorldInverse);tm.multiply(best.matrixWorld);
+  const old=renderer.clippingPlanes,rt=renderer.getRenderTarget(),pf=(typeof PERF!=='undefined')?PERF.frame:0;
+  RMM.busy=true;for(const m of RMM.list)m.visible=false;renderer.clippingPlanes=[new THREE.Plane().setFromNormalAndCoplanarPoint(n,mp)];
+  try{renderer.setRenderTarget(RMM.rt);renderer.clear();renderer.render(scene,vc);}finally{renderer.setRenderTarget(rt);renderer.clippingPlanes=old;for(const m of RMM.list)m.visible=true;RMM.busy=false;if(typeof PERF!=='undefined')PERF.frame=pf;}}
+function rmBounds(){const c=RM.cur;if(c==='bake')return{x0:RM.XB-13.4,x1:RM.XB+13.4,z0:RM.Z-11.4,z1:RM.Z+11.4,y1:6.0};
+  if(c==='flat'){const X=RM.XF+RM.lastFlat*30;return{x0:X-6.5,x1:X+6.5,z0:RM.Z-7.5,z1:RM.Z+7.5,y1:4.2};}
+  return{x0:RM.XL-9.5,x1:RM.XL+9.5,z0:RM.Z-7.5,z1:RM.Z+7.5,y1:5.2};}
+function rmClampCam(){const b=rmBounds(),p=player;if(p.x<b.x0-1||p.x>b.x1+1||p.z<b.z0-1||p.z>b.z1+1)return;const c=camera.position,ty=(p.y||0)+1.6;
+  let t=1;const dx=c.x-p.x,dy=c.y-ty,dz=c.z-p.z;
+  if(dx>0&&c.x>b.x1)t=Math.min(t,(b.x1-p.x)/dx);if(dx<0&&c.x<b.x0)t=Math.min(t,(b.x0-p.x)/dx);
+  if(dz>0&&c.z>b.z1)t=Math.min(t,(b.z1-p.z)/dz);if(dz<0&&c.z<b.z0)t=Math.min(t,(b.z0-p.z)/dz);
+  if(dy>0&&c.y>b.y1)t=Math.min(t,(b.y1-ty)/dy);
+  if(t<1){t=Math.max(t,0.12);c.set(p.x+dx*t,ty+dy*t,p.z+dz*t);}
+  if(c.y<0.6)c.y=0.6;camPos.copy(c);camera.lookAt(camLook);}
+const RM_RES2=[[{name:'Mr. Bolt',line:['"I fix radios. Not yours. Mine."','"The pipes sing at night."']},{name:'Priya the baker',line:['"I smell like cinnamon all day."','"Flat 202 borrowed my whisk."']},{name:'Old Ben',line:['"I have lived here 40 years. Ask the pigeons."','"The hallway is longer than it looks."']},{name:'Zoe the skater',line:['"The lobby floor is perfect for kickflips."','"Do not tell the concierge."']}],
+ [{name:'Captain Mo',line:['"I am not a real captain. Shh."','"My hat is real though."']},{name:'Nina the DJ',line:['"Bass goes boom, floor goes shake."','"Sorry, flat 301!"']},{name:'Professor Pip',line:['"Fun fact: this building has 3 floors."','"I study clouds from my window."']},{name:'Big Sal',line:['"I make the best soup on Floor 3."','"Want some? No? More for me."']}]];
+function rmRes(k){const f=RM.floor||1;return f===1?RM_FL[k]:RM_RES2[f-2][k];}
+function rmApplyFloor(){const f=RM.floor||1;for(let k=0;k<4;k++){const n=String(f*100+k+1);if(RM.doorNum&&RM.doorNum[k])RM.doorNum[k].draw(n);if(RM.flatNum&&RM.flatNum[k])RM.flatNum[k].draw('FLAT '+n);}
+  for(const d of W.interact){if(d.kind==='rm_flat')d.name='Flat '+(f*100+d.k+1);if(d.kind==='rm_res')d.name=rmRes(d.k).name;}
+  if(RM.elevNum)RM.elevNum.draw('FLOOR '+f);}
+function rmElevPanel(){panel('ELEVATOR',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">You are on floor '+(RM.floor||1)+'. Pick a floor!</div>');
+  for(const[f,nm]of[[1,'Floor 1 (flats 101-104)'],[2,'Floor 2 (flats 201-204)'],[3,'Floor 3 (flats 301-304)']])row(c,nm,f===(RM.floor||1)?'You are here':'Press to go','Go','g',()=>{closePanels();fadeDo(()=>{RM.floor=f;rmApplyFloor();tone(880,0.25,'sine',0.25);tone(660,0.35,'sine',0.25,0,0.2);});feed('Ding! Floor '+f+'.','#bfe');},f===(RM.floor||1));});}
 // ---------- BAKERY ----------
 function rmBakery(){const X=RM.XB,Z=RM.Z,W2=28,D2=24;rmShell(X,Z,W2,D2,6.4,0xf8e8d0,0x8a5a2a,'#f6e6d2','#e9b9a8');
   for(let i=0;i<14;i++)rmB(1.6,3,0.1,i%2?0xf2c9d0:0xfff6e8,X-W2/2+1+i*2,2.2,Z-D2/2+0.02);// striped wallpaper
@@ -13956,7 +14008,7 @@ function rmBakery(){const X=RM.XB,Z=RM.Z,W2=28,D2=24;rmShell(X,Z,W2,D2,6.4,0xf8e
   RM.cust=rmPerson(0x3a7ad8,X-8,Z+6.6,Math.PI,'hair');
   for(const[wx,wz,ry]of[[-W2/2+0.12,Z+6,Math.PI/2],[W2/2-0.12,Z+7,-Math.PI/2]])rmWindow(wx,3.0,wz,4.5,2.6,ry);
   // lights
-  for(const px of[-8,0,8])for(const pz of[-3,6]){rmB(0.1,0.9,0.1,0x333333,X+px,5.9,Z+pz);rmSph(0.45,0xfff0c8,X+px,5.3,Z+pz,0.7);}
+  for(const px of[-8,0,8])for(const pz of[-3,6])rmPendant(X+px,Z+pz,6.4);rmMirror(X+9,3.1,Z-D2/2+0.06,3.4,2.8,0);
   rmLight(X-6,5.4,Z-3,0xfff0d8,1.0,26);rmLight(X+6,5.4,Z-3,0xfff0d8,1.0,26);rmLight(X,5.4,Z+7,0xfff0d8,1.0,26);
   W.interact.push({x:X+0.5,z:cz+2.4,r:4.2,kind:'rm_bake',name:'Hood Bakery',cool:0});
   W.interact.push({x:X,z:Z+D2/2-1.1,r:2.4,kind:'rm_out',name:'Exit',cool:0});}
@@ -13966,13 +14018,13 @@ function rmLobby(){const X=RM.XL,Z=RM.Z,W2=20,D2=16;rmShell(X,Z,W2,D2,5.6,0xe6dc
   rmB(7,0.02,5,0x8a2a2a,X,0.05,Z+1);rmB(6.6,0.02,4.6,0xc8a040,X,0.06,Z+1);// rug
   // four flat doors on the back wall
   for(let k=0;k<4;k++){const dx=X-7.5+k*5;rmB(2.2,3.5,0.2,[0x6a3a1a,0x2a5a8a,0x7a2a2a,0x2a6a3a][k],dx,1.75,Z-D2/2+0.15);rmB(2.5,3.8,0.12,0xf4f0e6,dx,1.9,Z-D2/2+0.08);rmB(0.2,0.2,0.1,0xffd21f,dx+0.8,1.7,Z-D2/2+0.3);
-    grSign('10'+(k+1),'#222','#ffd21f',1.2,0.5,dx,4.1,Z-D2/2+0.4,0);
+    (RM.doorNum=RM.doorNum||[])[k]=rmNumSign('10'+(k+1),1.2,0.5,dx,4.1,Z-D2/2+0.4,0);
     W.interact.push({x:dx,z:Z-D2/2+1.8,r:1.9,kind:'rm_flat',name:'Flat 10'+(k+1),k,cool:0});}
   // mailboxes on the left wall
   rmB(0.3,2.2,6,0x8a929c,X-W2/2+0.3,2.0,Z+1);for(let r=0;r<3;r++)for(let c=0;c<6;c++)rmB(0.1,0.5,0.8,0xffd24a,X-W2/2+0.5,1.2+r*0.7,Z-1.6+c*0.97);
   grSign('MAIL','#1d4fa8','#fff',2,0.6,X-W2/2+0.55,3.5,Z+1,Math.PI/2);
   // elevator on the right wall (decor)
-  rmB(0.3,3.6,3.4,0x777c84,X+W2/2-0.3,1.8,Z-2);rmB(0.2,3.2,1.5,0xaab0b8,X+W2/2-0.45,1.7,Z-2.8);rmB(0.2,3.2,1.5,0xaab0b8,X+W2/2-0.45,1.7,Z-1.2);grSign('ELEVATOR (BROKEN)','#222','#ff6a4a',3.4,0.6,X+W2/2-0.5,4.0,Z-2,-Math.PI/2);
+  rmB(0.3,3.6,3.4,0x777c84,X+W2/2-0.3,1.8,Z-2);rmB(0.2,3.2,1.5,0xaab0b8,X+W2/2-0.45,1.7,Z-2.8);rmB(0.2,3.2,1.5,0xaab0b8,X+W2/2-0.45,1.7,Z-1.2);rmNumSign('ELEVATOR',3.0,0.6,X+W2/2-0.5,4.5,Z-2,-Math.PI/2,'#222','#8fe8ff');RM.elevNum=rmNumSign('FLOOR 1',1.8,0.5,X+W2/2-0.5,3.95,Z-2,-Math.PI/2,'#111','#ff6a4a');W.interact.push({x:X+W2/2-2.0,z:Z-2,r:2.4,kind:'rm_elev',name:'Elevator',cool:0});
   // concierge desk
   rmB(4.4,1.1,1.4,0x6a4220,X+5,0.55,Z+4.5);rmB(4.6,0.12,1.6,0x8a5a2a,X+5,1.15,Z+4.5);rmSolid(X+5,Z+4.5,4.6,1.6,1.2);rmB(0.8,0.5,0.5,0x333338,X+4,1.45,Z+4.3);rmB(0.06,0.3,0.4,0xffd21f,X+6.4,1.35,Z+4.2);
   RM.conc=rmPerson(0x2a3a5a,X+5,Z+5.6,Math.PI,'hair');W.interact.push({x:X+5,z:Z+3.1,r:2.6,kind:'rm_conc',name:'Concierge',cool:0});
@@ -13981,7 +14033,7 @@ function rmLobby(){const X=RM.XL,Z=RM.Z,W2=20,D2=16;rmShell(X,Z,W2,D2,5.6,0xe6dc
   for(const px of[-9,9]){rmCyl(0.5,0.6,0x8a5a3a,X+px,0.3,Z+6.5);rmSph(0.8,0x2f8f3f,X+px,1.2,Z+6.5,1.1);}
   grSign('HOOD HEIGHTS','#3a3a5a','#ffd21f',7,1.3,X,4.5,Z+D2/2-0.3,Math.PI);
   rmWindow(X-W2/2+0.12,2.8,Z+4.5,3.6,2.4,Math.PI/2);rmWindow(X+W2/2-0.12,2.8,Z+5.5,3.6,2.4,-Math.PI/2);
-  for(const px of[-5,5])rmSph(0.5,0xfff0c8,X+px,5.0,Z-1,0.7);rmLight(X-5,4.8,Z-1,0xfff0d8,1.0,22);rmLight(X+5,4.8,Z+2,0xfff0d8,1.0,22);
+  for(const px of[-5,5])rmPendant(X+px,Z-1,5.6);rmMirror(X+W2/2-0.06,2.5,Z+1.7,2.6,2.8,-Math.PI/2);rmLight(X-5,4.8,Z-1,0xfff0d8,1.0,22);rmLight(X+5,4.8,Z+2,0xfff0d8,1.0,22);
   W.interact.push({x:X,z:Z+D2/2-1.1,r:2.4,kind:'rm_out',name:'Exit',cool:0});}
 // ---------- FLATS ----------
 const RM_FL=[{wall:0xf0e2c8,sofa:0x3a7ad8,rug:0xc84a4a,name:'Mrs. Olive',line:['"Soup is almost ready!"','"Mind the cat. She bites."','"Have you seen my glasses? They are on my head."'],col:0x6aa84f},
@@ -14003,14 +14055,14 @@ function rmFlat(k){const P=RM_FL[k],X=RM.XF+k*30,Z=RM.Z,W2=14,D2=16;rmShell(X,Z,
   rmB(3.2,0.5,4.4,0x8a6a4a,X-W2/2+2.0,0.4,Z-D2/2+2.6);rmB(3.0,0.3,4.2,0xf4f0e6,X-W2/2+2.0,0.75,Z-D2/2+2.7);rmB(3.0,0.32,1.6,[0x3a7ad8,0xd83a3a,0x2fa84f,0xe8a040][k],X-W2/2+2.0,0.85,Z-D2/2+3.6);rmB(1.2,0.2,0.8,0xffffff,X-W2/2+2.0,0.95,Z-D2/2+1.2);rmB(3.4,1.6,0.3,0x6a4220,X-W2/2+2.0,1.1,Z-D2/2+0.35);rmSolid(X-W2/2+2.0,Z-D2/2+2.6,3.4,4.6,0.9);
   W.interact.push({x:X-W2/2+3.9,z:Z-D2/2+3.4,r:2.2,kind:'rm_bed',name:'Bed',k,cool:0});
   // plant, lamp, window with city light
-  rmCyl(0.45,0.6,0x8a5a3a,X+W2/2-1.4,0.3,Z+5.5);rmSph(0.8,0x2f8f3f,X+W2/2-1.4,1.3,Z+5.5,1.2);rmB(0.1,1.8,0.1,0x444444,X-W2/2+1.2,0.9,Z+5);rmSph(0.4,0xfff0c8,X-W2/2+1.2,2.0,Z+5,0.8);
+  rmCyl(0.45,0.6,0x8a5a3a,X+W2/2-1.4,0.3,Z+5.5);rmSph(0.8,0x2f8f3f,X+W2/2-1.4,1.3,Z+5.5,1.2);rmFloorLamp(X-W2/2+1.2,Z+5);rmMirror(X+2.7,2.6,Z-D2/2+0.06,2.2,2.6,0);
   rmWindow(X-W2/2+0.12,2.6,Z+2,3.4,2.2,Math.PI/2);rmWindow(X+W2/2-0.12,2.6,Z+5.5,2.4,2.2,-Math.PI/2);
-  rmSph(0.55,0xfff0c8,X,4.1,Z,0.7);rmLight(X,3.6,Z,0xfff0d8,1.0,22);rmLight(X-3,3.2,Z+4,0xffe0b0,0.5,14);
+  rmPendant(X,Z,4.6);rmLight(X,3.6,Z,0xfff0d8,1.0,22);rmLight(X-3,3.2,Z+4,0xffe0b0,0.5,14);
   // resident
   const r=rmPerson(P.col,X+1.5,Z+3,-Math.PI/2+0.3,k===2?'hair':'hair');RM['res'+k]=r;W.interact.push({x:X+1.5,z:Z+3,r:2.3,kind:'rm_res',name:P.name,k,cool:0});
-  grSign('FLAT 10'+(k+1),'#222','#ffd21f',2.4,0.6,X,3.9,Z+D2/2-0.3,Math.PI);
+  (RM.flatNum=RM.flatNum||[])[k]=rmNumSign('FLAT 10'+(k+1),2.4,0.6,X,3.9,Z+D2/2-0.3,Math.PI);
   W.interact.push({x:X,z:Z+D2/2-1.1,r:2.2,kind:'rm_flatout',name:'Flat door',k,cool:0});}
-function rmBuild(){if(RM.built)return;RM.built=true;rmBakery();rmLobby();for(let k=0;k<4;k++)rmFlat(k);}
+function rmBuild(){if(RM.built)return;RM.built=true;RM.floor=1;rmBakery();rmLobby();for(let k=0;k<4;k++)rmFlat(k);}
 // ---------- enter / leave ----------
 function rmEnter(type,d){if(G.wanted>=1){feed('Not with cops chasing you! Lose them first.','#ff9');return;}closePanels();
   RM.ret={x:d.x,z:d.z};RM.cur=type;
@@ -14019,7 +14071,7 @@ function rmLeave(){fadeDo(()=>{RM.in=false;const r=RM.ret||{x:0,z:0};b3Leave(r.x
 function rmBakePanel(){panel('HOOD BAKERY',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Fresh from the oven! Cash: $'+G.cash+'</div>');
   for(const[nm,pr,hp,sub]of[['Bread loaf',4,20,'Warm and crusty'],['Croissant',3,12,'Buttery'],['Donut',2,8,'Pink frosting'],['Cupcake',3,10,'Tiny cherry on top'],['Cake slice',6,25,'Chocolate'],['Whole cake',18,100,'Heals you fully']])
     row(c,nm,sub+' - +'+hp+' health - $'+pr,'Buy','g',()=>{if(G.cash<pr){feed('Not enough cash.','#f88');return;}cash(-pr);player.hp=Math.min(100,player.hp+hp);play('coin',0.4);popText('YUM!',player.x,2.6,player.z,'#ffd060',0.9);try{Jobs.add('sweettooth',1);}catch(e){}rmBakePanel();},player.hp>=100&&hp<100);});}
-function rmFlatGo(k){fadeDo(()=>{player.x=RM.XF+k*30;player.z=RM.Z+6.2;player.h=Math.PI;Cam.yaw=Math.PI;RM.lastFlat=k;RM.cur='flat';});}
+function rmFlatGo(k){fadeDo(()=>{player.x=RM.XF+k*30;player.z=RM.Z+4.4;player.h=Math.PI;Cam.yaw=Math.PI;RM.lastFlat=k;RM.cur='flat';});}
 function rmFlatOut(k){fadeDo(()=>{player.x=RM.XL-7.5+k*5;player.z=RM.Z-D_L()+3.3;player.h=0;Cam.yaw=0;RM.cur='lobby';});}
 function D_L(){return 8;}
 function rmDayKey(k){return G.day+':'+k;}
@@ -14034,18 +14086,19 @@ function rmInit(){
   {const _l=extraLabel3;extraLabel3=function(d){const k=d.kind;
     if(k==='fd_shop'&&d.type==='apt')return 'Press E: Go into '+d.name;if(k==='fd_shop'&&d.type==='bake')return fdOpen()?'Press E: Go into '+d.name:'Closed. Back at 6 AM.';
     if(k==='rm_out')return 'Press E: Leave';if(k==='rm_bake')return 'Press E: Buy baked goods';if(k==='rm_flat')return 'Press E: Knock on '+d.name;if(k==='rm_flatout')return 'Press E: Go back to the lobby';
-    if(k==='rm_conc')return 'Press E: Talk to the concierge';if(k==='rm_tv')return 'Press E: Watch TV';if(k==='rm_fridge')return 'Press E: Look in the fridge';if(k==='rm_bed')return 'Press E: Take a nap';if(k==='rm_res')return 'Press E: Talk to '+d.name;return _l(d);};}
+    if(k==='rm_conc')return 'Press E: Talk to the concierge';if(k==='rm_tv')return 'Press E: Watch TV';if(k==='rm_fridge')return 'Press E: Look in the fridge';if(k==='rm_bed')return 'Press E: Take a nap';if(k==='rm_res')return 'Press E: Talk to '+d.name;if(k==='rm_elev')return 'Press E: Use the elevator';return _l(d);};}
   {const _p=extraPlace3;extraPlace3=function(d){const k=d.kind;
     if(k==='fd_shop'&&d.type==='apt'){rmEnter('apt',d);return true;}
     if(k==='fd_shop'&&d.type==='bake'){if(!fdOpen()){feed('The bakery is closed. Open 6 AM to 11 PM.','#aaa');return true;}rmEnter('bake',d);return true;}
     if(k==='rm_out'){rmLeave();return true;}if(k==='rm_bake'){rmBakePanel();return true;}
     if(k==='rm_flat'){rmFlatGo(d.k);return true;}if(k==='rm_flatout'){rmFlatOut(d.k);return true;}
-    if(k==='rm_conc'){feed(pick(['Concierge: "Welcome to Hood Heights. The elevator is broken. It has always been broken."','Concierge: "Flat 103 plays loud music. Flat 102 plays LOUDER music."','Concierge: "Package for you? No. Package for the cat? Yes."']),'#bfe');return true;}
+    if(k==='rm_conc'){feed(pick(['Concierge: "Welcome to Hood Heights. The elevator works! Three floors."','Concierge: "Flat 103 plays loud music. Flat 102 plays LOUDER music."','Concierge: "Package for you? No. Package for the cat? Yes."']),'#bfe');return true;}
     if(k==='rm_tv'){feed(pick(['TV: "Breaking news: a pigeon is wearing a tiny hoodie."','TV: "Weather: sunny with a chance of chaos."','TV: "Today on Hood Cooking: how to burn water."']),'#9cf');return true;}
-    if(k==='rm_res'){feed(RM_FL[d.k].name+': '+pick(RM_FL[d.k].line),'#ffe9a8');return true;}
-    if(k==='rm_fridge'){SAVE.rm=SAVE.rm||{};const key=rmDayKey(d.k);if(SAVE.rm['f'+d.k]===key){feed('Only a pickle left. Come back tomorrow!','#aaa');return true;}SAVE.rm['f'+d.k]=key;player.hp=Math.min(100,player.hp+25);play('coin',0.4);popText('YUM! +25',player.x,2.6,player.z,'#ffd060',0.9);return true;}
+    if(k==='rm_res'){const R=rmRes(d.k);feed(R.name+': '+pick(R.line),'#ffe9a8');return true;}if(k==='rm_elev'){rmElevPanel();return true;}
+    if(k==='rm_fridge'){SAVE.rm=SAVE.rm||{};const key=rmDayKey((RM.floor||1)+'_'+d.k);if(SAVE.rm['f'+(RM.floor||1)+'_'+d.k]===key){feed('Only a pickle left. Come back tomorrow!','#aaa');return true;}SAVE.rm['f'+(RM.floor||1)+'_'+d.k]=key;player.hp=Math.min(100,player.hp+25);play('coin',0.4);popText('YUM! +25',player.x,2.6,player.z,'#ffd060',0.9);return true;}
     if(k==='rm_bed'){fadeDo(()=>{player.hp=100;G.time=(G.time+90)%1440;});feed('You took a nap. Feeling great! (+1.5 hours)','#9f9');return true;}
     return _p(d);};}
+  {const _c=cameraTick;cameraTick=function(dt){if(!RM.in)return _c.apply(this,arguments);const d0=Cam.dist;Cam.dist=Math.min(d0,5.5);try{_c.apply(this,arguments);}finally{Cam.dist=d0;}try{rmClampCam();}catch(e){}};}
   {const _k=knockedOut;knockedOut=function(){RM.in=false;return _k.apply(this,arguments);};}
   {const _t=wepTick;wepTick=function(dt){_t(dt);try{rmTick(dt);}catch(e){}};}}
 
@@ -14541,6 +14594,7 @@ function loopBody(now){let dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
     for(const k in keyMap)keyMap[k]=false;
     const pl=G.car||player;sun.shadow.camera.updateProjectionMatrix();
   } else if(!G.started){G.t+=dt;const a=G.t*0.05;camera.position.set(Math.cos(a)*180,90,Math.sin(a)*180);camera.lookAt(0,10,0);trafficTick(dt);for(const v of V)vehicleVisual(v,dt);pedsTick(dt);trafficLightsTick();dayTick(0);}
+  if(typeof RM!=='undefined'&&RM.in){try{rmMirrorPass();}catch(e){}}
   if(!(typeof tvsFullRender==='function'&&tvsFullRender()))renderer.render(scene,camera);}
 
 function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();if(fresh){try{for(const s of['','s','b','bs'])localStorage.removeItem(gK()+s);}catch(e){}Object.assign(SAVE,{cash:200,bats:['wood'],bat:'wood',hoodies:['black'],hoodie:'black',cars:[],jobs:{},done:{},dinoFound:false,dinoBeat:0,guns:['bat','pistol','grenade'],wep:'bat',tokens:[],seen:{},jetpack:false,house:false,dog:false,board:false,tankFound:false,buddies:0,mods:{},casinoDay:0,inv:[],bag:0,codes:[]});skateOn(false);for(const t of TOKENS)t.o.visible=true;if(SEC.jetO&&SEC.jetO.parent)SEC.jetO.parent.remove(SEC.jetO);G.cash=200;buildPlayerModel();INV.energyT=0;for(const v of V)if(v.forSale)v.owned=false;}
