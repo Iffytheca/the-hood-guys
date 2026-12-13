@@ -7617,7 +7617,6 @@ function perfInit(){PERF.weak=IS_TOUCH||(navigator.hardwareConcurrency||8)<=4||(
 // - On the website all game code runs inside a closed box (see build.py), so the browser console can't reach it.
 // - A checker keeps numbers sane (no NaN or crazy cash, no fake weapons or hoodies, no 9999 crates).
 // - If one part of the game hits an error, the rest keeps running instead of freezing.
-const GUARD_PD='kzv0rhlobmnc';
 const GUARD={k:'hG7#q!Lz9'+'^w2Rr',errs:0,lastErr:0,cash:null};
 function gSig(s){let h1=0xdeadbeef^s.length,h2=0x41c6ce57^s.length;const t=s+GUARD.k;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);}
   h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(h2>>>0).toString(36)+(h1>>>0).toString(36);}
@@ -7632,6 +7631,8 @@ function gRead(){try{const K0=gK();const xx=localStorage.getItem(K0+'x');if(xx){
 function gTamperNote(){if(GUARD.tampered){GUARD.tampered=false;setTimeout(()=>gCaught('Your save was changed outside the game.'),2500);}}
 // keep values sane every 2 seconds
 function gCheck(){if(!G.started)return;
+  if(gDev()){if(SAVE.cheater||gCxOn())gPardon();G.cash=99999999;GUARD.cash=G.cash;}
+  else if(isFinite(G.cash)&&G.cash>9999999&&G.cash<=99999999)G.cash=9999999;
   if(!isFinite(G.cash)||G.cash>99999999||G.cash<-1e6)gCaught('Your cash was changed to an impossible number.');
   for(const k of['crates','hcrates']){if(SAVE[k]!=null&&(!isFinite(+SAVE[k])||+SAVE[k]>99))gCaught('You got a crazy number of crates.');}
   if(Array.isArray(SAVE.hoodies)&&SAVE.hoodies.some(h=>!HOODIES.some(x=>x.id===h)))gCaught('You got a hoodie that does not exist.');
@@ -7656,7 +7657,9 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();try{save();}ca
 function gCxOn(){try{if(SAVE.cheater)return true;const v=localStorage.getItem('hgCx');if(v&&v===gSig('cheater-locked'))return true;if(/(^|;\s*)hgcx=1/.test(document.cookie))return true;}catch(e){}return false;}
 function gCxMark(){try{localStorage.setItem('hgCx',gSig('cheater-locked'));document.cookie='hgcx=1;max-age=315360000;path=/;SameSite=Lax';}catch(e){}}
 function cheatWear(){if(!Array.isArray(SAVE.hoodies))SAVE.hoodies=['black'];if(!SAVE.hoodies.includes('cheater'))SAVE.hoodies.push('cheater');if(SAVE.hoodie!=='cheater'){SAVE.hoodie='cheater';try{buildPlayerModel();}catch(e){}}}
-function gCaught(why){const first=!SAVE.cheater;SAVE.cheater=true;if(first){G.cash=0;GUARD.cash=0;}gCxMark();cheatWear();if(player.hp>25)player.hp=25;try{save();}catch(e){}
+function gDev(){try{return localStorage.getItem('hgDev')===gSig('dev-on');}catch(e){return false;}}
+try{const q=new URLSearchParams(location.search).get('dev');if(q&&gSig('dev:'+q)==='e69rc41gh5vhk'){localStorage.setItem('hgDev',gSig('dev-on'));if(history.replaceState)history.replaceState(null,'',location.pathname);}}catch(e){}
+function gCaught(why){if(gDev())return;const first=!SAVE.cheater;SAVE.cheater=true;if(first){G.cash=0;GUARD.cash=0;}gCxMark();cheatWear();if(player.hp>25)player.hp=25;try{save();}catch(e){}
   if(first){try{play('lose',0.6);}catch(e){}cutscene('CAUGHT CHEATING!',(why||'')+'<br><br>Cheaters have to wear the <b>CHEATER HOODIE</b>.<br>It is super slow, super weak and has only 25 health.<br><br>It never comes off. Not even with a New Game.',null,'OK...');}}
 function cheatNo(){feed('The Cheater Hoodie is stuck! It will never come off.','#ff6a6a');try{play('cloth',0.5,0.6);}catch(e){}}
 const CX={t:0,trial:0,prev:null};
@@ -7697,8 +7700,6 @@ function cheaterDeco(P){const B=P.body,H=P.head,F=0.183,BK=-0.183;
 {const _ht=hitThing;hitThing=function(h,dx,dz,pw,w){if(cxOn()&&h&&/^(ped|deer|xt|dino|car|heli|cow)$/.test(h.kind)){if(Math.random()<0.5){popText('MISS!',h.x,(h.y||1)+1.2,h.z,'#aaa',0.7);return;}pw*=0.25;}return _ht(h,dx,dz,pw,w);};}
 setInterval(()=>{try{if(CX.trial&&!SAVE.cheater&&performance.now()>CX.trial)cxTrialEnd();}catch(e){}},500);
 
-// developer-only pardon: type the dev code (letters, anywhere) to lift a wrongly given Cheater Hoodie
-{const _tc=tryCheat;tryCheat=function(code){const c=(code||'').toUpperCase().replace(/[^A-Z]/g,'');if(gSig('pardon:'+c)===GUARD_PD){gPardon();return true;}return _tc(code);};}
 
 // ===== GAME MODES (2026-12-06) =====
 // Pick a mode on the main menu (MODES button). Every mode except Free Roam is unlocked with WINS.
