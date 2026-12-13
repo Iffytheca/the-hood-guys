@@ -14715,8 +14715,7 @@ function grnHoodie(P){const B=P.body;hdTint(P,0x16141c);
   const t=grnFaceTex();t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;
   hdDecal(t,0.38,0.38,0,1.2,0.218,B,0,true);
   const tb=grnBackTex();tb.magFilter=THREE.NearestFilter;tb.minFilter=THREE.NearestFilter;tb.generateMipmaps=false;tb.needsUpdate=true;hdDecal(tb,0.5,0.25,0,1.2,-0.193,B,Math.PI,true);
-  // small grin on the hood too
-  hdDecal(t,0.16,0.16,0,0.12,0.2,P.head,0,true);}
+}
 function grnPre(){if(!HOODIES.some(h=>h.id==='grin'))HOODIES.push({id:'grin',name:'Grin Hoodie',col:0x16141c,price:0,secret:true});
   if(!JOBS.some(j=>j.id==='grin'))JOBS.push({id:'grin',name:'Keep Smiling',desc:'Secret: find the grin far, far away.',goal:1,reward:666,secret:true});}
 function grnBuild(){const x=GRN.x,z=GRN.z;
