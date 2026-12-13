@@ -14294,13 +14294,34 @@ function alBackdrop(g,w,h,A,dark){const y0=2.6,hex=s=>parseInt(s.slice(1),16);
   let cell=Math.min(tw/(mx*6-1),(h*0.5)/(words.length*9-2),0.36);
   const T=MB();let yb=alVoxLines(T,words,cell,tx,top,0.55,cell*2);alMbOn(T,dark?0xffffff:0x3a2210,g);
   const sc=cell*0.42,per=Math.max(6,Math.floor(tw/(6*sc)));const S=MB();alVoxLines(S,alWrap(A[3].toUpperCase(),per),sc,tx,yb-cell*0.4,0.55,sc*2);alMbOn(S,dark?0xffe9a8:0x7a2a1a,g);}
+
+// ---- flat billboard picture drawn as chunky pixel art (same blocky look as the game) ----
+function alPixBoard(g,w,h,A,id,dark){const PW=128,PH=64;
+  const t=canvasTex(PW,PH,(c)=>{c.imageSmoothingEnabled=false;
+    const R=(x,y,ww,hh,col)=>{c.fillStyle=col;c.fillRect(x,y,ww,hh);};
+    const BX=(x,y,ww,hh,col)=>{R(x-1,y-1,ww+2,hh+2,'#14141c');R(x,y,ww,hh,col);};
+    R(0,0,PW,PH,A[0]);for(let i=0;i<8;i++)R(i*16+8,0,8,PH,A[1]);R(0,0,PW,2,'#14141c');R(0,PH-2,PW,2,'#14141c');
+    R(4,6,58,54,'rgba(255,255,255,0.0)');
+    if(id===0){BX(18,30,20,24,'#3a3a44');BX(20,12,16,16,'#e0b080');BX(18,10,20,8,'#3a3a44');R(24,20,3,3,'#14141c');R(30,20,3,3,'#14141c');BX(10,32,8,16,'#3a3a44');BX(38,32,8,16,'#3a3a44');BX(40,10,5,26,'#9a6a3a');BX(18,54,8,6,'#2a3a5a');BX(30,54,8,6,'#2a3a5a');R(26,34,2,10,'#6a6a74');R(30,34,2,10,'#6a6a74');}
+    else if(id===1){BX(8,14,50,40,'#4aa84a');BX(14,20,12,12,'#ffffff');R(18,24,5,6,'#14141c');BX(40,20,12,12,'#ffffff');R(44,24,5,6,'#14141c');for(let q=0;q<5;q++)BX(14+q*9,42,6,7,'#ffffff');BX(24,34,4,3,'#2a6a2a');BX(36,34,4,3,'#2a6a2a');BX(12,8,8,8,'#3a8a3a');BX(46,8,8,8,'#3a8a3a');}
+    else if(id===3){BX(8,22,52,6,'#d8d4cc');BX(14,12,40,10,'#e8e4dc');BX(26,6,16,6,'#d8d4cc');for(let q=0;q<4;q++)BX(12+q*13,28,8,24,'#e8e4dc');BX(6,52,56,6,'#9a9a92');BX(28,40,12,12,'#ffd21f');R(32,43,4,6,'#c89a10');}
+    else if(id===4){BX(10,18,48,36,'#3a3a44');BX(14,22,40,28,'#ff2a6a');R(16,24,36,3,'#ffe44a');BX(26,10,4,10,'#9a9aa2');BX(38,6,4,14,'#9a9aa2');R(22,56,8,3,'#14141c');R(40,56,8,3,'#14141c');R(20,32,8,8,'#ffffff');R(36,36,10,6,'#ffe44a');}
+    else if(id===5){const cs=['#d83a2a','#e89030','#4aa84a','#8a2a6a','#f4d060','#d83a2a'];for(let r=0;r<2;r++)for(let q=0;q<3;q++){BX(8+q*18,36+r*12,16,10,'#9a6a3a');BX(10+q*18,28+r*12,12,8,cs[r*3+q]);}for(let q=0;q<3;q++)BX(12+q*18,12,10,10,cs[(q+2)%6]);BX(26,4,10,5,'#4aa84a');}
+    else{BX(10,40,48,10,'#d83a2a');for(let q=0;q<8;q++)BX(12+q*5,34-q*3,7,7,'#9a6a3a');BX(50,6,10,10,'#9a6a3a');BX(8,8,6,6,'#ffe44a');BX(20,52,6,6,'#ffe44a');}
+    const FT=(txt,x,y,sc,col)=>{let xx=x;for(const ch of txt){const f=AL_FONT[ch];if(f){for(let r=0;r<7;r++)for(let q=0;q<5;q++)if(f[r*5+q]==='1')R(xx+q*sc,y+r*sc,sc,sc,col);}xx+=6*sc;}};
+    const words=A[2].split(' ');const mx=Math.max(...words.map(q=>q.length));const sc=mx*12-2<=58&&words.length<=3?2:1;let y=8;
+    const fg=dark?'#ffffff':'#3a2210';R(64,4,2,56,'#14141c');
+    for(const wd of words){FT(wd,68+2,y+2,sc,'#14141c');FT(wd,68,y,sc,fg);y+=7*sc+(words.length>=3?1:3);}
+    const per=Math.floor(56/6);const lines=[];{let cur='';for(const wd of A[3].toUpperCase().split(' ')){if(cur&&(cur+' '+wd).length>per){lines.push(cur);cur=wd;}else cur=cur?cur+' '+wd:wd;}if(cur)lines.push(cur);}
+    y+=2;for(const ln of lines.slice(0,3)){if(y+7>PH-4)break;FT(ln,68,y,1,dark?'#ffe9a8':'#7a2a1a');y+=9;}
+  });t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.anisotropy=1;t.needsUpdate=true;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,fog:false}));m.position.set(0,2.6+h/2,0.02);g.add(m);}
 function alBuildBillboards(){const tall=BLD.filter(b=>b.h>=18).sort(()=>Math.random()-0.5);const chosen=[];
   for(const b of tall){if(chosen.length>=6)break;if(chosen.some(c=>Math.hypot(c.x-b.x,c.z-b.z)<150))continue;chosen.push(b);}
   chosen.forEach((b,k)=>{const f=alFace(b),wl=f<2?b.w:b.d;const w=Math.min(15,wl-3);if(w<9)return;const h=w/2;const[x,z,ry]=alFacePos(b,f,0,-3.2);const g=new THREE.Group();g.position.set(x,b.h,z);g.rotation.y=ry;scene.add(g);
     const ids=[0,1,3,4,5,7],id=ids[k%ids.length],A=AL_BBS[id],dark=id!==5&&id!==7;
     alBox(0.4,2.6,0.4,0x4a4a52,-w/2+1.2,1.3,0,g);alBox(0.4,2.6,0.4,0x4a4a52,w/2-1.2,1.3,0,g);alBox(w+0.7,h+0.7,0.35,0x22242a,0,2.6+h/2,-0.2,g);
-    alBackdrop(g,w,h,A,dark);
-    const dio=new THREE.Group();dio.position.set(0,2.6+0.0,0.05);dio.scale.setScalar(w/15*Math.min(1,h/7.5*1.05));g.add(dio);alDio(id,dio);
+    alPixBoard(g,w,h,A,id,dark);
     alBox(0.3,0.3,0.6,new THREE.MeshBasicMaterial({color:0xfff2c0}),0,2.6+h+0.5,0.4,g);
     AL.bb.push({x,z,g});});}
 function alBillTick(dt){}
