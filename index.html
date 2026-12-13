@@ -5997,7 +5997,7 @@ function waterTick(dt){WATER.splashT-=dt;
       v.body.position.y=Math.sin(G.t*2+v.x*0.3)*0.08-0.1;if(v.rider)v.rider.visible=G.car===v;
       if(Math.abs(v.spd)>6&&Math.random()<0.5){const f=vFwd(v);puff(v.x-f.x*v.spec.len*0.5+rnd(-0.6,0.6),0.2,v.z-f.z*v.spec.len*0.5+rnd(-0.6,0.6),0xffffff,0.35,0.7,0.6,0.8);}
       if(G.car===v&&!WATER.used[v.type]){WATER.used[v.type]=1;sv();SAVE.seen['w_'+v.type]=1;if(SAVE.seen.w_boat&&SAVE.seen.w_jetski)Jobs.add('splash',2);}}
-    else{if(v.rider)v.rider.visible=G.car===v;if(v.type==='plane'&&v.y>2)continue;if(v.y>1.5)continue;if(d<LAKE.R+1){const k=(LAKE.R+1)/(d||1);v.x=LAKE.x+(v.x-LAKE.x)*k;v.z=LAKE.z+(v.z-LAKE.z)*k;v.spd*=0.3;
+    else{if(v.rider)v.rider.visible=G.car===v;if(v.type==='plane'&&v.y>2)continue;if(v.y>1.5)continue;if(typeof ALB!=='undefined'&&Math.abs(v.z-ALB.z)<ALB.w/2+1.2&&v.x>ALB.x0-2&&v.x<ALB.x1+2)continue;if(d<LAKE.R+1){const k=(LAKE.R+1)/(d||1);v.x=LAKE.x+(v.x-LAKE.x)*k;v.z=LAKE.z+(v.z-LAKE.z)*k;v.spd*=0.3;
       if(WATER.splashT<=0){WATER.splashT=0.8;for(let i=0;i<6;i++)puff(v.x+rnd(-1,1),0.4,v.z+rnd(-1,1),0xe8f4ff,0.5,0.8,2,0.8);if(v===G.car){hint('Cars cannot swim! Take the boat or the jet ski at the dock.');play('whoosh1',0.4,0.7);}}}}}
   if(!G.car&&player.y<-0.3&&Math.random()<dt*3)puff(player.x+rnd(-0.5,0.5),0.15,player.z+rnd(-0.5,0.5),0xffffff,0.3,0.6,0.4,0.7);}
 
@@ -14296,7 +14296,8 @@ function alBuildBridges(){const L=ALB.x1-ALB.x0,cx=(ALB.x0+ALB.x1)/2,z=ALB.z,woo
   for(const[m,c]of[[mb,0x6a4a2a],[mp,0x7a5a34]]){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(m.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(m.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(m.u,2));g.setIndex(m.i);g.computeBoundingSphere();const o=new THREE.Mesh(g,alLin(c));o.castShadow=true;scene.add(o);}
   // lamps every 20 m
   for(let x=ALB.x0+ALB.ramp+4;x<ALB.x1-ALB.ramp;x+=20)for(const s of[-1,1]){alBox(0.1,1.6,0.1,0x333333,x,ALB.y+0.8,z+s*(ALB.w/2-0.1));const b=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:0xfff2c0}));b.scale.setScalar(0.22);b.position.set(x,ALB.y+1.7,z+s*(ALB.w/2-0.1));scene.add(b);}
-  const _h=heightAt;heightAt=function(x,zz){const h=_h(x,zz);if(Math.abs(zz-ALB.z)<ALB.w/2+0.2&&x>ALB.x0&&x<ALB.x1)return Math.max(h,alBridgeY(x,zz));return h;};
+  for(const s of W.solids)if(s.tag==='dock')s.h=0;
+  const _h=heightAt;heightAt=function(x,zz){const h=_h(x,zz);if(zz>LAKE.z-2.5&&zz<LAKE.z+2.5&&x>LAKE.x-LAKE.R-8&&x<LAKE.x-LAKE.R+5.6)return Math.max(h,0.34,(Math.abs(zz-ALB.z)<ALB.w/2+0.2&&x>ALB.x0&&x<ALB.x1)?alBridgeY(x,zz):0);if(Math.abs(zz-ALB.z)<ALB.w/2+0.2&&x>ALB.x0&&x<ALB.x1)return Math.max(h,alBridgeY(x,zz));return h;};
   for(const s of[-1,1])addSolid(ALB.x0+ALB.ramp,z+s*(ALB.w/2+0.05)-0.15,ALB.x1-ALB.ramp,z+s*(ALB.w/2+0.05)+0.15,ALB.y+1.1,'rail');
   const sg=makeSign('LAKE BRIDGE','#5a3a1a','#ffe9a8',4,0.8);sg.position.set(ALB.x0-1.5,2.6,z);sg.rotation.y=-Math.PI/2;scene.add(sg);
   // sky bridges between tall buildings across a road
