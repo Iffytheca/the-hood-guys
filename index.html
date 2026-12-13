@@ -7620,9 +7620,10 @@ function perfInit(){PERF.weak=IS_TOUCH||(navigator.hardwareConcurrency||8)<=4||(
 const GUARD={k:'hG7#q!Lz9'+'^w2Rr',errs:0,lastErr:0,cash:null};
 function gSig(s){let h1=0xdeadbeef^s.length,h2=0x41c6ce57^s.length;const t=s+GUARD.k;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);}
   h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(h2>>>0).toString(36)+(h1>>>0).toString(36);}
-function gWrite(j){try{const s=gSig(j);const K0=gK();localStorage.setItem(K0,j);localStorage.setItem(K0+'s',s);localStorage.setItem(K0+'b',j);localStorage.setItem(K0+'bs',s);localStorage.setItem('hgSigned','1');document.cookie='hgsg=1;max-age=315360000;path=/;SameSite=Lax';}catch(e){}}
+function gWrite(j){try{const s=gSig(j);const K0=gK();localStorage.setItem(K0+'x',s+'|'+j);localStorage.setItem(K0,j);localStorage.setItem(K0+'s',s);localStorage.setItem(K0+'b',j);localStorage.setItem(K0+'bs',s);localStorage.setItem('hgSigned','1');document.cookie='hgsg=1;max-age=315360000;path=/;SameSite=Lax';}catch(e){}}
 // returns the save object to use, or null for a fresh game
-function gRead(){try{const K0=gK();const j=localStorage.getItem(K0),s=localStorage.getItem(K0+'s');if(!j)return null;
+function gRead(){try{const K0=gK();const xx=localStorage.getItem(K0+'x');if(xx){const i=xx.indexOf('|');const xs=xx.slice(0,i),xj=xx.slice(i+1);if(i>0&&xs===gSig(xj))return JSON.parse(xj);}
+    const j=localStorage.getItem(K0),s=localStorage.getItem(K0+'s');if(!j)return null;
     if(s&&s===gSig(j))return JSON.parse(j);
     if(!s&&K0==='hoodGuys1'&&!localStorage.getItem('hgSigned')&&!/(^|;\s*)hgsg=1/.test(document.cookie))return JSON.parse(j);      // an old save from before signing: accept it once
     const bj=localStorage.getItem(K0+'b'),bs=localStorage.getItem(K0+'bs');GUARD.tampered=true;
@@ -7665,7 +7666,12 @@ function cxTrial(){if(SAVE.cheater){cheatNo();return;}if(CX.trial>performance.no
 function cxTrialEnd(){const was=!!CX.trial;CX.trial=0;SAVE.hoodies=(SAVE.hoodies||['black']).filter(h=>h!=='cheater');if(!SAVE.hoodies.length)SAVE.hoodies=['black'];
   SAVE.hoodie=CX.prev&&SAVE.hoodies.includes(CX.prev)?CX.prev:SAVE.hoodies[0];CX.prev=null;try{buildPlayerModel();}catch(e){}
   if(was){player.hp=100;showMsg('TEST OVER!',2);feed('The Cheater Hoodie is gone. Phew! Real cheaters keep it forever.','#7dff7d');}try{save();}catch(e){}}
-function cheatTick(dt){const now=performance.now();if(!SAVE.cheater&&gCxOn())SAVE.cheater=true;
+function gPardon(){try{if(localStorage.getItem('hgPardon135'))return;localStorage.setItem('hgPardon135','1');
+  if(!(SAVE.cheater||gCxOn()))return;SAVE.cheater=false;localStorage.removeItem('hgCx');document.cookie='hgcx=; max-age=0; path=/; SameSite=Lax';
+  SAVE.hoodies=(SAVE.hoodies||['black']).filter(h=>h!=='cheater');if(!SAVE.hoodies.length)SAVE.hoodies=['black'];if(SAVE.hoodie==='cheater')SAVE.hoodie=SAVE.hoodies[0];
+  try{buildPlayerModel();}catch(e){}player.hp=100;try{save();}catch(e){}
+  setTimeout(()=>{try{feed('Sorry! The Cheater Hoodie was a mistake from a saving bug. It is fixed and the hoodie is gone.','#7dff7d');}catch(e){}},2500);}catch(e){}}
+function cheatTick(dt){const now=performance.now();if(!GUARD.pd&&G.started){GUARD.pd=1;gPardon();}if(!SAVE.cheater&&gCxOn())SAVE.cheater=true;
   if(!SAVE.cheater){if(!(CX.trial>now)){if(CX.trial||(Array.isArray(SAVE.hoodies)&&SAVE.hoodies.includes('cheater')))cxTrialEnd();return;}
     const left=Math.ceil((CX.trial-now)/1000);if(left!==CX.left){CX.left=left;if(left%10===0||left<=5)feed('Cheater Hoodie test: '+left+' seconds left','#ff9a6a');}}
   else{gCxMark.n=(gCxMark.n||0)+dt;if(gCxMark.n>5){gCxMark.n=0;gCxMark();}}
@@ -7830,7 +7836,7 @@ function mechHitG(B,n){if(!B.on||B.hit>0)return;B.hit=0.2;B.hp-=Math.max(1,n*0.6
 // hardcore: half money, faster cops, one life
 {const _c=cash;cash=function(n,x,z){if(MODE.id==='hardcore'&&n>0)n=Math.max(1,Math.round(n/2));return _c(n,x,z);};}
 {const _aw=addWanted;addWanted=function(n,msg,force){if(MODE.id==='hardcore'&&n>0)n*=2;return _aw(n,msg,force);};}
-{const _ko=knockedOut;knockedOut=function(){if(MODE.id!=='hardcore')return _ko();MD.dead=true;try{for(const s of['','s','b','bs'])localStorage.removeItem(gK()+s);}catch(e){}G.started=false;
+{const _ko=knockedOut;knockedOut=function(){if(MODE.id!=='hardcore')return _ko();MD.dead=true;try{for(const s of['','s','b','bs','x'])localStorage.removeItem(gK()+s);}catch(e){}G.started=false;
   cutscene('GAME OVER','You got knocked out in <b>Hardcore Mode</b>.<br>One life means one life... this save is gone.<br><br>Try again!',()=>{try{sessionStorage.setItem('hgMode','hardcore');}catch(e){}location.reload();},'Start over');};}
 
 // ---- mode hoodies ----
@@ -14891,7 +14897,7 @@ function loopBody(now){let dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
   if(typeof RM!=='undefined'&&RM.in){try{rmMirrorPass();}catch(e){}}
   if(!(typeof tvsFullRender==='function'&&tvsFullRender()))renderer.render(scene,camera);}
 
-function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();if(fresh){try{for(const s of['','s','b','bs'])localStorage.removeItem(gK()+s);}catch(e){}Object.assign(SAVE,{cash:200,bats:['wood'],bat:'wood',hoodies:['black'],hoodie:'black',cars:[],jobs:{},done:{},dinoFound:false,dinoBeat:0,guns:['bat','pistol','grenade'],wep:'bat',tokens:[],seen:{},jetpack:false,house:false,dog:false,board:false,tankFound:false,buddies:0,mods:{},casinoDay:0,inv:[],bag:0,codes:[]});skateOn(false);for(const t of TOKENS)t.o.visible=true;if(SEC.jetO&&SEC.jetO.parent)SEC.jetO.parent.remove(SEC.jetO);G.cash=200;buildPlayerModel();INV.energyT=0;for(const v of V)if(v.forSale)v.owned=false;}
+function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();if(fresh){try{for(const s of['','s','b','bs','x'])localStorage.removeItem(gK()+s);}catch(e){}Object.assign(SAVE,{cash:200,bats:['wood'],bat:'wood',hoodies:['black'],hoodie:'black',cars:[],jobs:{},done:{},dinoFound:false,dinoBeat:0,guns:['bat','pistol','grenade'],wep:'bat',tokens:[],seen:{},jetpack:false,house:false,dog:false,board:false,tankFound:false,buddies:0,mods:{},casinoDay:0,inv:[],bag:0,codes:[]});skateOn(false);for(const t of TOKENS)t.o.visible=true;if(SEC.jetO&&SEC.jetO.parent)SEC.jetO.parent.remove(SEC.jetO);G.cash=200;buildPlayerModel();INV.energyT=0;for(const v of V)if(v.forSale)v.owned=false;}
   {const o=wepOwned();const i=o.findIndex(x=>x.id===SAVE.wep);WS.i=i<0?0:i;wepAttach();}SAVE.tip20=SAVE.tip10=SAVE.gunTip=1;if(!SAVE.tipMap){SAVE.tipMap=1;setTimeout(()=>{feed('Press M for the map.','#ffe9a8');},4000);}
   modeStart(fresh);modeStart2(fresh);storyStart(fresh);$('menu').classList.add('hide');$('hud').classList.remove('hide');if(!G.started){G.started=true;const h=W.hideout;player.x=h.x;player.z=h.z+1;player.h=0;Cam.yaw=0;camPos.set(player.x,8,player.z+10);setupTouch();
     for(const t of SAVE.cars){const nv=makeVehicle(t,h.x+12+SAVE.cars.indexOf(t)*6,h.z+4.5,Math.PI/2);nv.owned=true;}
