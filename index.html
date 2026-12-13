@@ -14280,14 +14280,26 @@ function alDio(k,g){// blocky 3D scene on the left of a board. Local: x -7..-1.5
   else if(k===6){const c=0xff4a4a;B(3.6,0.9,1,c,-4,5.6,1.4);B(0.9,2.0,1,c,-2.5,4.8,1.4);B(3.6,0.9,1,c,-4,4.0,1.4);B(0.9,2.0,1,c,-5.5,3.1,1.4);B(3.6,0.9,1,c,-4,2.2,1.4);B(2.0,0.4,0.4,0xffffff,-4,0.8,2.4);}
   else{for(let q=0;q<5;q++){const b=B(0.7,6.0,0.7,[0x9a6a3a,0xe8c030,0x3a3a44,0xd83a2a,0x9a6a3a][q],-6+q*1.1,3.2,1.2+(q%2)*0.5);b.rotation.z=(q-2)*0.22;B(1.1,1.3,1.1,0x9a6a3a,-6+q*1.1-(q-2)*0.7,6.3,1.2+(q%2)*0.5).rotation.z=(q-2)*0.22;}}}
 const AL_BBS=[['#ff8a3a','#a02a6a','THE HOOD GUYS','Bonk. Dash. Hoodie.'],['#2a8a4a','#1a5a2a','MEET REX','The biggest boss in town'],['#2a0a3a','#10051a','DONER KEBAB','Open late. Neon bright.'],['#1d4fa8','#12306a','HOOD BANK','Your cash is safe. Mostly.'],['#8a2aff','#ff2a6a','BONK OR BUST','Channel 6. Win big.'],['#f4ecd0','#e8d8a0','HOOD FRESH','Market. Everything fresh.'],['#2a2a3a','#10101a','HOOD GUYS 2','COMING SOON'],['#e8d0a0','#c8a870','BAT SHOP','Bonk responsibly.']];
+
+// ---- voxel text + backdrop for billboards (real 3D blocks, no flat pictures) ----
+const AL_FONT={A:'01110100011000110001111111000110001',B:'11110100011000111110100011000111110',C:'01111100001000010000100001000001111',D:'11110100011000110001100011000111110',E:'11111100001000011110100001000011111',F:'11111100001000011110100001000010000',G:'01111100001000010111100011000101111',H:'10001100011000111111100011000110001',I:'11111001000010000100001000010011111',J:'00111000100001000010000110001001110',K:'10001100101010011000101001001010001',L:'10000100001000010000100001000011111',M:'10001110111010110101100011000110001',N:'10001110011010110011100011000110001',O:'01110100011000110001100011000101110',P:'11110100011000111110100001000010000',Q:'01110100011000110001101011001001101',R:'11110100011000111110101001001010001',S:'01111100001000001110000010000111110',T:'11111001000010000100001000010000100',U:'10001100011000110001100011000101110',V:'10001100011000110001100010101000100',W:'10001100011000110101101011101110001',X:'10001010100010000100010101000110001',Y:'10001010100010000100001000010000100',Z:'11111000010001000100010001000011111','0':'01110100111010110101110010000101110','1':'00100011000010000100001000010001110','2':'01110100010000100010001000100011111','!':'00100001000010000100001000000000100','.':'00000000000000000000000000000000100',',':'00000000000000000000000000001000100',"'":'00100001000100000000000000000000000','-':'00000000000000011111000000000000000','?':'01110100010000100010001000000000100'};
+function alVoxLines(mb,lines,cell,x0,yTop,z,gap){let y=yTop;for(const ln of lines){let x=x0;for(const ch of ln){const f=AL_FONT[ch];if(f){for(let r=0;r<7;r++)for(let c=0;c<5;c++)if(f[r*5+c]==='1')mbBox(mb,null,x+c*cell+cell/2,z,cell*0.96,cell*0.7,y-(r+1)*cell,cell*0.96,2);}x+=6*cell;}y-=7*cell+gap;}return y;}
+function alMbOn(mb,col,par){if(!mb.p.length)return;const gm=new THREE.BufferGeometry();gm.setAttribute('position',new THREE.Float32BufferAttribute(mb.p,3));gm.setAttribute('normal',new THREE.Float32BufferAttribute(mb.n,3));gm.setAttribute('uv',new THREE.Float32BufferAttribute(mb.u,2));gm.setIndex(mb.i);gm.computeBoundingSphere();const o=new THREE.Mesh(gm,alLin(col));o.castShadow=true;par.add(o);}
+function alWrap(txt,n){const out=[];let cur='';for(const wd of txt.split(' ')){if(cur&&(cur+' '+wd).length>n){out.push(cur);cur=wd;}else cur=cur?cur+' '+wd:wd;}if(cur)out.push(cur);return out;}
+function alBackdrop(g,w,h,A,dark){const y0=2.6,hex=s=>parseInt(s.slice(1),16);
+  alBox(w,h,0.3,hex(A[0]),0,y0+h/2,0.1,g);
+  // 3D stripes and corner blocks in the second colour
+  const st=MB();for(let i=0;i<6;i++)mbBox(st,null,-w/2+w*(i+0.5)/6,0.32,w/12,0.2,y0+0.15,h-0.3,2);alMbOn(st,hex(A[1]),g);
+  const tx=0.4,tw=w/2-0.9,top=y0+h-0.7;const words=A[2].split(' ');const mx=Math.max(...words.map(q=>q.length));
+  let cell=Math.min(tw/(mx*6-1),(h*0.5)/(words.length*9-2),0.36);
+  const T=MB();let yb=alVoxLines(T,words,cell,tx,top,0.55,cell*2);alMbOn(T,dark?0xffffff:0x3a2210,g);
+  const sc=cell*0.42,per=Math.max(6,Math.floor(tw/(6*sc)));const S=MB();alVoxLines(S,alWrap(A[3].toUpperCase(),per),sc,tx,yb-cell*0.4,0.55,sc*2);alMbOn(S,dark?0xffe9a8:0x7a2a1a,g);}
 function alBuildBillboards(){const tall=BLD.filter(b=>b.h>=18).sort(()=>Math.random()-0.5);const chosen=[];
   for(const b of tall){if(chosen.length>=6)break;if(chosen.some(c=>Math.hypot(c.x-b.x,c.z-b.z)<150))continue;chosen.push(b);}
   chosen.forEach((b,k)=>{const f=alFace(b),wl=f<2?b.w:b.d;const w=Math.min(15,wl-3);if(w<9)return;const h=w/2;const[x,z,ry]=alFacePos(b,f,0,-3.2);const g=new THREE.Group();g.position.set(x,b.h,z);g.rotation.y=ry;scene.add(g);
     const ids=[0,1,3,4,5,7],id=ids[k%ids.length],A=AL_BBS[id],dark=id!==5&&id!==7;
     alBox(0.4,2.6,0.4,0x4a4a52,-w/2+1.2,1.3,0,g);alBox(0.4,2.6,0.4,0x4a4a52,w/2-1.2,1.3,0,g);alBox(w+0.7,h+0.7,0.35,0x22242a,0,2.6+h/2,-0.2,g);
-    const t=canvasTex(512,256,(c,W2,H)=>{const gr=c.createLinearGradient(0,0,W2,H);gr.addColorStop(0,A[0]);gr.addColorStop(1,A[1]);c.fillStyle=gr;c.fillRect(0,0,W2,H);for(let r=0;r<8;r++)for(let q=0;q<16;q++)if((r+q)%2===0){c.fillStyle='rgba(255,255,255,0.05)';c.fillRect(q*32,r*32,32,32);}
-      c.fillStyle=dark?'#ffffff':'#3a2210';c.textAlign='left';c.font='900 64px Impact,Arial Black,sans-serif';const words=A[2].split(' ');words.forEach((wd,i)=>c.fillText(wd,238,100+i*70-(words.length-1)*28,260));c.font='700 24px Arial';c.fillStyle=dark?'#ffe9a8':'#7a2a1a';c.fillText(A[3],238,236,260);});
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,fog:false}));m.position.set(0,2.6+h/2,0.02);g.add(m);
+    alBackdrop(g,w,h,A,dark);
     const dio=new THREE.Group();dio.position.set(0,2.6+0.0,0.05);dio.scale.setScalar(w/15*Math.min(1,h/7.5*1.05));g.add(dio);alDio(id,dio);
     alBox(0.3,0.3,0.6,new THREE.MeshBasicMaterial({color:0xfff2c0}),0,2.6+h+0.5,0.4,g);
     AL.bb.push({x,z,g});});}
