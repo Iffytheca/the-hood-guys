@@ -14173,7 +14173,7 @@ function kbInit(){
 // Path walkers (dog walkers, commuters at rush hour, joggers, umbrellas in rain), stray cats, delivery vans,
 // two small jobs (lost cat, package), street musicians, taco trucks, fire trucks, friendly cooks,
 // neon signs, roof billboards with blocky ads, a lake bridge and sky bridges.
-const AL={walkers:[],cats:[],vans:[],musos:[],trucks:[],t:0,neon:[],bb:[],q:{cat:{s:0,cd:0},pk:{s:0,cd:0}},fire:null,fireT:90,lastCur:'',wave:0,nsig:0};
+const AL={fb:[],walkers:[],cats:[],vans:[],musos:[],trucks:[],t:0,neon:[],bb:[],q:{cat:{s:0,cd:0},pk:{s:0,cd:0}},fire:null,fireT:90,lastCur:'',wave:0,nsig:0};
 function alRush(){const h=G.time/60;return(h>=7&&h<9.5)||(h>=17&&h<19.5);}
 function alRain(){return typeof SEC!=='undefined'&&SEC.rain>0.3;}
 function alDist(x,z){const c=camera.position;return Math.hypot(c.x-x,c.z-z);}
@@ -14342,10 +14342,20 @@ function alBuildBridges(){const L=ALB.x1-ALB.x0,cx=(ALB.x0+ALB.x1)/2,z=ALB.z,woo
   const _h=heightAt;heightAt=function(x,zz){const h=_h(x,zz);if(zz>LAKE.z-2.5&&zz<LAKE.z+2.5&&x>LAKE.x-LAKE.R-8&&x<LAKE.x-LAKE.R+5.6)return Math.max(h,0.34,(Math.abs(zz-ALB.z)<ALB.w/2+0.2&&x>ALB.x0&&x<ALB.x1)?alBridgeY(x,zz):0);if(Math.abs(zz-ALB.z)<ALB.w/2+0.2&&x>ALB.x0&&x<ALB.x1)return Math.max(h,alBridgeY(x,zz));return h;};
   for(const s of[-1,1])addSolid(ALB.x0+ALB.ramp,z+s*(ALB.w/2+0.05)-0.15,ALB.x1-ALB.ramp,z+s*(ALB.w/2+0.05)+0.15,ALB.y+1.1,'rail');
   const sg=makeSign('LAKE BRIDGE','#5a3a1a','#ffe9a8',4,0.8);sg.position.set(ALB.x0-1.5,2.6,z);sg.rotation.y=-Math.PI/2;scene.add(sg);
-  // sky bridges between tall buildings across a road
-  let n=0;const tl=BLD.filter(b=>b.h>=22);for(const a of tl){if(n>=5)break;for(const b of tl){if(a===b||Math.abs(a.x-b.x)>3||!(b.z>a.z))continue;const gap=(b.z-b.d/2)-(a.z+a.d/2);if(gap<10||gap>30)continue;
-    const y=Math.min(a.h,b.h)-7,x=(a.x+b.x)/2,zc=((b.z-b.d/2)+(a.z+a.d/2))/2;const t=new THREE.Mesh(BOX,alLin(0xcfd6de));t.scale.set(3.4,3.0,gap+2);t.position.set(x,y,zc);scene.add(t);
-    const gl=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:0x9fd2ff}));gl.scale.set(3.5,1.2,gap-1);gl.position.set(x,y+0.2,zc);scene.add(gl);alBox(3.6,0.3,gap+2.2,0x6a727a,x,y+1.6,zc);alBox(3.6,0.3,gap+2.2,0x6a727a,x,y-1.5,zc);n++;break;}}}
+  // footbridges: walk-up ramps on the sidewalk, a deck over the road (Irfan 2026-12-13: bridges must cross roads, not join buildings)
+  const Y=5,RL=17,yel=alLin(0xe3b53a),gry=alLin(0x6a727a),red=alLin(0xc83a2a);
+  for(const[bi,bj]of[[1,1],[4,1],[1,4],[4,4],[3,2],[5,3],[0,2],[6,4]]){const xb=bcx(bi)-8,rz=bcx(bj)+36;AL.fb.push({xb,rz});
+    alBox(3.2,0.4,19,yel,xb,Y-0.2,rz);alBox(3.3,0.12,19.1,red,xb,Y-0.45,rz);
+    for(const s of[-1,1]){alBox(0.15,0.12,19,gry,xb+s*1.6,Y+1.0,rz);alBox(0.15,0.12,19,gry,xb+s*1.6,Y+0.5,rz);for(const q of[-9,-4.5,0,4.5,9])alBox(0.15,1.1,0.15,gry,xb+s*1.6,Y+0.55,rz+q);}
+    for(const s of[-1,1]){const dir=s<0?1:-1,zc=rz+s*9.5,len=Math.hypot(RL,Y),cxr=xb+dir*(1.6+RL/2);
+      const r=new THREE.Mesh(BOX,yel);r.scale.set(len,0.3,2.8);r.position.set(cxr,Y/2-0.15,zc);r.rotation.z=-dir*Math.atan2(Y,RL);r.castShadow=true;scene.add(r);
+      for(const rs of[-1,1]){const h=new THREE.Mesh(BOX,gry);h.scale.set(len,0.12,0.12);h.position.set(cxr,Y/2+1.0,zc+rs*1.4);h.rotation.z=r.rotation.z;scene.add(h);}
+      for(const dz of[-1.3,1.3])alBox(0.5,Y-0.4,0.5,gry,xb+dir*1.6,(Y-0.4)/2,zc+dz*0.0+(dz>0?0.9:-0.9)*0+0);}
+  }
+  {const _lf=lakeFloor;lakeFloor=function(x,z,gh){let f=_lf(x,z,gh);if(typeof MECH!=='undefined'&&MECH.in)return f;for(const b of AL.fb){if(Math.abs(x-b.xb)>20||Math.abs(z-b.rz)>11.5)continue;
+    if(Math.abs(x-b.xb)<=1.8&&Math.abs(z-b.rz)<=10&&player.y>=Y-0.9)f=Math.max(f,Y);
+    for(const s of[-1,1]){const dir=s<0?1:-1;if(Math.abs(z-(b.rz+s*9.5))>1.5)continue;const t=((x-b.xb)*dir-1.6)/RL;if(t<0||t>1)continue;const h=Y*(1-t);if(player.y>=h-0.9)f=Math.max(f,h);}}return f;};}
+}
 // ---------- musicians, food trucks ----------
 function alBuildMusos(){const spots=[[2,3,30],[4,2,150],[3,5,90]];for(const[i,j,s]of spots){const cx=bcx(i),cz=bcx(j),p=rectPoint(cx,cz,s),c=Math.atan2(cx-p[0],cz-p[1]);const P=makePerson({shirt:pick([0xd83a8a,0x3a8ad8]),pants:0x222a34,cap:0x8a2a2a});P.root.position.set(p[0],0,p[1]);P.root.rotation.y=c+Math.PI;scene.add(P.root);
     const gt=new THREE.Group();gt.position.set(0.18,1.0,0.28);alBox(0.12,0.5,0.34,0xb8782a,0,0,0,gt);alBox(0.06,0.55,0.06,0x4a2a10,0,0.4,0.05,gt);gt.rotation.z=0.5;P.body.add(gt);P.armR.rotation.x=-1.0;P.armL.rotation.x=-1.0;
@@ -14688,6 +14698,96 @@ function bluInstallMisc(){
   ZONES.push({id:'blu',hit:(c)=>c.x<-3500,on:()=>{const p=G.car||player;return p.x<-3300;}});}
 function bluInit(){bluInstallFlights();bluInstallMisc();try{bluBuild();}catch(e){console.warn('blu build',e);}}
 
+// ===== TUTU CITY (v152, Irfan 2026-12-13): the next city after Blue Cap City =====
+// A silly pink ballet city far to the south. Plane only. Unlocks after Captain Cobalt falls.
+// Goal: find the 8 pink tutus hidden around the city, then take them to the Ballet Stage for the Tutu Hoodie.
+// Prefix: TUT / tu (made-up names only, no real people).
+const TUT={OZ:4400,H:180,N:5,built:false,walkers:[],dancers:[],picks:[],t:0};
+function tuIn(){const p=G.car||player;return p.z>3500;}
+function tuRoad(i){return -TUT.H+72*i;}
+function tuBlock(i){return -TUT.H+36+72*i;}
+function tuBlockZ(j){return TUT.OZ-TUT.H+36+72*j;}
+function tuLin(c){const m=new THREE.MeshLambertMaterial({color:c});try{m.color.convertSRGBToLinear();}catch(e){}return m;}
+function tuBox(w,h,d,c,x,y,z,par){const o=new THREE.Mesh(BOX,typeof c==='number'?tuLin(c):c);o.scale.set(w,h,d);o.position.set(x,y,z);o.castShadow=true;(par||scene).add(o);return o;}
+function tuPre(){
+  if(!HOODIES.some(h=>h.id==='tutu'))HOODIES.push({id:'tutu',name:'Tutu Hoodie',col:0xf08ac8,price:0,secret:true});
+  if(!JOBS.some(j=>j.id==='tutu'))JOBS.push({id:'tutu',name:'Twirl Time',desc:'Find all 8 tutus in Tutu City.',goal:1,reward:1500},{id:'tucity',name:'Ballet Tourist',desc:'Fly to Tutu City.',goal:1,reward:300});}
+function tuTutu(P,col){const m=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.6,0.3,12),tuLin(col));m.position.y=0.98;P.root.add(m);const m2=new THREE.Mesh(new THREE.CylinderGeometry(0.23,0.52,0.14,12),tuLin(0xffffff));m2.position.y=0.88;P.root.add(m2);}
+function tuPickMesh(){const g=new THREE.Group();const a=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.9,0.5,14),new THREE.MeshBasicMaterial({color:0xff7ac8}));g.add(a);const b=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.8,0.25,14),new THREE.MeshBasicMaterial({color:0xffffff}));b.position.y=-0.3;g.add(b);const r=new THREE.Mesh(new THREE.TorusGeometry(1.3,0.07,6,24),new THREE.MeshBasicMaterial({color:0xffd0ee,transparent:true,opacity:0.8}));r.rotation.x=Math.PI/2;r.position.y=-0.5;g.add(r);return g;}
+function tuBuild(){const OZ=TUT.OZ,H=TUT.H;
+  const sea=new THREE.Mesh(new THREE.PlaneGeometry(2600,2600),new THREE.MeshLambertMaterial({color:0x6ab8e8}));sea.rotation.x=-Math.PI/2;sea.position.set(0,-0.35,OZ);scene.add(sea);
+  const isl=new THREE.Mesh(new THREE.PlaneGeometry(680,680),tuLin(0xf4d6e4));isl.rotation.x=-Math.PI/2;isl.position.set(0,-0.04,OZ);isl.receiveShadow=true;scene.add(isl);
+  const asph=new THREE.Mesh(new THREE.PlaneGeometry(H*2+16,H*2+16),tuLin(0x6a5a78));asph.rotation.x=-Math.PI/2;asph.position.set(0,0,OZ);asph.receiveShadow=true;scene.add(asph);
+  for(let i=0;i<=TUT.N;i++){tuBox(0.35,0.03,H*2,0xfff0fa,tuRoad(i),0.03,OZ).castShadow=false;tuBox(H*2,0.03,0.35,0xfff0fa,0,0.03,OZ-H+72*i).castShadow=false;}
+  const E=330;addSolid(-E-6,OZ-E,-E,OZ+E,60,'tut');addSolid(E,OZ-E,E+6,OZ+E,60,'tut');addSolid(-E,OZ-E-6,E,OZ-E,60,'tut');addSolid(-E,OZ+E,E,OZ+E+6,60,'tut');
+  const mats=[['#f08ac8','#5a2a4a','#fff0b0'],['#fbe0f0','#6a3a5a','#fff0b0'],['#b48aea','#3a2a5a','#ffe8a0'],['#8ae0d8','#2a4a4a','#ffe8a0'],['#ffd0a0','#6a4a3a','#ffe8a0']].map(c=>new THREE.MeshLambertMaterial({map:rccWinTex(c[0],c[1],c[2])}));
+  for(let i=0;i<TUT.N;i++)for(let j=0;j<TUT.N;j++){const bx=tuBlock(i),bz=tuBlockZ(j);tuBox(56,0.22,56,0xe8d8e8,bx,0.11,bz).castShadow=false;
+    if(i===2&&j===2)continue;
+    for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const w=rnd(14,19),d=rnd(14,19),h=rnd(10,34),cx=bx+sx*11,cz=bz+sz*11;tuBox(w,h,d,pick(mats),cx,h/2,cz);tuBox(w+0.2,0.2,d+0.2,0xd870b0,cx,h+0.1,cz).castShadow=false;addSolid(cx-w/2,cz-d/2,cx+w/2,cz+d/2,h,'tut');
+      // a pink tutu "skirt" roof on some buildings
+      if(Math.random()<0.6){const sk=new THREE.Mesh(new THREE.CylinderGeometry(Math.min(w,d)*0.28,Math.min(w,d)*0.62,2.4,14),tuLin(pick([0xff8ad0,0xffc0e8,0xc9a0ff])));sk.position.set(cx,h+1.3,cz);sk.castShadow=true;scene.add(sk);}}}
+  // Ballet stage in the middle
+  const sx=0,sz=OZ;tuBox(56,0.25,56,0x9a4a8a,sx,0.13,sz).castShadow=false;for(let k=-2;k<=2;k++){tuBox(56,0.27,0.5,0xffe0f4,sx,0.14,sz+k*10).castShadow=false;tuBox(0.5,0.27,56,0xffe0f4,sx+k*10,0.14,sz).castShadow=false;}
+  tuBox(18,1.2,12,0xf4b8e0,sx,0.6,sz-4);tuBox(18,0.2,12.4,0xffe8f6,sx,1.25,sz-4);
+  for(const s of[-1,1]){tuBox(1.2,9,1.2,0xd870b0,sx+s*9.5,5.2,sz-9.5);const cur=tuBox(0.3,7,5,0xff7ac8,sx+s*8.6,5.2,sz-9.5);}
+  tuBox(20,1.6,1.2,0xd870b0,sx,9.8,sz-9.5);
+  const g=new THREE.Group();g.position.set(sx,1.3,sz-4);scene.add(g);const sk=new THREE.Mesh(new THREE.CylinderGeometry(0.8,3.4,1.8,18),tuLin(0xff8ad0));sk.position.y=2.6;g.add(sk);tuBox(0.9,2.4,0.9,0xffe0f4,0,4.6,0,g);tuBox(0.8,0.8,0.8,0xffe0f4,0,6.3,0,g);tuBox(0.3,0.3,2.2,0xffe0f4,0,5.2,0,g).rotation.y=0.4;tuBox(0.5,2.6,0.5,0xffe0f4,-0.5,1.3,0,g);tuBox(0.5,2.6,0.5,0xffe0f4,0.5,1.3,0,g);
+  addSolid(sx-9,sz-10,sx+9,sz+2,1.3,'tut');
+  const ps=makeSign('BALLET STAGE','#d870b0','#ffffff',12,2.6);ps.position.set(sx,3.2,sz+27.5);scene.add(ps);
+  addPlace('tustage',sx,sz+8,5,'Ballet Stage');
+  for(let k=0;k<8;k++){const a=k/8*6.28,P=makePerson({shirt:0xffffff,pants:0xffe0f4,cap:0xff7ac8,skin:pick([0xd9a37a,0xc68642,0xf1c27d,0x8d5524])});tuTutu(P,pick([0xff8ad0,0xffffff,0xc9a0ff]));const x=Math.cos(a)*14,z=OZ+4+Math.sin(a)*14;P.root.position.set(x,0,z);scene.add(P.root);TUT.dancers.push({P,x,z,a:rnd(0,6),ph:rnd(0,6)});}
+  // street lamps
+  for(let i=0;i<=TUT.N;i++)for(let j=0;j<TUT.N;j++){for(const s of[-1,1]){const x=tuRoad(i)+s*9,z=OZ-H+36+72*j;tuBox(0.25,5,0.25,0x6a5a78,x,2.5,z);tuBox(0.9,0.25,0.4,0xffe0f4,x,5.1,z);}}
+  // welcome sign + airfield (north-south layout: airfield south of the city)
+  const ws=makeSign('TUTU CITY','#d870b0','#fff',14,3);ws.position.set(0,5,OZ+H+14);scene.add(ws);tuBox(0.4,5,0.4,0x444444,-6.5,2.5,OZ+H+14);tuBox(0.4,5,0.4,0x444444,6.5,2.5,OZ+H+14);
+  tuBox(220,0.08,22,0x55585e,0,0.04,OZ+300).castShadow=false;for(let k=-100;k<=100;k+=14)tuBox(7,0.03,0.6,0xffffff,k,0.09,OZ+300).castShadow=false;
+  tuBox(10,6,14,0xe8c8e0,20,3,OZ+275);addSolid(15,OZ+268,25,OZ+282,6,'tut');const af=makeSign('AIRFIELD','#d870b0','#fff',8,1.6);af.position.set(14.9,7,OZ+275);af.rotation.y=-Math.PI/2;scene.add(af);
+  addPlace('tuhome',8,OZ+268,4,'Airfield');
+  for(let k=0;k<60;k++){const a=rnd(0,6.28),r=rnd(215,320);const x=Math.cos(a)*r,z=OZ+Math.sin(a)*r;if(Math.abs(z-(OZ+300))<30&&Math.abs(x)<130)continue;if(Math.abs(x)<12&&z>OZ+H)continue;if(Math.abs(x)>320||Math.abs(z-OZ)>320)continue;tree(x,z,rnd(1,1.6));}
+  // the 8 pink tutus
+  const spots=[[0,0],[4,0],[0,4],[4,4],[1,2],[3,2],[2,0],[2,4]];
+  spots.forEach(([i,j],k)=>{const m=tuPickMesh();const x=tuBlock(i),z=tuBlockZ(j)+26.5;m.position.set(x,1.6,z);scene.add(m);TUT.picks.push({id:k,x,z,m});});
+  for(let i=0;i<22;i++)tuWalker();
+  TUT.built=true;}
+function tuPoint(){const i=rint(0,TUT.N),a=Math.random()<0.5;const u=rnd(-TUT.H,TUT.H);return a?[tuRoad(i)+pick([-9.5,9.5]),TUT.OZ+u]:[u,TUT.OZ-TUT.H+72*i+pick([-9.5,9.5])];}
+function tuWalker(){const P=makePerson({shirt:pick([0xffffff,0xffb0dc,0xc9a0ff,0xa0e8e0]),pants:0x5a3a6a,cap:0xff7ac8,skin:pick([0xd9a37a,0xc68642,0xf1c27d,0x8d5524])});tuTutu(P,pick([0xff8ad0,0xffffff,0xc9a0ff,0x8ae0d8]));const q=tuPoint();P.root.position.set(q[0],0,q[1]);scene.add(P.root);
+  const w={P,x:q[0],z:q[1],tx:q[0],tz:q[1],h:rnd(0,6),ph:rnd(0,6),t:0,fly:0,vy:0,y:0,vx:0,vz:0,spd:rnd(1.2,2.0)};
+  w.xt={get on(){return !!w.P.root.parent&&tuIn();},get x(){return w.x;},get y(){return w.y+1;},get z(){return w.z;},r:0.6,hh:1.1,hit(){w.fly=1.4;w.vy=6;w.vx=rnd(-4,4);w.vz=rnd(-4,4);play('hurtm4',0.4,rnd(0.9,1.3));}};XT.push(w.xt);TUT.walkers.push(w);}
+function tuWalkTick(dt){const pl=player;for(const w of TUT.walkers){if(Math.abs(w.x-pl.x)>140||Math.abs(w.z-pl.z)>140){w.P.root.visible=false;continue;}w.P.root.visible=true;
+    if(w.fly>0){w.fly-=dt;w.x+=w.vx*dt;w.z+=w.vz*dt;w.vy-=24*dt;w.y=Math.max(0,w.y+w.vy*dt);if(w.y===0)w.vy=0;w.P.root.rotation.z+=dt*7;if(w.fly<=0){w.P.root.rotation.z=0;w.y=0;}}
+    else{w.t-=dt;if(w.t<=0){w.t=rnd(3,8);const q=tuPoint();if(Math.hypot(q[0]-w.x,q[1]-w.z)<120){w.tx=q[0];w.tz=q[1];}}
+      const dx=w.tx-w.x,dz=w.tz-w.z,d=Math.hypot(dx,dz);if(d>1){w.h+=angDiff(w.h,Math.atan2(dx,dz))*Math.min(1,dt*6);w.x+=Math.sin(w.h)*w.spd*dt;w.z+=Math.cos(w.h)*w.spd*dt;w.ph+=dt*w.spd*3.2;animPerson(w.P,w.ph,0.55,dt,false);}else animPerson(w.P,w.ph,0,dt,false);}
+    w.P.root.position.set(w.x,w.y,w.z);w.P.root.rotation.y=w.h;}
+  for(const d of TUT.dancers){d.a+=dt*2.6;d.P.root.rotation.y=d.a;d.P.root.position.y=Math.abs(Math.sin(d.a*1.5))*0.35;d.ph+=dt*6;try{animPerson(d.P,d.ph,0.4,dt,false);}catch(e){}}
+  tuPickTick(dt);}
+function tuGot(){sv();return SAVE.tut||(SAVE.tut=[]);}
+function tuPickTick(dt){const p=G.car||player;for(const k of TUT.picks){k.m.rotation.y+=dt*2;k.m.position.y=1.6+Math.sin(G.t*2+k.id)*0.25;const got=tuGot().includes(k.id);k.m.visible=!got;if(got)continue;
+    if(Math.hypot(p.x-k.x,p.z-k.z)<2.6){SAVE.tut.push(k.id);save();play('levelup',0.5,1.3);showMsg('PINK TUTU '+SAVE.tut.length+'/8',2);if(SAVE.tut.length>=8)setTimeout(()=>feed('You have all 8 tutus! Take them to the Ballet Stage in the middle of the city.','#ffc0e8'),1200);}}}
+function tuArrive(){fadeDo(()=>{if(G.car)exitVehicle(true);player.x=4;player.z=TUT.OZ+262;player.y=0;player.h=Math.PI;player.state='foot';G.wanted=0;G.maxWant=0;lostChase();sv();const first=!SAVE.tuc;SAVE.tuc=true;save();
+  showMsg('TUTU CITY',3.5);play('levelup',0.6);try{Jobs.add('tucity',1);}catch(e){}
+  if(first){setTimeout(()=>feed('Welcome to Tutu City! Everybody here wears a tutu. Even the buildings.','#ffc0e8'),1500);setTimeout(()=>feed('Find the 8 pink tutus floating on the sidewalks, then go to the Ballet Stage.','#ffe9a8'),4500);}else feed('Welcome back to Tutu City.','#ffc0e8');});}
+function tuInstall(){
+  {const _b=bluFlyRows;bluFlyRows=function(c,from){_b(c,from);if(from!=='tutu'){if(SAVE.bccBoss)row(c,'Fly to Tutu City','A pink ballet city far to the south','Fly','g',()=>{closePanels();tuArrive();});else row(c,'Tutu City','Locked. Beat Captain Cobalt in Blue Cap City first.','Locked','',null,true);}};}
+  const _l=extraLabel3,_p=extraPlace3;
+  extraLabel3=function(d){const k=d.kind;if(k==='tuhome')return 'Press E: Flights';if(k==='tustage'){sv();const n=(SAVE.tut||[]).length;return SAVE.tutDone?'Press E: Take a bow':n>=8?'Press E: Start the Grand Ballet':'Ballet Stage: tutus found '+n+'/8';}return _l(d);};
+  extraPlace3=function(d){const k=d.kind;if(k==='tuhome'){panel('AIRFIELD',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">A pilot in a pink tutu: "Ready to twirl home, hoodie?"</div>');bluFlyRows(c,'tutu');});return true;}
+    if(k==='tustage'){sv();const n=(SAVE.tut||[]).length;if(SAVE.tutDone){showMsg('The crowd cheers!',2);play('levelup',0.4,1.2);return true;}if(n<8){showMsg('Find all 8 pink tutus first ('+n+'/8)',2.5);return true;}
+      const first=true;SAVE.tutDone=true;save();cash(3000);try{Jobs.add('tutu',1);}catch(e){}unlockHoodie('tutu','Tutu Hoodie');SFX.win();
+      cutscene('THE GRAND BALLET','You twirl onto the Ballet Stage in all 8 tutus. The dancers spin, the crowd throws confetti, and the biggest tutu in the world sparkles over the city.<br><br>"Best twirl EVER!" shouts the whole of Tutu City.<br><br>Reward: <b>$3000</b> and the <b>Tutu Hoodie</b>.',()=>{},'Twirl!');return true;}
+    return _p(d);};}
+function tuMini(c,g,R,pl,sc){g.save();g.clearRect(0,0,c.width,c.height);g.beginPath();g.arc(R,R,R,0,7);g.clip();g.fillStyle='#6ab8e8';g.fillRect(0,0,c.width,c.height);
+  const X=x=>R+(x-pl.x)*sc,Z=z=>R+(z-pl.z)*sc;g.fillStyle='#f4d6e4';g.fillRect(X(-330),Z(TUT.OZ-330),660*sc,660*sc);g.fillStyle='#6a5a78';g.fillRect(X(-TUT.H-8),Z(TUT.OZ-TUT.H-8),(TUT.H*2+16)*sc,(TUT.H*2+16)*sc);
+  g.fillStyle='#c8a0c8';for(let i=0;i<TUT.N;i++)for(let j=0;j<TUT.N;j++)g.fillRect(X(tuBlock(i)-28),Z(tuBlockZ(j)-28),56*sc,56*sc);g.fillStyle='#9a4a8a';g.fillRect(X(-28),Z(TUT.OZ-28),56*sc,56*sc);
+  g.fillStyle='#ff7ac8';for(const k of TUT.picks)if(!(SAVE.tut||[]).includes(k.id)){g.beginPath();g.arc(X(k.x),Z(k.z),4,0,7);g.fill();}
+  g.fillStyle='#fff';g.font='bold 11px Arial';g.fillText('AF',X(8)-6,Z(TUT.OZ+268));g.fillText('ST',X(0)-6,Z(TUT.OZ+8));
+  g.translate(R,R);g.rotate(-pl.h+Math.PI);g.fillStyle='#fff';g.beginPath();g.moveTo(0,-8);g.lineTo(6,6);g.lineTo(-6,6);g.closePath();g.fill();g.restore();}
+function tuInit(){tuInstall();
+  {const _dm=drawMini;drawMini=function(){if(tuIn()){const c=$('mini'),g=c.getContext('2d'),R=c.width/2;const pl=G.car||player;tuMini(c,g,R,pl,0.75);return;}return _dm();};}
+  {const _mp=mapPanel;mapPanel=function(){if(tuIn())return panel('MAP OF TUTU CITY',c=>c.insertAdjacentHTML('beforeend','<div style="line-height:1.6">The Ballet Stage (ST) is in the middle. The airfield (AF) is on the south side. Pink dots on the minimap are the tutus you still need to find.</div>'));return _mp();};}
+  {const _wt=wepTick;wepTick=function(dt){_wt(dt);if(!TUT.built)return;try{if(tuIn())tuWalkTick(dt);}catch(e){console.warn('tut',e);}};}
+  ZONES.push({id:'tut',hit:(c)=>c.z>3500,on:()=>{const p=G.car||player;return p.z>3300;}});
+  try{tuBuild();}catch(e){console.warn('tut build',e);}}
+
 // ===== THE GRIN HOODIE (v149, Irfan 2026-12-13): a very hidden creepy secret hoodie with a scary smiley face =====
 // The picture is drawn here as original blocky pixel art (no outside image, so nothing can be copyrighted).
 // Hidden far west on the map edge. No gore: just a creepy grin and spooky text.
@@ -15022,8 +15122,8 @@ function playerTick(dt){const P=player.P;
 // ---------------- crimes / wanted ----------------
 function copsNear(r){const pl=G.car||player;for(const v of COPS)if(!v.broken&&dist2(v.x,v.z,pl.x,pl.z)<r*r&&!lineBlocked(v.x,v.z,pl.x,pl.z))return true;for(const p of PEDS)if(p.kind==='cop'&&p.state!=='down'&&p.state!=='fly'&&dist2(p.x,p.z,pl.x,pl.z)<r*r)return true;return false;}
 function witness(n,msg){if(COPM.on)return;if(G.wanted>0||copsNear(60))addWanted(n,msg,true);}
-function addWanted(n,msg,force){if(COPM.on||rccIn()||bluIn()||BR.in||BC.in)return;const old=G.wanted;G.wanted=clamp(G.wanted+n,0,5);G.escapeT=0;if(G.wanted>old){SFX.alarm();if(msg)feed(msg+' Wanted level up!','#ff8080');G.maxWant=Math.max(G.maxWant,G.wanted);if(G.wanted>=5)Jobs.add('five',1);}}
-function setWantedAtLeast(n,msg){if(COPM.on||rccIn()||bluIn()||BR.in||BC.in)return;if(G.wanted<n){G.wanted=n;G.escapeT=0;SFX.alarm();if(msg)feed(msg,'#ff8080');G.maxWant=Math.max(G.maxWant,n);if(n>=5)Jobs.add('five',1);}else addWanted(0);}
+function addWanted(n,msg,force){if(COPM.on||rccIn()||bluIn()||tuIn()||BR.in||BC.in)return;const old=G.wanted;G.wanted=clamp(G.wanted+n,0,5);G.escapeT=0;if(G.wanted>old){SFX.alarm();if(msg)feed(msg+' Wanted level up!','#ff8080');G.maxWant=Math.max(G.maxWant,G.wanted);if(G.wanted>=5)Jobs.add('five',1);}}
+function setWantedAtLeast(n,msg){if(COPM.on||rccIn()||bluIn()||tuIn()||BR.in||BC.in)return;if(G.wanted<n){G.wanted=n;G.escapeT=0;SFX.alarm();if(msg)feed(msg,'#ff8080');G.maxWant=Math.max(G.maxWant,n);if(n>=5)Jobs.add('five',1);}else addWanted(0);}
 function wantedTick(dt){G.bust=G.bustNear?G.bust+dt:Math.max(0,G.bust-dt*1.5);
   $('busted').classList.toggle('hide',G.bust<=0.05);$('busted').firstChild.style.width=clamp(G.bust/2.2*100,0,100)+'%';
   if(G.bust>2.2){busted();return;}
@@ -15173,7 +15273,7 @@ let redCheck=null;
 function playerDriveTick(dt){const v=G.car;if(!v)return;
   let thr=0,st=0;if(K.KeyW||K.ArrowUp)thr+=1;if(K.KeyS||K.ArrowDown)thr-=1;if(K.KeyA||K.ArrowLeft)st+=1;if(K.KeyD||K.ArrowRight)st-=1;if(Touch.act){thr+=-Touch.y*1.3;st+=-Touch.x*1.3;}thr=clamp(thr,-1,1)*(cxOn()?0.4:1);st=clamp(st,-1,1);
   if(v.type==='heli'){heliFly(v,thr,st,dt);return;}if(v.type==='plane'){let climb=0;if(K.Space||Touch.climb)climb+=1;if(K.KeyC||K.ControlLeft||Touch.dive)climb-=1;flyPlane(v,thr,st,climb,dt);
-    if(Math.hypot(v.x,v.z)>920&&v.y>10&&!rccIn()&&!bluIn())planeEscape();return;}
+    if(Math.hypot(v.x,v.z)>920&&v.y>10&&!rccIn()&&!bluIn()&&!tuIn())planeEscape();return;}
   const hb=K.Space||Touch.jump;driveVehicle(v,thr,st,hb,dt);if(pressed('KeyH'))hornPlay(v.hornType);
   if(v.landed){if(v.landed>1){Stats.jumps++;Jobs.add('stunt',1);const b=Math.round(v.landed*40);cash(b,v.x,v.z);showMsg('STUNT JUMP! '+v.landed.toFixed(1)+'s',1.6);}v.landed=0;}
   // crops by car
@@ -15240,7 +15340,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){try{magInit();}catch(e){console.warn('mag',e);}try{bluPre();grnPre();}catch(e){console.warn('bluPre',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}try{hg23Init();}catch(e){console.warn('hg23',e);}try{fdInit();}catch(e){console.warn('fd',e);}try{rmInit();kbInit();alInit();cx2Init();bluInit();grnInit();}catch(e){console.warn('rm',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){try{magInit();}catch(e){console.warn('mag',e);}try{bluPre();grnPre();tuPre();}catch(e){console.warn('bluPre',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}try{hg23Init();}catch(e){console.warn('hg23',e);}try{fdInit();}catch(e){console.warn('fd',e);}try{rmInit();kbInit();alInit();cx2Init();bluInit();grnInit();tuInit();}catch(e){console.warn('rm',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
