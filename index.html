@@ -7663,7 +7663,7 @@ function gCaught(why){if(gDev())return;const first=!SAVE.cheater;SAVE.cheater=tr
   if(first){try{play('lose',0.6);}catch(e){}cutscene('CAUGHT CHEATING!',(why||'')+'<br><br>Cheaters have to wear the <b>CHEATER HOODIE</b>.<br>It is super slow, super weak and has only 25 health.<br><br>It never comes off. Not even with a New Game.',null,'OK...');}}
 function cheatNo(){feed('The Cheater Hoodie is stuck! It will never come off.','#ff6a6a');try{play('cloth',0.5,0.6);}catch(e){}}
 const CX={t:0,trial:0,prev:null};
-function cxOn(){return !!SAVE.cheater||CX.trial>performance.now();}
+function cxOn(){if(gDev())return false;return !!SAVE.cheater||CX.trial>performance.now();}
 // (old 60-second Cheater Hoodie test removed from codes; cxTrial kept unused)
 function cxTrial(){if(SAVE.cheater){cheatNo();return;}if(CX.trial>performance.now()){feed('The test is already running.','#aaa');return;}CX.prev=SAVE.hoodie;CX.trial=performance.now()+60000;cheatWear();if(player.hp>25)player.hp=25;
   showMsg('CHEATER HOODIE TEST: 60 SECONDS',3);feed('Test only! The Cheater Hoodie comes off in 60 seconds. Real cheaters keep it forever.','#ff9a6a');}
@@ -10598,7 +10598,7 @@ const CREW_NAMES=['Dre','Tiny','Big Mo','Jojo','Skeeter','Kev','Lil Z','Ray Ray'
 const CREW_MAX=6;
 const CREW={list:[],stealT:5,copCD:0,talkT:0};
 function crewSv(){sv();if(!Array.isArray(SAVE.crew)){SAVE.crew=[];for(let i=0;i<(SAVE.buddies||0);i++)SAVE.crew.push({type:'brawler',name:CREW_NAMES[i]});}
-  SAVE.crew=SAVE.crew.filter(m=>m&&typeof m==='object'&&CREW_TYPES[m.type]).slice(0,CREW_MAX);for(const m of SAVE.crew)m.name=String(m.name||'Hood Guy').replace(/[^A-Za-z0-9 .'-]/g,'').slice(0,16)||'Hood Guy';
+  {const f=SAVE.crew.filter(m=>m&&typeof m==='object'&&CREW_TYPES[m.type]).slice(0,CREW_MAX);if(f.length!==SAVE.crew.length||f.some((m,i)=>m!==SAVE.crew[i])){SAVE.crew.length=0;for(const m of f)SAVE.crew.push(m);}}for(const m of SAVE.crew)m.name=String(m.name||'Hood Guy').replace(/[^A-Za-z0-9 .'-]/g,'').slice(0,16)||'Hood Guy';
   if(!SAVE.crewRules)SAVE.crewRules={where:'follow',cops:true,steal:false,help:true,gx:0,gz:0};return SAVE.crew;}
 function crewRules(){crewSv();return SAVE.crewRules;}
 function crewMake(c){const T=CREW_TYPES[c.type]||CREW_TYPES.brawler;const P=makePerson({hood:true,shirt:T.col,pants:c.type==='sneak'?0x111111:0x2a3550,shoe:0xeeeeee});
@@ -10671,7 +10671,7 @@ function crewPanel(){const L=crewSv(),R=crewRules();panel('YOUR HOOD CREW',c=>{
   row(c,'Help me','Now: '+(R.help?'YES - heal you a little and help you up':'NO'),R.help?'Turn off':'Turn on','b',()=>{R.help=!R.help;save();crewPanel();});
   c.insertAdjacentHTML('beforeend','<h3 style="margin:10px 0 4px">Recruit new members</h3>');
   for(const k in CREW_TYPES){const T=CREW_TYPES[k];row(c,T.name,T.desc+' - $'+T.price,'Recruit','g',()=>{if(cxOn&&cxOn()){cheatNo();return;}if(L.length>=CREW_MAX){feed('Your crew is full (6). Kick someone out first.','#aaa');return;}if(G.cash<T.price){feed('Not enough cash.');return;}
-    cash(-T.price);const used=L.map(q=>q.name);const nm=pick(CREW_NAMES.filter(n=>!used.includes(n)))||('Hood Guy '+(L.length+1));L.push({type:k,name:nm});save();crewSync();if(L.length>=CREW_MAX)Jobs.add('fullcrew',1);feed(nm+' the '+T.name+' joined your crew!','#d8b0ff');play('levelup',0.4,1.2);crewPanel();},L.length>=CREW_MAX);}});}
+    cash(-T.price);const used=L.map(q=>q.name);const nm=pick(CREW_NAMES.filter(n=>!used.includes(n)))||('Hood Guy '+(L.length+1));L.push({type:k,name:nm});save();crewSync();if(L.length>=CREW_MAX)Jobs.add('fullcrew',1);if(R.where==='home'){R.where='follow';}feed(nm+' the '+T.name+' joined your crew! They follow you outside (hidden in cars and buildings).','#d8b0ff');play('levelup',0.4,1.2);crewPanel();},L.length>=CREW_MAX);}});}
 const CREW_JOBS=[{id:'fullcrew',name:'Full Crew',desc:'Have 6 members in your Hood Crew.',goal:1,reward:1000},{id:'crewsteal',name:'Sticky Fingers',desc:'Your crew steals 20 wallets.',goal:20,reward:500}];
 function crewInit(){for(const j of CREW_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);crewSv();
   budTick=function(dt){try{crewTick(dt);}catch(e){console.warn('crew',e);}};budSync=function(){crewSync();};
