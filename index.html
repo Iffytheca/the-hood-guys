@@ -7761,7 +7761,7 @@ function modeStart(fresh){if(fresh)for(const k of['chaosWon','tinyCat','tinyDog'
 // ---- the per-frame part ----
 const MD={t:0,score:0,drop:0,boom:6,bounce:2,stepT:0,objs:[],boss:null,boss2:null,spawnT:8};
 function modeTick(dt){if(!G.started||MODE.id==='normal')return;const P=player.P;
-  if(P&&MODE.scale!==1)P.root.scale.setScalar(MODE.scale);
+  if(P&&(MODE.scale!==1||P.root.scale.x!==1))P.root.scale.setScalar(MODE.scale);
   if(MODE.id==='creative'){G.cash=9999999;player.hp=100;if(pressed('KeyV'))creativePanel();modeHud('CREATIVE MODE  |  V = spawn');}
   else if(MODE.id==='chaos')chaosTick(dt);
   else if(MODE.id==='tiny')tinyTick(dt);
