@@ -8608,7 +8608,6 @@ const GOLD_TICKET={x:-500,z:-176};   // hidden in the middle of the race track o
 function ttSv(){sv();SAVE.tt=SAVE.tt||{eggs:[],fcEggs:[],boss:{},ticket:0,trips:0};return SAVE.tt;}
 function ttDests(){const s=TR.stations;return[
   {id:'hood',name:'Hood City Station',sub:'Home sweet home',price:25,go:()=>{const st=s[1]||s[0];const side=st.x>0?1:-1;ttPut(st.x+side*4,st.z,side>0?-Math.PI/2:Math.PI/2);}},
-  {id:'rcc',name:'Red Cap City',sub:'Wear a disguise!',price:50,go:()=>{rccArriveTrain();}},
   {id:'snow',name:'Snow Mountain',sub:'Ski lift and snowboards',price:25,go:()=>ttPut(SKI.x0-6,SKI.z+6,Math.PI/2)},
   {id:'beach',name:'The Beach',sub:'Surf and sun',price:25,go:()=>ttPut(BEACH.x+6,BEACH.z-20,0)},
   {id:'farm',name:'Happy Acres Farm',sub:'Cows, crops and an angry farmer',price:25,go:()=>ttPut(296,-4,Math.atan2((420)-(296),(0)-(-4)))},
