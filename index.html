@@ -14692,17 +14692,28 @@ function bluInit(){bluInstallFlights();bluInstallMisc();try{bluBuild();}catch(e)
 // The picture is drawn here as original blocky pixel art (no outside image, so nothing can be copyrighted).
 // Hidden far west on the map edge. No gore: just a creepy grin and spooky text.
 const GRN={x:-801,z:-285,built:false,took:false};
-function grnFaceTex(){return hdTex('grnface',128,128,(g)=>{g.imageSmoothingEnabled=false;const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x*4,y*4,w*4,h*4);};
-  for(let y=0;y<32;y++)for(let x=0;x<32;x++){const d=Math.hypot(x-15.5,y-15.5);if(d<=15.6)R(x,y,1,1,'#14120a');if(d<=14)R(x,y,1,1,'#e6d83a');}
-  R(8,8,5,9,'#14120a');R(19,8,5,9,'#14120a');R(10,10,1,2,'#ff2a2a');R(21,10,1,2,'#ff2a2a');       // hollow eyes with tiny red glints
-  R(6,19,20,1,'#14120a');R(4,17,2,3,'#14120a');R(26,17,2,3,'#14120a');R(5,20,22,6,'#14120a');R(7,26,18,1,'#14120a'); // far too wide grin
-  for(let x=6;x<26;x+=2){R(x,20,1,2,'#f4f4ec');R(x+1,24,1,2,'#f4f4ec');}                               // teeth
-  g.fillStyle='rgba(0,0,0,0.0)';});}
+function grnFaceTex(){return hdTex('grnface2',64,64,(g)=>{g.imageSmoothingEnabled=false;const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+  // sick pale face, shaded darker toward the rim
+  for(let y=0;y<64;y++)for(let x=0;x<64;x++){const d=Math.hypot(x-31.5,y-31.5);if(d<=31)R(x,y,1,1,d>29?'#0c0a04':d>25?'#6e6212':d>19?'#a89a22':'#cbbd34');}
+  // heavy slanted brows
+  for(let k=0;k<14;k++){R(11+k,14+Math.floor(k*0.45),2,3,'#0c0a04');R(52-k,14+Math.floor(k*0.45),2,3,'#0c0a04');}
+  // big slanted black eyes with tiny white pinpoints
+  for(const s of[-1,1]){const cx=s<0?21:42,cy=26;for(let y=14;y<40;y++)for(let x=8;x<56;x++){const u=(x-cx)+(y-cy)*0.42*(-s)*-1,v=(y-cy);if((u/7.2)**2+(v/10)**2<1&&Math.abs(x-cx)<10)R(x,y,1,1,'#050403');}
+    R(cx-s*1+(s<0?0:0),cy-1,2,2,'#ffffff');}
+  // huge cheek-to-cheek grin with a black mouth
+  const top=x=>34+6*(1-((x-31.5)/27)**2),bot=x=>34+23*(1-((x-31.5)/27)**2);
+  for(let x=4;x<60;x++){const t=Math.round(top(x)),b=Math.round(bot(x));for(let y=t;y<=b;y++)R(x,y,1,1,'#050403');}
+  // sharp teeth: upper row points down, lower row points up
+  for(let x=7;x<57;x++){const m=(x-7)%4;const h=Math.round(5-Math.abs(m-1.5)*2.6);const t=Math.round(top(x)),b=Math.round(bot(x));for(let k=0;k<h;k++){R(x,t+k,1,1,'#f1efe6');}const h2=Math.round(5-Math.abs(((x-5)%4)-1.5)*2.6);for(let k=0;k<h2;k++){R(x,b-k,1,1,'#e6e3d6');}}
+  // cheek cuts at the ends of the grin
+  for(let k=0;k<5;k++){R(3-Math.min(k,2)+0,31-k,1,1,'#050403');R(60+Math.min(k,2),31-k,1,1,'#050403');}
+  // dark cracks
+  for(let k=0;k<9;k++){R(30+((k*3)%5),3+k,1,1,'#2a2408');R(50-k,48+Math.floor(k/2),1,1,'#2a2408');}});}
 function grnBackTex(){return hdTex('grnback',128,64,(g)=>{g.imageSmoothingEnabled=false;g.clearRect(0,0,128,64);const FT=(txt,x,y,sc,col)=>{let xx=x;for(const ch of txt){const f=AL_FONT[ch];if(f){for(let r=0;r<7;r++)for(let q=0;q<5;q++)if(f[r*5+q]==='1'){g.fillStyle=col;g.fillRect(xx+q*sc,y+r*sc,sc,sc);}}xx+=6*sc;}};
   FT("DON'T STOP",4,10,2,'#d82020');FT('SMILING',22,30,2,'#d82020');FT('...',46,50,2,'#e6d83a');});}
 function grnHoodie(P){const B=P.body;hdTint(P,0x16141c);
   const t=grnFaceTex();t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;
-  hdDecal(t,0.34,0.34,0,1.22,0.218,B,0,true);
+  hdDecal(t,0.38,0.38,0,1.2,0.218,B,0,true);
   const tb=grnBackTex();tb.magFilter=THREE.NearestFilter;tb.minFilter=THREE.NearestFilter;tb.generateMipmaps=false;tb.needsUpdate=true;hdDecal(tb,0.5,0.25,0,1.2,-0.193,B,Math.PI,true);
   // small grin on the hood too
   hdDecal(t,0.16,0.16,0,0.12,0.2,P.head,0,true);}
