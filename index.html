@@ -7669,8 +7669,8 @@ function cxTrialEnd(){const was=!!CX.trial;CX.trial=0;SAVE.hoodies=(SAVE.hoodies
 function gPardon(){try{if(localStorage.getItem('hgPardon135'))return;localStorage.setItem('hgPardon135','1');
   if(!(SAVE.cheater||gCxOn()))return;SAVE.cheater=false;localStorage.removeItem('hgCx');document.cookie='hgcx=; max-age=0; path=/; SameSite=Lax';
   SAVE.hoodies=(SAVE.hoodies||['black']).filter(h=>h!=='cheater');if(!SAVE.hoodies.length)SAVE.hoodies=['black'];if(SAVE.hoodie==='cheater')SAVE.hoodie=SAVE.hoodies[0];
-  try{buildPlayerModel();}catch(e){}player.hp=100;try{save();}catch(e){}
-  setTimeout(()=>{try{feed('Sorry! The Cheater Hoodie was a mistake from a saving bug. It is fixed and the hoodie is gone.','#7dff7d');}catch(e){}},2500);}catch(e){}}
+  try{buildPlayerModel();}catch(e){}player.hp=100;G.cash+=50000;GUARD.cash=G.cash;try{save();}catch(e){}
+  setTimeout(()=>{try{feed('Sorry! The Cheater Hoodie was a mistake from a saving bug. It is fixed, the hoodie is gone, and you got $50,000 back.','#7dff7d');}catch(e){}},2500);}catch(e){}}
 function cheatTick(dt){const now=performance.now();if(!GUARD.pd&&G.started){GUARD.pd=1;gPardon();}if(!SAVE.cheater&&gCxOn())SAVE.cheater=true;
   if(!SAVE.cheater){if(!(CX.trial>now)){if(CX.trial||(Array.isArray(SAVE.hoodies)&&SAVE.hoodies.includes('cheater')))cxTrialEnd();return;}
     const left=Math.ceil((CX.trial-now)/1000);if(left!==CX.left){CX.left=left;if(left%10===0||left<=5)feed('Cheater Hoodie test: '+left+' seconds left','#ff9a6a');}}
