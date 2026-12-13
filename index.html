@@ -7617,7 +7617,7 @@ function perfInit(){PERF.weak=IS_TOUCH||(navigator.hardwareConcurrency||8)<=4||(
 // - On the website all game code runs inside a closed box (see build.py), so the browser console can't reach it.
 // - A checker keeps numbers sane (no NaN or crazy cash, no fake weapons or hoodies, no 9999 crates).
 // - If one part of the game hits an error, the rest keeps running instead of freezing.
-const GUARD_PD='19onura1jqlppp';
+const GUARD_PD='kzv0rhlobmnc';
 const GUARD={k:'hG7#q!Lz9'+'^w2Rr',errs:0,lastErr:0,cash:null};
 function gSig(s){let h1=0xdeadbeef^s.length,h2=0x41c6ce57^s.length;const t=s+GUARD.k;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);}
   h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(h2>>>0).toString(36)+(h1>>>0).toString(36);}
