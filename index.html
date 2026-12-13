@@ -14688,6 +14688,45 @@ function bluInstallMisc(){
   ZONES.push({id:'blu',hit:(c)=>c.x<-3500,on:()=>{const p=G.car||player;return p.x<-3300;}});}
 function bluInit(){bluInstallFlights();bluInstallMisc();try{bluBuild();}catch(e){console.warn('blu build',e);}}
 
+// ===== THE GRIN HOODIE (v149, Irfan 2026-12-13): a very hidden creepy secret hoodie with a scary smiley face =====
+// The picture is drawn here as original blocky pixel art (no outside image, so nothing can be copyrighted).
+// Hidden far west on the map edge. No gore: just a creepy grin and spooky text.
+const GRN={x:-801,z:-285,built:false,took:false};
+function grnFaceTex(){return hdTex('grnface',128,128,(g)=>{g.imageSmoothingEnabled=false;const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x*4,y*4,w*4,h*4);};
+  for(let y=0;y<32;y++)for(let x=0;x<32;x++){const d=Math.hypot(x-15.5,y-15.5);if(d<=15.6)R(x,y,1,1,'#14120a');if(d<=14)R(x,y,1,1,'#e6d83a');}
+  R(8,8,5,9,'#14120a');R(19,8,5,9,'#14120a');R(10,10,1,2,'#ff2a2a');R(21,10,1,2,'#ff2a2a');       // hollow eyes with tiny red glints
+  R(6,19,20,1,'#14120a');R(4,17,2,3,'#14120a');R(26,17,2,3,'#14120a');R(5,20,22,6,'#14120a');R(7,26,18,1,'#14120a'); // far too wide grin
+  for(let x=6;x<26;x+=2){R(x,20,1,2,'#f4f4ec');R(x+1,24,1,2,'#f4f4ec');}                               // teeth
+  g.fillStyle='rgba(0,0,0,0.0)';});}
+function grnBackTex(){return hdTex('grnback',128,64,(g)=>{g.imageSmoothingEnabled=false;g.clearRect(0,0,128,64);const FT=(txt,x,y,sc,col)=>{let xx=x;for(const ch of txt){const f=AL_FONT[ch];if(f){for(let r=0;r<7;r++)for(let q=0;q<5;q++)if(f[r*5+q]==='1'){g.fillStyle=col;g.fillRect(xx+q*sc,y+r*sc,sc,sc);}}xx+=6*sc;}};
+  FT("DON'T STOP",4,10,2,'#d82020');FT('SMILING',22,30,2,'#d82020');FT('...',46,50,2,'#e6d83a');});}
+function grnHoodie(P){const B=P.body;hdTint(P,0x16141c);
+  const t=grnFaceTex();t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;
+  hdDecal(t,0.34,0.34,0,1.22,0.218,B,0,true);
+  const tb=grnBackTex();tb.magFilter=THREE.NearestFilter;tb.minFilter=THREE.NearestFilter;tb.generateMipmaps=false;tb.needsUpdate=true;hdDecal(tb,0.5,0.25,0,1.2,-0.193,B,Math.PI,true);
+  // small grin on the hood too
+  hdDecal(t,0.16,0.16,0,0.12,0.2,P.head,0,true);}
+function grnPre(){if(!HOODIES.some(h=>h.id==='grin'))HOODIES.push({id:'grin',name:'Grin Hoodie',col:0x16141c,price:0,secret:true});
+  if(!JOBS.some(j=>j.id==='grin'))JOBS.push({id:'grin',name:'Keep Smiling',desc:'Secret: find the grin far, far away.',goal:1,reward:666,secret:true});}
+function grnBuild(){const x=GRN.x,z=GRN.z;
+  // a ring of dead trees, a post and a scarecrow-like hoodie with the grin
+  for(let k=0;k<9;k++){const a=k/9*Math.PI*2+0.2,r=rnd(9,13);const tx=x+Math.cos(a)*r,tz=z+Math.sin(a)*r;const h=rnd(5,9);bluBox(0.5,h,0.5,0x2a2018,tx,h/2,tz);for(let b=0;b<3;b++){const br=bluBox(0.2,2.2,0.2,0x2a2018,tx+rnd(-0.4,0.4),h*0.6+b*0.8,tz+rnd(-0.4,0.4));br.rotation.z=rnd(-1.1,1.1);br.rotation.x=rnd(-0.6,0.6);}addSolid(tx-0.3,tz-0.3,tx+0.3,tz+0.3,h,'grin');}
+  bluBox(0.3,4.6,0.3,0x3a2a1a,x,2.3,z);bluBox(2.6,0.25,0.25,0x3a2a1a,x,3.6,z);
+  const body=bluBox(1.5,1.9,0.7,0x16141c,x,3.0,z);for(const s of[-1,1])bluBox(0.55,1.6,0.55,0x16141c,x+s*1.45,3.0,z).rotation.z=s*0.18;
+  const hood=bluBox(1.1,1.1,1.1,0x101018,x,4.3,z);
+  const t=grnFaceTex();t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;
+  for(const [dz,ry] of[[0.62,0],[-0.62,Math.PI]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(0.95,0.95),new THREE.MeshBasicMaterial({map:t,transparent:true}));m.position.set(x,4.3,z+dz);m.rotation.y=ry;scene.add(m);}
+  const m2=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.1),new THREE.MeshBasicMaterial({map:t,transparent:true}));m2.position.set(x,3.15,z+0.38);scene.add(m2);
+  addSolid(x-0.4,z-0.4,x+0.4,z+0.4,5,'grin');
+  addPlace('grin',x,z+2.4,3,'Grin');GRN.built=true;}
+function grnTake(){sv();if((SAVE.hoodies||[]).includes('grin')){feed('The grin is gone. It is already with you.','#e6d83a');return;}
+  unlockHoodie('grin','Grin Hoodie');try{Jobs.add('grin',1);}catch(e){}save();showMsg('SMILE.',3.5);try{play('whoosh2',0.5,0.5);}catch(e){}
+  setTimeout(()=>feed('It was waiting for you.','#e6d83a'),1800);setTimeout(()=>feed('Do not stop smiling.','#ff6a6a'),4200);setTimeout(()=>feed('(Just a hoodie. Wear it at the Hoodie Shop. You are safe.)','#9cf'),7500);}
+function grnInit(){
+  {const _d=hoodieDeco;hoodieDeco=function(P,id){if(id!=='grin')return _d.apply(this,arguments);grnHoodie(P);};}
+  {const _l=extraLabel3,_p=extraPlace3;extraLabel3=function(d){if(d.kind==='grin')return (SAVE.hoodies||[]).includes('grin')?'The grin is gone.':'Press E: take the hoodie... if you dare';return _l(d);};extraPlace3=function(d){if(d.kind==='grin'){grnTake();return true;}return _p(d);};}
+  try{grnBuild();}catch(e){console.warn('grin build',e);}}
+
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
 // far away but still updated every frame (thousands of objects and extra lights). Now each area is packed into its own group that is only attached
@@ -15191,7 +15230,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){try{magInit();}catch(e){console.warn('mag',e);}try{bluPre();}catch(e){console.warn('bluPre',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}try{hg23Init();}catch(e){console.warn('hg23',e);}try{fdInit();}catch(e){console.warn('fd',e);}try{rmInit();kbInit();alInit();cx2Init();bluInit();}catch(e){console.warn('rm',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){try{magInit();}catch(e){console.warn('mag',e);}try{bluPre();grnPre();}catch(e){console.warn('bluPre',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}try{hg23Init();}catch(e){console.warn('hg23',e);}try{fdInit();}catch(e){console.warn('fd',e);}try{rmInit();kbInit();alInit();cx2Init();bluInit();grnInit();}catch(e){console.warn('rm',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
