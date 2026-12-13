@@ -14706,7 +14706,7 @@ function playerTick(dt){const P=player.P;
     player.vy-=(player.chute?6:24)*dt;if(player.chute)player.vy=Math.max(player.vy,-4);
     player.y+=player.vy*dt;const gh=Math.max(heightAt(player.x,player.z),0);
     // stand on low solids (bank steps, fountain, car roofs not)
-    let floor=lakeFloor(player.x,player.z,gh);for(const s of solidsNear(player.x,player.z)){if(s.h<=1.5&&player.x>=s.x0-0.3&&player.x<=s.x1+0.3&&player.z>=s.z0-0.3&&player.z<=s.z1+0.3&&player.y>=s.h-0.6)floor=Math.max(floor,s.h);}
+    let floor=lakeFloor(player.x,player.z,gh);for(const s of solidsNear(player.x,player.z)){if(s.h<=150&&player.x>=s.x0-0.3&&player.x<=s.x1+0.3&&player.z>=s.z0-0.3&&player.z<=s.z1+0.3&&player.y>=s.h-0.6)floor=Math.max(floor,s.h);}
     if(player.y<=floor){if(player.chute){player.chute=false;player.chuteO.visible=false;feed('Landed!');}if(player.vy<-18){player.hp-=10;knockPlayer(1.2);}player.y=floor;player.vy=0;}
     collide(player,0.4,player.y+0.5);
     if(player.y<0.05||player.y<=floor+0.01){animPerson(P,player.ph,mag>0.1?(sprint?0.9:0.6):0,dt,sprint&&mag>0.1);}else{P.legL.rotation.x=0.5;P.legR.rotation.x=-0.3;}
