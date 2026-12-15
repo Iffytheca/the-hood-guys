@@ -12,9 +12,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<script>(function(){try{var c=document.createElement('canvas');if(c.getContext('webgl2')||c.getContext('webgl')||c.getContext('experimental-webgl'))return;}catch(e){}
-addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:999;background:#0b0d12;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font:700 20px Arial;padding:24px';
-d.textContent='The Hood Guys needs 3D graphics (WebGL). Please turn on hardware acceleration in your browser settings, or try Chrome, Edge, Safari or Firefox.';document.body.appendChild(d);});})();</script>
+<script>window.hgNoGL=function(why){if(document.getElementById('hgNoGL'))return;var d=document.createElement('div');d.id='hgNoGL';d.style.cssText='position:fixed;inset:0;z-index:9999;background:#0b0d12;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:left;font:600 17px/1.5 Arial;padding:24px;overflow:auto';
+d.innerHTML='<div style="max-width:560px"><div style="font:900 26px Arial;margin-bottom:10px">The 3D graphics could not start</div>Your browser said no to 3D (WebGL). Try these, in order:<ol style="margin:10px 0 14px 20px"><li><b>Close every other tab and window</b> that uses graphics (games, videos), then press the button below.</li><li><b>Turn on graphics acceleration:</b> Edge: Settings, System and performance, "Use graphics acceleration when available". Chrome: Settings, System, "Use graphics acceleration when available". Then press <b>Restart</b> in the browser. Closing the window is not enough.</li><li>Type <b>edge://gpu</b> or <b>chrome://gpu</b> in the address bar. If "WebGL" says "Software only" or "Disabled", update your graphics driver.</li><li>Try a different browser (Chrome, Edge or Firefox).</li></ol><button id="hgRetry" style="font:900 18px Arial;padding:12px 26px;border-radius:12px;border:0;background:#ffd040;cursor:pointer">Try again</button><div style="margin-top:12px;font:12px Arial;color:#889">'+(why||'')+'</div></div>';
+(document.body||document.documentElement).appendChild(d);d.querySelector('#hgRetry').onclick=function(){location.reload();};};</script>
 <script>if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -4407,7 +4407,9 @@ const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 
 const G={t:0,dt:0,paused:true,started:false,time:8*60,day:1};
 const canvas=$('c');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:!IS_TOUCH,powerPreference:'high-performance'});
+const renderer=(function(){const tries=[{antialias:!IS_TOUCH,powerPreference:'high-performance'},{antialias:false,powerPreference:'default'},{antialias:false,powerPreference:'low-power',alpha:false,stencil:false,depth:true},{antialias:false,failIfMajorPerformanceCaveat:false,preserveDrawingBuffer:false}];let err='';
+  for(const o of tries){try{return new THREE.WebGLRenderer(Object.assign({canvas},o));}catch(e){err=String(e&&e.message||e).slice(0,160);}}
+  try{window.hgNoGL(err);}catch(e){}throw new Error('WebGL unavailable: '+err);})();
 renderer.setPixelRatio(Math.min(devicePixelRatio,IS_TOUCH?1.5:2));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
