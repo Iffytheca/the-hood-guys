@@ -7957,7 +7957,7 @@ function hcBuild(){hcGen();hcMesh();
   const E=HC.NX/2;addSolid(HC.OX-6,HC.OZ-6,HC.OX,HC.OZ+HC.NZ+6,80,'hc');addSolid(HC.OX+HC.NX,HC.OZ-6,HC.OX+HC.NX+6,HC.OZ+HC.NZ+6,80,'hc');addSolid(HC.OX,HC.OZ-6,HC.OX+HC.NX,HC.OZ,80,'hc');addSolid(HC.OX,HC.OZ+HC.NZ,HC.OX+HC.NX,HC.OZ+HC.NZ+6,80,'hc');
   const _h=heightAt;heightAt=function(x,z){if(z<-8900&&z>-9100&&x>-10&&x<HC.NX+10)return hcHeight(x,z);return _h(x,z);};
   const hl=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.02,1.02,1.02)),new THREE.LineBasicMaterial({color:0xffffff}));hl.visible=false;scene.add(hl);HC.hl=hl;
-  HC.built=true;hcMouse();}
+  HC.built=true;hcMouse();hcInstallWeapons();}
 // ---------- inventory / crafting ----------
 function hcSelT(){return hcSv().hot[HC.si];}
 function hcAdd(t,n){const I=hcSv().inv;I[t]=(I[t]||0)+(n||1);hcHud();}
@@ -7992,8 +7992,10 @@ function hcDropsTick(dt){const p=player;for(let i=HC.drops.length-1;i>=0;i--){co
     if(Math.hypot(dx,dz)<1.3&&Math.abs(dy)<2.8&&d.life<299.5){hcAdd(d.t,1);scene.remove(m);HC.drops.splice(i,1);play('pop',0.3,1.4);continue;}if(d.life<=0){scene.remove(m);HC.drops.splice(i,1);}}}
 function hcMineDone(tg){const t=tg.b;hcSet(tg.x,tg.y,tg.z,0);hcDrop(t,tg.x+HC.OX+0.5,tg.y+0.5,tg.z+HC.OZ+0.5,0);play('footstep1',0.5,0.5);
   if(t===10&&!hcSv().won){hcSv().won=true;save();showMsg('YOU FOUND A DIAMOND!',3.5);play('levelup',0.7);setTimeout(()=>{if(MODE.id==='hoodcraft')modeWin();},1800);}}
-function hcTick(dt){if(!G.started||G.paused||!hcIn())return;if(!HC.built)return;
-  if(HC.starting===false){HC.starting=true;setTimeout(()=>{if(MODE.id==='hoodcraft')showMsg('Click mine  |  Right-click place  |  Q drop  |  B inventory',3);},800);}
+function hcTeleport(){const S=HC;let gx=S.OX+S.NX/2,gz=S.OZ+S.NZ/2;for(let r=0;r<40;r++){let f=false;for(let a=0;a<12&&!f;a++){const x=Math.floor(S.NX/2+Math.cos(a/12*6.28)*r),z=Math.floor(S.NZ/2+Math.sin(a/12*6.28)*r);if(S.b[hcI(x,S.top[z*S.NX+x]-1,z)]===1&&S.top[z*S.NX+x]>=8){gx=S.OX+x+0.5;gz=S.OZ+z+0.5;f=true;}}if(f)break;}
+  if(G.car){try{exitVehicle(true);}catch(e){}}player.x=gx;player.z=gz;player.y=hcHeight(gx,gz)+0.2;player.vy=0;player.state='foot';S.lx=gx;S.lz=gz;S.lastY=player.y;S.starting=false;camera.position.set(gx,player.y+5,gz+9);}
+function hcTick(dt){if(!G.started||G.paused)return;if(!HC.built)return;if(!hcIn()){if(!HC.tp){HC.tp=true;hcTeleport();if(HC.hud)HC.hud.style.display='flex';}return;}
+  if(HC.starting===false){HC.starting=true;setTimeout(()=>{if(MODE.id==='hoodcraft')showMsg('Click, bat, punch, guns or bombs mine  |  Right-click place  |  Q drop  |  B inventory',3);},800);}
   // block walls: cannot step up more than 1 block
   if(player.state==='foot'&&!G.car){if(player.y-HC.lastY>1.35&&HC.lastY>=0&&Math.abs(player.vy)<30){player.x=HC.lx;player.z=HC.lz;player.y=HC.lastY;player.vy=0;}else{HC.lx=player.x;HC.lz=player.z;HC.lastY=player.y;}}
   const tg=hcRay();HC.tgt=tg;HC.hl.visible=!!tg;if(tg)HC.hl.position.set(HC.OX+tg.x+0.5,tg.y+0.5,HC.OZ+tg.z+0.5);
@@ -8007,7 +8009,18 @@ function hcMouse(){if(HC.mouseOn)return;HC.mouseOn=true;canvas.addEventListener(
 function hcShow(on){if(HC.hud)HC.hud.style.display=on?'flex':'none';if(HC.bar)HC.bar.style.display=on?'flex':'none';}
 function hcInit(){hcPre2();}
 function hcPre2(){}
-function hcSetup(){if(MODE.id!=='hoodcraft')return;try{hcBuild();hcHud();let gx=HC.OX+HC.NX/2,gz=HC.OZ+HC.NZ/2;for(let r=0;r<40;r++){let f=false;for(let a=0;a<12&&!f;a++){const x=Math.floor(HC.NX/2+Math.cos(a/12*6.28)*r),z=Math.floor(HC.NZ/2+Math.sin(a/12*6.28)*r);if(HC.b[hcI(x,HC.top[z*HC.NX+x]-1,z)]===1&&HC.top[z*HC.NX+x]>=8){gx=HC.OX+x+0.5;gz=HC.OZ+z+0.5;f=true;}}if(f)break;}player.x=gx;player.z=gz;player.y=hcHeight(gx,gz)+0.2;player.vy=0;HC.lx=gx;HC.lz=gz;HC.lastY=player.y;HC.starting=false;}catch(e){console.warn('hc build',e);}}
+function hcSetup(){if(MODE.id!=='hoodcraft')return;try{hcBuild();hcHud();if(HC.hud)HC.hud.style.display='none';}catch(e){console.warn('hc build',e);}}
+
+// ---------- bats, punches, guns and bombs also mine blocks (Irfan 2026-12-15) ----------
+function hcHit(pw){if(!hcIn())return;const tg=hcRay();HC.tgt=tg;if(!tg)return;const T=HCT[tg.b];if((T.t||0)>hcSv().pick){showMsg('You need a better pickaxe for '+T.n+'!',2);return;}const key=tg.x+','+tg.y+','+tg.z;if(HC.pk!==key){HC.pk=key;HC.prog=0;}HC.prog+=pw*(1+hcSv().pick*1.2)/T.h;if(HC.prog>=1){HC.prog=0;HC.pk='';hcMineDone(tg);}}
+function hcBlast(x,y,z,r){const R=Math.min(5,Math.max(2,Math.round(r*0.7)));const cx=Math.floor(x-HC.OX),cy=Math.floor(y),cz=Math.floor(z-HC.OZ);let n=0,dr=0;
+  for(let dx=-R;dx<=R;dx++)for(let dy=-R;dy<=R;dy++)for(let dz=-R;dz<=R;dz++){if(dx*dx+dy*dy+dz*dz>R*R)continue;const X=cx+dx,Y=cy+dy,Z=cz+dz;const t=hcGet(X,Y,Z);if(!t||t===11||t===10)continue;HC.b[hcI(X,Y,Z)]=0;hcSv().mods[X+','+Y+','+Z]=0;hcColTop(X,Z);n++;if(dr<24&&Math.random()<0.35){dr++;hcDrop(t,X+HC.OX+0.5,Y+0.5,Z+HC.OZ+0.5,rnd(3,6));}}
+  if(n)hcMesh();}
+function hcInstallWeapons(){
+  {const _s=swingHit;swingHit=function(){const r=_s.apply(this,arguments);try{hcHit(0.7);}catch(e){}return r;};}
+  {const _f=fireOnce;fireOnce=function(){const r=_f.apply(this,arguments);try{hcHit(0.5);}catch(e){}return r;};}
+  if(typeof ngFire==='function'){const _n=ngFire;ngFire=function(){const r=_n.apply(this,arguments);try{hcHit(0.5);}catch(e){}return r;};}
+  {const _e=explode;explode=function(x,y,z,r,pw,quiet){const q=_e.apply(this,arguments);try{if(hcIn())hcBlast(x,y,z,r);}catch(e){}return q;};}}
 
 // ===== CITY LIFE (2026-12-06): fishing, burger business, dog school, Hood TV news, seasons =====
 const LIFE_JOBS=[{id:'fisher',name:'Gone Fishing',desc:'Catch 10 fish at the lake dock.',goal:10,reward:300},
