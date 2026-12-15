@@ -7717,6 +7717,7 @@ const MODES=[
   {id:'giant',name:'Giant Mode',wins:20,hoodie:'giant',goal:'Beat the Mega Mech',desc:'You are as big as a building. Stomp cars, punch everything, and fight the Mega Mech.'},
   {id:'heist',name:'Timer Heist',wins:22,desc:'10 minutes to rob as much as you can before the army arrives.'},
   {id:'hardcore',name:'Hardcore Mode',wins:25,hoodie:'hardcore',goal:'Survive 5 days',desc:'One life. Get knocked out once and this save is gone. You earn half the money and cops come twice as fast. Badges count as 2 wins.'},
+  {id:'nuke',name:'Nuke Mode',wins:6,goal:'Survive 10 nukes',desc:'A cartoon nuke lands every minute and flattens buildings, even the one you hide in. Run from the red circle! No blood, you just get thrown and dizzy.'},
   {id:'creative',name:'Creative Mode',wins:30,desc:'Unlimited cash, every weapon, car and hoodie, spawn anything (V), never get hurt. Its own save, and it never gives wins.'}];
 const MODE_ID=(()=>{try{const m=sessionStorage.getItem('hgMode');return MODES.some(x=>x.id===m)&&!MODES.find(x=>x.id===m).soon?m:'normal';}catch(e){return 'normal';}})();
 const MODE=Object.assign({scale:1,cam:1,spd:1,score:0},MODES.find(m=>m.id===MODE_ID));
@@ -7764,6 +7765,7 @@ function modeTick(dt){if(!G.started||MODE.id==='normal')return;const P=player.P;
   if(P&&(MODE.scale!==1||P.root.scale.x!==1))P.root.scale.setScalar(MODE.scale);
   if(MODE.id==='creative'){G.cash=9999999;player.hp=100;if(pressed('KeyV'))creativePanel();modeHud('CREATIVE MODE  |  V = spawn');}
   else if(MODE.id==='chaos')chaosTick(dt);
+  else if(MODE.id==='nuke')nkTick(dt);
   else if(MODE.id==='tiny')tinyTick(dt);
   else if(MODE.id==='giant')giantTick(dt);
   else if(MODE.id==='hardcore'){const d=G.day-(SAVE.hcStart==null?G.day:SAVE.hcStart);if(d>=5&&!SAVE.hcWon){SAVE.hcWon=1;modeWin();}modeHud(SAVE.hcWon?'HARDCORE  |  WON! Keep going...':'HARDCORE  |  Survive day '+Math.min(5,d+1)+' of 5  |  ONE LIFE');}}
@@ -7864,6 +7866,57 @@ function modeHoodieDeco(P,id){const B=P.body,H=P.head,AL=P.armL,AR=P.armR,F=0.18
 // booms made by the mode itself never count for badges or wanted stars
 function mdBoom(...a){MD.auto=true;try{explode(...a);}finally{MD.auto=false;}}
 {const _aw2=addWanted;addWanted=function(n,msg,force){if(MD.auto)return;return _aw2(n,msg,force);};}
+
+// ===== NUKE MODE (v157, Irfan 2026-12-15): a cartoon nuke lands every minute and flattens buildings, even the ones you hide in =====
+// No blood, no people hurt: you get thrown and dizzy, people bounce, buildings fall into rubble. Survive 10 nukes to win.
+const NK={n:0,t:40,tgt:null,state:'wait',cd:0,mush:null,ring:null,flash:null,marker:null,count:0,rubble:[],mats:null};
+function nkInside(){return (typeof b3In==='function'&&b3In())||MECH.in||JAIL.in||BR.in||BC.in||(typeof SUB!=='undefined'&&SUB.in)||(typeof FC!=='undefined'&&FC.in);}
+function nkFlashEl(){if(!NK.flash){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9;transition:opacity .15s';document.body.appendChild(d);NK.flash=d;}return NK.flash;}
+function nkMeshes(){const L=[];scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position&&o.geometry.attributes.position.count>200&&o.visible!==false)L.push(o);});return L;}
+function nkDestroy(b){ // collapse one building's vertices out of the merged city meshes
+  const x0=b.x-b.w/2-0.05,x1=b.x+b.w/2+0.05,z0=b.z-b.d/2-0.05,z1=b.z+b.d/2+0.05;
+  for(const m of nkMeshes()){const pa=m.geometry.attributes.position;let hit=false;const arr=pa.array;
+    for(let i=0;i<pa.count;i++){const x=arr[i*3],y=arr[i*3+1],z=arr[i*3+2];if(y>0.3&&x>=x0&&x<=x1&&z>=z0&&z<=z1){arr[i*3+1]=-3;hit=true;}}
+    if(hit)pa.needsUpdate=true;}
+  for(const s of W.solids)if(Math.abs((s.x0+s.x1)/2-b.x)<b.w/2&&Math.abs((s.z0+s.z1)/2-b.z)<b.d/2&&s.h>=b.h*0.5&&s.h<500)s.h=0.01;
+  const i=BLD.indexOf(b);if(i>=0)BLD.splice(i,1);
+  // rubble pile and scorch
+  const sc=new THREE.Mesh(new THREE.CircleGeometry(Math.max(b.w,b.d)*0.7,18),new THREE.MeshBasicMaterial({color:0x2a2622}));sc.rotation.x=-Math.PI/2;sc.position.set(b.x,0.26,b.z);scene.add(sc);NK.rubble.push(sc);
+  for(let k=0;k<9;k++){const r=new THREE.Mesh(BOX,new THREE.MeshLambertMaterial({color:pick([0x6a6a70,0x8a8a90,0x55555a,0x9a7a5a])}));const s=rnd(1,3);r.scale.set(s,s*rnd(0.4,1),s);r.position.set(b.x+rnd(-b.w/2,b.w/2)*0.9,s*0.25+0.2,b.z+rnd(-b.d/2,b.d/2)*0.9);r.rotation.set(rnd(0,3),rnd(0,3),rnd(0,3));scene.add(r);NK.rubble.push(r);}}
+function nkChooseTarget(){const pl=G.car||player;let x,z;
+  if(nkInside()||Math.random()<0.5){x=clamp(pl.x+rnd(-45,45),-HALF+20,HALF-20);z=clamp(pl.z+rnd(-45,45),-HALF+20,HALF-20);}
+  else{x=rnd(-HALF+30,HALF-30);z=rnd(-HALF+30,HALF-30);}
+  if(nkInside()){x=rnd(-HALF+60,HALF-60);z=rnd(-HALF+60,HALF-60);}return{x,z};}
+function nkRadius(){return NK.n<3?48:NK.n<7?62:78;}
+function nkWarn(){NK.tgt=nkChooseTarget();NK.state='warn';NK.cd=9;const R=nkRadius();
+  if(!NK.marker){NK.marker=new THREE.Mesh(new THREE.RingGeometry(0.9,1,48),new THREE.MeshBasicMaterial({color:0xff2a2a,transparent:true,opacity:0.8,side:THREE.DoubleSide}));NK.marker.rotation.x=-Math.PI/2;}
+  NK.marker.scale.set(R,R,1);NK.marker.position.set(NK.tgt.x,0.4,NK.tgt.z);scene.add(NK.marker);
+  showMsg('NUKE INCOMING! RUN FROM THE RED CIRCLE',3.5);feed('Nuke '+(NK.n+1)+' of 10 lands in 9 seconds. Even buildings will not save you!','#ff8080');try{SFX.alarm();}catch(e){}}
+function nkBoom(){const t=NK.tgt,R=nkRadius();NK.state='boom';NK.cd=0;NK.n++;
+  if(NK.marker)scene.remove(NK.marker);
+  const f=nkFlashEl();f.style.opacity=1;setTimeout(()=>{f.style.transition='opacity 1.6s';f.style.opacity=0;setTimeout(()=>f.style.transition='opacity .15s',1700);},250);
+  try{SFX.boom(1);shake(1);play('boom',0.8,0.5);}catch(e){}
+  // mushroom cloud + shockwave
+  const g=new THREE.Group();g.position.set(t.x,0,t.z);const stem=new THREE.Mesh(new THREE.CylinderGeometry(4,7,1,12),new THREE.MeshBasicMaterial({color:0xb0b0b8}));stem.position.y=0.5;g.add(stem);const cap=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0xff9a30}));cap.scale.set(1,0.7,1);g.add(cap);scene.add(g);NK.mush={g,stem,cap,t:0};
+  const ring=new THREE.Mesh(new THREE.RingGeometry(0.95,1,64),new THREE.MeshBasicMaterial({color:0xffe9b0,transparent:true,opacity:0.9,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(t.x,0.5,t.z);scene.add(ring);NK.ring={o:ring,t:0,R};
+  // buildings inside the blast fall down
+  let down=0;for(const b of BLD.slice()){if(Math.hypot(b.x-t.x,b.z-t.z)<R){nkDestroy(b);down++;}}
+  // people, cars and you get thrown (no damage to people)
+  for(const p of PEDS){const d=Math.hypot(p.x-t.x,p.z-t.z);if(d<R*1.4&&p.state!=='fly'){const k=Math.max(0.2,1-d/(R*1.4));try{knockPed(p,(p.x-t.x)/(d||1)*14*k,10*k+3,(p.z-t.z)/(d||1)*14*k);}catch(e){}}}
+  for(const v of V){if(v.vy===undefined||v.type==='plane'||v.type==='heli')continue;const d=Math.hypot(v.x-t.x,v.z-t.z);if(d<R*1.3){v.vy=8;v.vx=(v.x-t.x)/(d||1)*10;v.vz=(v.z-t.z)/(d||1)*10;}}
+  const pl=G.car||player,dp=Math.hypot(pl.x-t.x,pl.z-t.z);const inside=nkInside();
+  if(inside||dp<R*1.4){const k=inside?0.5:Math.max(0.3,1-dp/(R*1.4));player.hp=Math.max(10,player.hp-Math.round(35*k+10));if(!G.car)try{knockPlayer(2.2,t.x,t.z);}catch(e){}
+    feed(inside?'The blast shook even the inside! Nothing is safe from a nuke.':'The blast threw you! You are dizzy.','#ffc080');}
+  feed(down+' building'+(down===1?'':'s')+' turned into rubble.','#ffd890');
+  if(NK.n>=10)setTimeout(()=>{if(MODE.id==='nuke'&&!SAVE.nkWon){SAVE.nkWon=1;modeWin();}},2500);
+  NK.t=NK.n>=10?9999:rnd(40,55);}
+function nkTick(dt){if(!G.started||G.paused)return;
+  if(NK.state==='wait'){NK.t-=dt;if(NK.t<=0&&NK.n<10&&!SAVE.nkWon)nkWarn();else if(SAVE.nkWon&&NK.t<=0)nkWarn();}
+  else if(NK.state==='warn'){NK.cd-=dt;NK.marker.material.opacity=0.4+0.4*Math.abs(Math.sin(G.t*6));NK.marker.scale.setScalar(nkRadius()*(1+0.02*Math.sin(G.t*8)));if(NK.cd<=3&&Math.floor(NK.cd+dt)!==Math.floor(NK.cd))try{play('beep',0.4,1.4);}catch(e){}if(NK.cd<=0)nkBoom();}
+  else if(NK.state==='boom'){NK.t-=0; NK.state='wait';}
+  if(NK.mush){const m=NK.mush;m.t+=dt;const s=Math.min(1,m.t/4);m.stem.scale.set(1+s*0.5,1+s*60,1+s*0.5);m.stem.position.y=0.5+s*30;m.cap.scale.set(8+s*34,6+s*22,8+s*34);m.cap.position.y=18+s*40;m.cap.material.color.setHex(m.t<2?0xff9a30:0x7a7a84);if(m.t>9){scene.remove(m.g);NK.mush=null;}}
+  if(NK.ring){const r=NK.ring;r.t+=dt;const k=Math.min(1,r.t/1.6);r.o.scale.setScalar(2+k*r.R*1.4);r.o.material.opacity=0.9*(1-k);if(k>=1){scene.remove(r.o);NK.ring=null;}}
+  const left=Math.max(0,10-NK.n);modeHud('NUKE MODE  |  '+(SAVE.nkWon?'WON! Keep going...':'Survive '+left+' more nuke'+(left===1?'':'s'))+(NK.state==='warn'?'  |  NUKE IN '+Math.ceil(NK.cd)+'!':'  |  next in ~'+Math.max(0,Math.ceil(NK.t))+'s'));}
 
 // ===== CITY LIFE (2026-12-06): fishing, burger business, dog school, Hood TV news, seasons =====
 const LIFE_JOBS=[{id:'fisher',name:'Gone Fishing',desc:'Catch 10 fish at the lake dock.',goal:10,reward:300},
