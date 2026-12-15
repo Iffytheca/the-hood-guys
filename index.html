@@ -44,10 +44,21 @@ button{font:inherit;color:#fff;cursor:pointer;border:0}
 .btn.d{background:linear-gradient(#555a66,#33363f);border-bottom-color:#1a1c22}
 .btn.s{padding:7px 14px;font-size:14px}
 .btn[disabled]{filter:grayscale(1) brightness(.6);pointer-events:none}
-#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(ellipse at center,#2a2f45ee,#07080cf8);z-index:50;text-align:center;padding:20px}
-#menu h1{font-size:clamp(46px,11vw,110px);color:#ffcc33;text-shadow:0 6px 0 #a04a00,0 10px 30px #000}
-#menu .sub{opacity:.85;max-width:620px;line-height:1.5}
-#menu .keys{font-size:13px;opacity:.7;max-width:640px;line-height:1.6}
+#menu{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,540px) minmax(0,380px);grid-template-areas:"t g" "s g" "b g" "m g" "k k";justify-content:center;align-content:center;justify-items:start;text-align:left;column-gap:48px;row-gap:14px;background:radial-gradient(ellipse at 70% 40%,#34395aee,#07080cf8);z-index:50;padding:24px 28px;overflow:auto}
+#menu h1{grid-area:t;align-self:end;font-size:clamp(44px,7.5vw,92px);line-height:.95;color:#ffcc33;text-shadow:0 6px 0 #a04a00,0 10px 30px #000;margin:0}
+#menu .sub{grid-area:s;opacity:.9;max-width:520px;line-height:1.5;font-size:17px}
+#menu .mbtns{grid-area:b;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+#menu .mbtns #bPlay{font-size:22px;padding:14px 38px}
+#menu #modeTag{grid-area:m;margin:0!important;align-self:start}
+#hgGuy{grid-area:g;justify-self:center;align-self:center;width:min(380px,100%);height:auto;aspect-ratio:380/440;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 14px 22px #0009)}
+#menu .keys{grid-area:k;justify-self:center;width:100%;max-width:1000px;margin-top:10px;font-size:13px;line-height:1.55;opacity:1}
+#menu .keys summary{cursor:pointer;list-style:none;text-align:center;font:800 13px Arial;letter-spacing:2px;text-transform:uppercase;color:#ffcc33;opacity:.9;padding:6px}
+#menu .keys summary::-webkit-details-marker{display:none}
+#menu .kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:8px}
+#menu .kc{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:12px;padding:10px 14px}
+#menu .kc b{display:block;color:#ffcc33;font-size:13px;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}
+#menu .kc kbd{background:#ffffff22;border-radius:4px;padding:0 5px;font:700 12px Arial;color:#fff}
+@media (max-width:860px){#menu{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "g" "s" "b" "m" "k";justify-items:center;text-align:center;row-gap:10px;align-content:start}#menu h1{align-self:center}#hgGuy{width:min(240px,60vw)}#menu .mbtns{justify-content:center}#menu .sub{font-size:15px}}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
 #money{position:absolute;top:10px;right:14px;font:900 30px Impact,"Arial Black",sans-serif;color:#7dff7d;text-shadow:0 2px 0 #000,0 0 8px #000}
 #stars{position:absolute;top:48px;right:14px;display:flex;gap:4px}
@@ -127,13 +138,19 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
   <div id="stick"><div id="knob"></div></div>
 </div>
 <div id="menu">
-  <h1>THE HOOD GUYS</h1>
+  <h1>THE HOOD<br>GUYS</h1>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
-  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+  <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
     <button class="btn d" id="bNew">New Game</button>
   </div>
-  <div class="keys">WASD move or drive. Mouse drag or arrow keys look. Shift sprint. Space jump or handbrake. Click or F swing the bat. E get in or out, rob, shop. R change radio. M map. J jobs. P pause.<br>Weapons: X or 1 to 9 switch, click or F fire (hold F or hold the mouse for auto guns), G throw a grenade. T emotes. Buy guns and bombs at the Bat Shop.<br>Airplane: W and S speed, A and D turn, Space climb, C dive.<br>Cartoon fun only: people get bonked, see stars and get back up.<br>New: K skateboard (Space ollie, F kickflip), B throw a ball for your dog. N throw a snowball. Helicopter: Space up, C down. Shift = nitro if your car has it. Tank: aim with the camera, F fire.</div>
+  <canvas id="hgGuy" width="760" height="880" aria-label="The hoodie guy. Click him."></canvas>
+  <details class="keys" open><summary>Controls</summary><div class="kgrid">
+    <div class="kc"><b>On foot</b><kbd>WASD</kbd> move, <kbd>Shift</kbd> sprint, <kbd>Space</kbd> jump. Drag the mouse or use the arrow keys to look. Click or <kbd>F</kbd> swings the bat. <kbd>E</kbd> gets in or out, robs and shops. <kbd>T</kbd> emotes.</div>
+    <div class="kc"><b>Guns and bombs</b><kbd>X</kbd> or <kbd>1</kbd> to <kbd>9</kbd> switch. Click or <kbd>F</kbd> fires (hold for auto guns). <kbd>G</kbd> throws a grenade. Buy more at the Bat Shop.</div>
+    <div class="kc"><b>Rides</b>Cars: <kbd>WASD</kbd>, <kbd>Space</kbd> handbrake, <kbd>Shift</kbd> nitro. Plane: <kbd>W</kbd><kbd>S</kbd> speed, <kbd>A</kbd><kbd>D</kbd> turn, <kbd>Space</kbd> climb, <kbd>C</kbd> dive. Helicopter: <kbd>Space</kbd> up, <kbd>C</kbd> down. Tank: aim with the camera, <kbd>F</kbd> fires.</div>
+    <div class="kc"><b>Everything else</b><kbd>K</kbd> skateboard (<kbd>Space</kbd> ollie, <kbd>F</kbd> kickflip). <kbd>B</kbd> ball for your dog. <kbd>N</kbd> snowball. <kbd>R</kbd> radio, <kbd>M</kbd> map, <kbd>J</kbd> jobs, <kbd>P</kbd> pause. Cartoon fun only: people get bonked, see stars and get back up.</div>
+  </div></details>
 </div>
 <script>
 /**
@@ -15212,6 +15229,74 @@ function grnInit(){
   {const _d=hoodieDeco;hoodieDeco=function(P,id){if(id!=='grin')return _d.apply(this,arguments);grnHoodie(P);};}
   {const _l=extraLabel3,_p=extraPlace3;extraLabel3=function(d){if(d.kind==='grin')return (SAVE.hoodies||[]).includes('grin')?'The grin is gone.':'Press E: take the hoodie... if you dare';return _l(d);};extraPlace3=function(d){if(d.kind==='grin'){grnTake();return true;}return _p(d);};}
   try{grnBuild();}catch(e){console.warn('grin build',e);}}
+
+// The hoodie guy on the start screen. Plain 2D canvas (no extra WebGL context). Click him: new emote. Click 7 times: a secret party.
+(function(){
+const cv=document.getElementById('hgGuy'),menu=document.getElementById('menu');if(!cv||!menu)return;
+const g=cv.getContext('2d');const W=cv.width,H=cv.height;
+const EM=['dance','wave','flex','jacks','robot','spin','disco'];
+let idx=0,t=0,clicks=0,pop=0,flipT=-1,confetti=[],hat=false,last=performance.now(),run=false;
+try{idx=Math.floor(Math.random()*EM.length);}catch(e){}
+const C={hood:'#2b2f3a',hoodL:'#3b4150',skin:'#e0a878',skinD:'#c68a58',jean:'#2c4a86',jeanD:'#223a6c',shoe:'#f2f2f2',str:'#e8e8e8',dark:'#14161c'};
+const S=Math.sin,Co=Math.cos,PI=Math.PI;
+function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h);}
+// limb hanging from (0,0) down by len, rotated by a (0 = down, + = swings to the character's left on screen)
+function limb(w,len,a,col,colD,fn){g.save();g.rotate(a);rect(-w/2,0,w,len,col);rect(w/2-5,0,5,len,colD);if(fn)fn();g.restore();}
+function arm(x,y,a1,a2,sleeve){g.save();g.translate(x,y);g.rotate(a1);rect(-14,-6,28,92,C.hood);rect(5,-6,9,92,'#22252f');
+  g.translate(0,84);g.rotate(a2);rect(-13,-4,26,70,C.hood);rect(4,-4,9,70,'#22252f');rect(-13,60,26,10,C.hoodL);rect(-11,68,22,22,C.skin);rect(2,68,9,22,C.skinD);g.restore();}
+function leg(x,y,a,b){g.save();g.translate(x,y);g.rotate(a);rect(-18,-4,36,92,C.jean);rect(6,-4,12,92,C.jeanD);g.translate(0,88);g.rotate(b);rect(-18,-2,36,72,C.jean);rect(6,-2,12,72,C.jeanD);rect(-20,62,52,24,C.shoe);rect(-20,80,52,6,'#bdbdbd');g.restore();}
+function pose(e,t){const P={bob:0,sway:0,l1:.1,l2:0,r1:-.1,r2:0,ll:0,lk:0,rl:0,rk:0,tilt:0,scx:1,rot:0,air:0};
+  if(e==='dance'){const s=S(t*7);P.bob=Math.abs(S(t*7))*-14;P.sway=s*16;P.l1=-2.5+S(t*7)*.5;P.l2=-.3;P.r1=2.5+S(t*7+PI)*.5;P.r2=.3;P.ll=s*.18;P.rl=-s*.18;P.tilt=s*.1;P.lk=Math.max(0,-s)*.5;P.rk=Math.max(0,s)*.5;}
+  else if(e==='wave'){P.bob=S(t*3)*-3;P.r1=2.7;P.r2=S(t*9)*.55;P.l1=.12;P.tilt=S(t*3)*.05;}
+  else if(e==='flex'){const k=(S(t*3)+1)/2;P.bob=-4*k;P.l1=-1.45;P.l2=-2.2*k-.3;P.r1=1.45;P.r2=2.2*k+.3;P.tilt=S(t*3)*.03;}
+  else if(e==='jacks'){const k=(S(t*8)+1)/2;P.air=-Math.abs(S(t*8))*36;P.l1=-.15-2.7*k;P.r1=.15+2.7*k;P.ll=.04+.34*k;P.rl=-.04-.34*k;}
+  else if(e==='robot'){const q=Math.floor(t*2.4)%4;const A=[[-1.57,0,1.57,0],[-1.57,-1.57,1.57,1.57],[-3,0,3,0],[-1.57,-1.57,.2,0]][q];P.l1=A[0];P.l2=A[1];P.r1=A[2];P.r2=A[3];P.bob=(Math.floor(t*4.8)%2)*-6;P.tilt=((Math.floor(t*2.4)%2)?.12:-.12);}
+  else if(e==='spin'){P.scx=Co(t*5);P.l1=-1.5;P.r1=1.5;P.bob=S(t*10)*-6;P.air=-Math.abs(S(t*2.5))*20;}
+  else if(e==='disco'){const s=S(t*5);P.sway=s*8;P.r1=2.9;P.r2=-.3;P.l1=.5;P.l2=.2;P.tilt=-.12;P.ll=s*.06;P.rl=-s*.06;P.bob=Math.abs(S(t*5))*-8;}
+  return P;}
+function draw(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;pop=Math.max(0,pop-dt*3.2);
+  g.clearRect(0,0,W,H);
+  // ground glow plate
+  const pg=g.createRadialGradient(W/2,H-110,10,W/2,H-110,250);pg.addColorStop(0,'#ffcc3355');pg.addColorStop(1,'#ffcc3300');g.fillStyle=pg;g.beginPath();g.ellipse(W/2,H-110,260,60,0,0,PI*2);g.fill();
+  const e=EM[idx];const P=pose(e,t);
+  let sq=1+S(pop*PI)*.12;
+  g.save();g.translate(W/2+P.sway,H-110+P.bob+P.air);g.scale(1.45,1.45);
+  // shadow
+  g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(W/2+P.sway,H-112,110*(1+P.air/200),22,0,0,PI*2);g.fill();g.restore();
+  // flip (backflip around body center)
+  if(flipT>=0){const k=Math.min(1,flipT/1.1);g.translate(0,-200);g.rotate(-k*PI*2);g.translate(0,200);flipT+=dt;if(flipT>1.1)flipT=-1;g.translate(0,-S(k*PI)*90);}
+  g.scale(P.scx*(1/sq),sq);g.rotate(P.tilt);
+  // legs (hip at y -170 up from feet at 0): feet at y=0 baseline
+  g.save();g.translate(0,-170);
+  leg(-24,0,P.ll,P.lk);leg(24,0,P.rl,P.rk);
+  // torso
+  rect(-52,-110,104,126,C.hood);rect(24,-110,28,126,'#22252f');rect(-52,-110,104,10,C.hoodL);rect(-30,-14,60,40,'#252934');rect(-30,-14,60,4,C.dark);
+  rect(-14,-100,6,40,C.str);rect(8,-100,6,40,C.str);rect(-14,-60,6,10,'#fff');rect(8,-60,6,10,'#fff');
+  rect(-52,14,104,8,C.hoodL);
+  // arms
+  arm(-64,-96,P.l1,P.l2);arm(64,-96,P.r1,P.r2);
+  // head
+  g.save();g.translate(0,-112);g.rotate(P.tilt*1.5);
+  rect(-52,-96,104,100,C.hood);rect(-52,-96,104,12,C.hoodL);rect(-34,-80,68,78,C.skin);rect(14,-80,20,78,C.skinD);
+  rect(-34,-80,68,16,'#1c1f28');
+  rect(-22,-48,14,14,C.dark);rect(8,-48,14,14,C.dark);rect(-18,-46,5,5,'#fff');rect(12,-46,5,5,'#fff');
+  const talk=(e==='dance'||e==='disco')?Math.abs(S(t*7))*6:0;rect(-14,-18,28,5+talk,'#7a3a2a');
+  if(hat){g.fillStyle='#ff3da0';g.beginPath();g.moveTo(-26,-96);g.lineTo(0,-170);g.lineTo(26,-96);g.closePath();g.fill();rect(-26,-102,52,8,'#ffd21f');rect(-8,-176,16,12,'#37d6ff');}
+  g.restore();
+  g.restore();g.restore();
+  // confetti
+  for(let i=confetti.length-1;i>=0;i--){const c=confetti[i];c.vy+=520*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.r+=c.vr*dt;c.life-=dt;if(c.life<=0||c.y>H+20){confetti.splice(i,1);continue;}g.save();g.translate(c.x,c.y);g.rotate(c.r);g.fillStyle=c.c;g.fillRect(-7,-4,14,8);g.restore();}
+}
+function loop(now){if(!run)return;draw(now);requestAnimationFrame(loop);}
+function start(){if(run)return;run=true;last=performance.now();requestAnimationFrame(loop);}
+function watch(){if(menu.classList.contains('hide')){run=false;}else start();}
+new MutationObserver(watch).observe(menu,{attributes:true,attributeFilter:['class']});watch();
+function burst(){const cols=['#ff3da0','#ffd21f','#37d6ff','#7dff7d','#ff7a2a','#b07aff'];for(let i=0;i<90;i++)confetti.push({x:W/2+(Math.random()-.5)*120,y:H*0.45,vx:(Math.random()-.5)*700,vy:-300-Math.random()*520,r:Math.random()*6,vr:(Math.random()-.5)*14,c:cols[i%6],life:2.4+Math.random()});}
+cv.addEventListener('click',()=>{clicks++;pop=1;
+  if(clicks%7===0){hat=true;flipT=0;burst();try{play&&play('levelup',0.4,1.2);}catch(e){}}
+  else{idx=(idx+1)%EM.length;t=0;try{play&&play('click',0.25,1.4);}catch(e){}}});
+if(window.innerWidth<860){const d=menu.querySelector('details.keys');if(d)d.open=false;}
+})();
 
 // ===== SPEED: SECRET AREAS ARE ONLY IN THE WORLD WHILE YOU ARE THERE (2026-12-06, Irfan: "fix it while still being 9 MB") =====
 // Every secret area (Red Cap City, Freecheese Landia, the train carriage, Bob Cave, Backrooms, Subway, Mech bunker) used to sit in the 3D scene all the time,
