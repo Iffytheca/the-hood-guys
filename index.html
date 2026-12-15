@@ -10895,10 +10895,14 @@ function crewTick(dt){const L=crewSv();if(L.length!==CREW.list.length||CREW.list
         p.state='flee';p.flee=5;p.fx=m.x;p.fz=m.z;if(Math.random()<0.5)popText(pick(['HEY! MY WALLET!','THIEF!','Where did my money go?']),p.x,2.6,p.z,'#fff',0.6);
         const seen=Math.random()<0.35*(CREW.list.some(q=>q.c.type==='lookout')?0.5:1);if(seen)addWanted(1,'Someone saw your crew stealing!');Jobs.add('crewsteal',1);}}
     else if(stay){const a=i*1.05;tx=R.gx+Math.sin(a)*2.5;tz=R.gz+Math.cos(a)*2.5;const d=Math.hypot(tx-m.x,tz-m.z);spd=d>1?4:0;}
-    else{const a=pl.h+Math.PI+(i-(CREW.list.length-1)/2)*0.55;const r=2.6+Math.floor(i/3)*1.4;tx=pl.x+Math.sin(a)*r;tz=pl.z+Math.cos(a)*r;const d=Math.hypot(tx-m.x,tz-m.z);spd=d>8?10:d>1?4:0;}
+    else{const a=pl.h+Math.PI+(i-(CREW.list.length-1)/2)*0.75;const r=3.2+Math.floor(i/4)*1.6;tx=pl.x+Math.sin(a)*r;tz=pl.z+Math.cos(a)*r;const d=Math.hypot(tx-m.x,tz-m.z);spd=d>8?10:d>1?4:0;}
     const dx=tx-m.x,dz=tz-m.z,d=Math.hypot(dx,dz);if(spd&&d>0.3){m.h+=angDiff(m.h,Math.atan2(dx,dz))*clamp(dt*8,0,1);const s=Math.min(spd,d/dt);m.x+=Math.sin(m.h)*s*dt;m.z+=Math.cos(m.h)*s*dt;m.ph+=dt*spd*2;animPerson(P,m.ph,clamp(spd*0.1,0.2,0.8),dt,spd>5);}
     else{animPerson(P,0,0,dt);if(!stay&&d<1.5)m.h+=angDiff(m.h,pl.h)*clamp(dt*3,0,1);}
-    if(m.t<0.5)P.armR.rotation.x=lerp(P.armR.rotation.x,0,dt*8);const q={x:m.x,z:m.z};collide(q,0.4,0);m.x=q.x;m.z=q.z;m.y=heightAt(m.x,m.z);P.root.position.set(m.x,m.y,m.z);P.root.rotation.y=m.h;
+    if(m.t<0.5)P.armR.rotation.x=lerp(P.armR.rotation.x,0,dt*8);
+    // keep crew from piling into each other, the player or the pet
+    {const sep=(ox,oz,r,k)=>{let ddx=m.x-ox,ddz=m.z-oz;const dd=Math.hypot(ddx,ddz);if(dd<r){if(dd<0.01){ddx=Math.cos(i*2.1);ddz=Math.sin(i*2.1);}else{ddx/=dd;ddz/=dd;}const push=(r-(dd<0.01?0:dd))*k;m.x+=ddx*push;m.z+=ddz*push;}};
+      for(const o of CREW.list)if(o!==m&&o.P.root.visible)sep(o.x,o.z,1.5,0.5);sep(pl.x,pl.z,1.4,0.5);try{if(typeof BABY!=='undefined'&&BABY&&BABY.P&&BABY.P.root.visible)sep(BABY.x,BABY.z,2.2,0.3);}catch(e){}}
+    const q={x:m.x,z:m.z};collide(q,0.4,0);m.x=q.x;m.z=q.z;m.y=heightAt(m.x,m.z);P.root.position.set(m.x,m.y,m.z);P.root.rotation.y=m.h;
     // helping
     const near=dist2(m.x,m.z,pl.x,pl.z)<14*14;
     if(R.help&&near&&!stay){if(T==='medic'&&pl.hp<70&&pl.hp>0&&!(m.healT>G.t)){m.healT=G.t+20;pl.hp=Math.min(100,pl.hp+10);crewSay(m,'+10 HEALTH',"#7dff7d");play('powerup1',0.3,1.3);}
@@ -13167,10 +13171,9 @@ function zooBuild0(){const g=new THREE.Group();g.position.set(ZOO.X,0,ZOO.Z);g.n
   zSolid(-56.3,-4.3,-47.7,4.3,0.7);
   // playground: swings, slide, seesaw, sandbox
   {const px=-26,pz=34;zPlane(22,16,0xd9c08a,px,pz,0.03);
-    for(const s of[-1,1]){zB(0.18,3.4,0.18,0x2a62b8,px-5+s*0.0,1.7,pz-1.3+s*0);}
-    for(const xx of[px-6,px]){for(const s of[-1,1])zB(0.16,3.5,0.16,0x2a62b8,xx,1.7,pz-1.2*s).rotation.x=0.25*s;}
-    zB(6.4,0.16,0.16,0x2a62b8,px-3,3.35,pz);
-    for(const xx of[px-4.5,px-1.5]){const pv=new THREE.Group();pv.position.set(xx,3.3,pz);g.add(pv);for(const s of[-1,1])zB(0.04,2.6,0.04,0x777777,0.35*s,-1.3,0,pv);zB(0.9,0.08,0.4,0xd83a3a,0,-2.6,0,pv);ZOO.swings.push({o:pv,ph:rnd(0,6)});}
+    for(const xx of[px-6,px]){for(const s of[-1,1])zB(0.16,3.65,0.16,0x2a62b8,xx,1.75,pz-0.6*s).rotation.x=0.33*s;}
+    zB(6.3,0.18,0.18,0x2a62b8,px-3,3.42,pz);
+    for(const xx of[px-4.5,px-1.5]){const pv=new THREE.Group();pv.position.set(xx,3.36,pz);g.add(pv);for(const s of[-1,1])zB(0.04,2.6,0.04,0x777777,0.4*s,-1.3,0,pv);zB(0.9,0.08,0.4,0xd83a3a,0,-2.62,0,pv);ZOO.swings.push({o:pv,ph:rnd(0,6)});}
     zSolid(px-6.4,pz-1.6,px+0.4,pz+1.6,3.4);
     // slide
     const sx=px+6,sz=pz+3;zB(1.8,0.15,1.8,0xf0c020,sx,2.6,sz);for(const[a,b]of[[-0.8,-0.8],[0.8,-0.8],[-0.8,0.8],[0.8,0.8]])zB(0.14,2.6,0.14,0xd83a3a,sx+a,1.3,sz+b);
