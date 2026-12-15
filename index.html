@@ -6948,6 +6948,49 @@ function extraMarks3(g,tp){const m=PH.m;if(m){m.pts.forEach((p,i)=>{if(m.k==='ba
   if(WX.k==='tornado'){const[a,b]=tp(WX.x,WX.z);g.strokeStyle='#ccc';g.lineWidth=2;g.beginPath();for(let i=0;i<30;i++){const r=i*0.35,an=i*0.6+G.t*4;if(i)g.lineTo(a+Math.cos(an)*r,b+Math.sin(an)*r);else g.moveTo(a,b);}g.stroke();}
   if(SAVE.rocco&&ALLY.P&&ALLY.P.root.visible){const[a,b]=tp(ALLY.x,ALLY.z);g.fillStyle='#ffd21f';g.fillRect(a-3,b-3,6,6);}}
 
+// Shared textured buildings, streets and sidewalks for the island cities (Red Cap, Blue Cap, Tutu).
+// Facade tiles repeat by real size, so tall buildings get more floors and wide ones get more shops.
+const CT_C={};
+function ctShade(hex,f){const c=new THREE.Color(hex);c.r=Math.min(1,c.r*f);c.g=Math.min(1,c.g*f);c.b=Math.min(1,c.b*f);return '#'+c.getHexString();}
+function ctRand(s){s=Math.sin(s*127.1)*43758.5453;return s-Math.floor(s);}
+function ctPal(p){return{base:p[0],win:p[1],lit:p[2]};}
+function ctFacade(P){const k='f'+P.base+P.win+P.lit;if(CT_C[k])return CT_C[k];
+  const t=canvasTex(256,256,(g)=>{g.fillStyle=P.base;g.fillRect(0,0,256,256);
+    for(let i=0;i<500;i++){g.fillStyle=ctRand(i)<0.5?'rgba(0,0,0,.06)':'rgba(255,255,255,.06)';g.fillRect(ctRand(i+9)*256,ctRand(i+3)*256,4,2);}
+    for(let by=0;by<2;by++)for(let bx=0;bx<2;bx++){const X=bx*128+34,Y=by*128+24,W=60,H=78,lit=ctRand(by*7+bx*3+P.base.length)<0.35;
+      g.fillStyle=ctShade(P.base,0.6);g.fillRect(X-5,Y-5,W+10,H+10);
+      const gr=g.createLinearGradient(X,Y,X+W,Y+H);if(lit){gr.addColorStop(0,P.lit);gr.addColorStop(1,ctShade(P.lit,0.7));}else{gr.addColorStop(0,P.win);gr.addColorStop(1,'#0b1522');}
+      g.fillStyle=gr;g.fillRect(X,Y,W,H);
+      g.fillStyle='rgba(255,255,255,.22)';g.beginPath();g.moveTo(X+4,Y+H-4);g.lineTo(X+W*0.55,Y+4);g.lineTo(X+W*0.8,Y+4);g.lineTo(X+W*0.3,Y+H-4);g.closePath();g.fill();
+      g.fillStyle=ctShade(P.base,0.55);g.fillRect(X+W/2-2,Y,4,H);g.fillRect(X,Y+H/2-2,W,4);
+      g.fillStyle=ctShade(P.base,1.25);g.fillRect(X-8,Y+H+5,W+16,7);
+      g.fillStyle='rgba(0,0,0,.28)';g.fillRect(0,by*128+122,256,6);}
+  },true);CT_C[k]=t;return t;}
+function ctShop(P,awn){const k='s'+P.base+awn;if(CT_C[k])return CT_C[k];
+  const t=canvasTex(256,128,(g)=>{g.fillStyle=ctShade(P.base,0.8);g.fillRect(0,0,256,128);
+    for(let i=0;i<260;i++){g.fillStyle=ctRand(i)<0.5?'rgba(0,0,0,.07)':'rgba(255,255,255,.06)';g.fillRect(ctRand(i+9)*256,ctRand(i+3)*128,4,2);}
+    g.fillStyle=ctShade(P.base,0.5);g.fillRect(0,112,256,16);
+    const glass=(x,w)=>{g.fillStyle=ctShade(P.base,0.4);g.fillRect(x-4,40,w+8,76);const gr=g.createLinearGradient(x,44,x+w,112);gr.addColorStop(0,'#bfe4f4');gr.addColorStop(1,'#3c6a86');g.fillStyle=gr;g.fillRect(x,44,w,68);g.fillStyle='rgba(255,255,255,.3)';g.beginPath();g.moveTo(x+6,108);g.lineTo(x+w*0.5,48);g.lineTo(x+w*0.7,48);g.lineTo(x+w*0.25,108);g.closePath();g.fill();};
+    glass(12,88);glass(168,76);
+    g.fillStyle=ctShade(P.base,0.35);g.fillRect(106,34,50,94);g.fillStyle='#9ad0e4';g.fillRect(112,40,38,82);g.fillStyle='#ffffff55';g.fillRect(116,44,8,70);g.fillStyle='#e8d070';g.fillRect(142,82,4,12);
+    for(let i=0;i<16;i++){g.fillStyle=i%2?'#fff':awn;g.fillRect(i*16,14,16,22);}g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,34,256,4);
+  },true);CT_C[k]=t;return t;}
+const CT_ROOF=new THREE.MeshLambertMaterial({map:canvasTex(64,64,(g)=>{g.fillStyle='#5c5e64';g.fillRect(0,0,64,64);for(let i=0;i<260;i++){g.fillStyle=ctRand(i)<0.5?'#4c4e54':'#6c6e74';g.fillRect(ctRand(i+5)*64,ctRand(i+1)*64,2,2);}},true)});
+function ctLin(hex){const c=new THREE.Color(hex);try{c.convertSRGBToLinear();}catch(e){}return c;}
+function ctBld(cx,cz,w,h,d,P){P=P.base?P:ctPal(P);const awn=P.awn||pick(['#d83a3a','#2a7ae8','#f0b020','#2aa860','#a040c8','#ff7ac0']);
+  const fm=new THREE.MeshLambertMaterial({map:ctFacade(P)}),sm=new THREE.MeshLambertMaterial({map:ctShop(P,awn)});
+  const SH=4.2,UH=Math.max(1,h-SH);
+  const mk=(hh,y0,mA,mB,tileH)=>{const g=new THREE.BoxGeometry(w,hh,d);const uv=g.attributes.uv;
+    // faces: 0 +x,1 -x,2 +y,3 -y,4 +z,5 -z (4 verts each)
+    const sc=[[d/8,hh/tileH],[d/8,hh/tileH],[w/8,d/8],[w/8,d/8],[w/8,hh/tileH],[w/8,hh/tileH]];
+    for(let f=0;f<6;f++)for(let v=0;v<4;v++){const i=f*4+v;uv.setXY(i,uv.getX(i)*sc[f][0],uv.getY(i)*sc[f][1]);}
+    const m=new THREE.Mesh(g,[mA,mA,CT_ROOF,CT_ROOF,mA,mA]);m.position.set(cx,y0+hh/2,cz);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;};
+  mk(SH,0,sm,sm,4);if(UH>0.5)mk(UH,SH,fm,fm,8);return cx;}
+function ctAsphMat(tint,size){const k='a';if(!CT_C[k])CT_C[k]=canvasTex(128,128,(g)=>{g.fillStyle='#8a8a8e';g.fillRect(0,0,128,128);for(let i=0;i<900;i++){const v=ctRand(i)<0.5?'rgba(0,0,0,.14)':'rgba(255,255,255,.10)';g.fillStyle=v;g.fillRect(ctRand(i+7)*128,ctRand(i+2)*128,2,2);}g.strokeStyle='rgba(0,0,0,.22)';g.lineWidth=1;for(let i=0;i<3;i++){g.beginPath();let x=ctRand(i*5)*128,y=ctRand(i*9)*128;g.moveTo(x,y);for(let s=0;s<6;s++){x+=ctRand(i*13+s)*22-6;y+=ctRand(i*17+s)*22-6;g.lineTo(x,y);}g.stroke();}},true);
+  const t=CT_C[k].clone();t.needsUpdate=true;t.repeat.set(size/12,size/12);return new THREE.MeshLambertMaterial({map:t,color:ctLin(tint).multiplyScalar(1.7)});}
+function ctPad(bx,bz,tint){const k='p';if(!CT_C[k]){CT_C[k]=canvasTex(128,128,(g)=>{g.fillStyle='#d8d8d4';g.fillRect(0,0,128,128);for(let y=0;y<2;y++)for(let x=0;x<2;x++){g.fillStyle=ctRand(x*3+y)<0.5?'#dededa':'#cdcdc8';g.fillRect(x*64+2,y*64+2,60,60);}g.strokeStyle='#9a9a94';g.lineWidth=3;g.strokeRect(0,0,128,128);g.beginPath();g.moveTo(64,0);g.lineTo(64,128);g.moveTo(0,64);g.lineTo(128,64);g.stroke();for(let i=0;i<200;i++){g.fillStyle='rgba(0,0,0,.05)';g.fillRect(ctRand(i)*128,ctRand(i+4)*128,2,2);}},true);CT_C[k].repeat.set(14,14);}
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(56,56),new THREE.MeshLambertMaterial({map:CT_C[k],color:ctLin(tint).multiplyScalar(1.15)}));m.rotation.x=-Math.PI/2;m.position.set(bx,0.235,bz);m.receiveShadow=true;scene.add(m);}
+
 // ===== RED CAP CITY (2026-12-05). Unlocks after escaping Hoodville by plane. Story in CANON.md. Cartoon only. =====
 const RCC={OX:2600,H:180,N:5,roof:false,spawned:false,cages:[],posters:[],pat:[],civ:[],patT:0,border:0,caps:[]};
 const CT={x:RCC.OX,z:0,r:14,h:56};
@@ -6962,13 +7005,13 @@ function rccWinTex(base,win,lit){return canvasTex(128,256,(g)=>{g.fillStyle=base
 function buildRCC(){const OX=RCC.OX,H=RCC.H;
   const grass=canvasTex(128,128,(g)=>{g.fillStyle='#5f8f3e';g.fillRect(0,0,128,128);for(let i=0;i<900;i++){g.fillStyle=pick(['#6a9a45','#56833a','#73a24d']);g.fillRect(Math.random()*128,Math.random()*128,2,3);}},true);grass.repeat.set(120,120);
   const gr=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),new THREE.MeshLambertMaterial({map:grass}));gr.rotation.x=-Math.PI/2;gr.position.set(OX,-0.05,0);gr.receiveShadow=true;scene.add(gr);
-  const asph=new THREE.Mesh(new THREE.PlaneGeometry(H*2+16,H*2+16),new THREE.MeshLambertMaterial({color:0x4a4a50}));asph.rotation.x=-Math.PI/2;asph.position.set(OX,0.0,0);asph.receiveShadow=true;scene.add(asph);
+  const asph=new THREE.Mesh(new THREE.PlaneGeometry(H*2+16,H*2+16),new THREE.MeshLambertMaterial({color:0x4a4a50}));asph.rotation.x=-Math.PI/2;asph.position.set(OX,0.0,0);asph.receiveShadow=true;asph.material=ctAsphMat(0x6a5a5a,H*2+16);scene.add(asph);
   for(let i=0;i<=RCC.N;i++){box(0.35,0.03,H*2,0xe8c020,rRoad(i),0.03,0).castShadow=false;box(H*2,0.03,0.35,0xe8c020,OX,0.03,-H+72*i).castShadow=false;}
-  const mats=[['#a83a2a','#2a2f3a','#ffe08a'],['#d8c8a8','#2a3a4a','#ffe08a'],['#7a1a1a','#20242c','#ffd060'],['#c8503a','#30343c','#fff0b0']].map(c=>new THREE.MeshLambertMaterial({map:rccWinTex(c[0],c[1],c[2])}));
+  const mats=[['#a83a2a','#2a2f3a','#ffe08a'],['#d8c8a8','#2a3a4a','#ffe08a'],['#7a1a1a','#20242c','#ffd060'],['#c8503a','#30343c','#fff0b0']].map(c=>ctPal(c));
   for(let i=0;i<RCC.N;i++)for(let j=0;j<RCC.N;j++){const bx=rBlock(i),bz=rBlockZ(j);
-    const sw=box(56,0.22,56,0xa8a8a2,bx,0.11,bz);sw.castShadow=false;
+    const sw=box(56,0.22,56,0xa8a8a2,bx,0.11,bz);sw.castShadow=false;ctPad(bx,bz,0xa8a8a2);
     if(i===2&&j===2)continue;
-    for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const w=rnd(14,19),d=rnd(14,19),h=rnd(12,48),cx=bx+sx*11,cz=bz+sz*11;const o=box(w,h,d,pick(mats),cx,h/2,cz);box(w+0.2,0.2,d+0.2,0x4a4a4e,cx,h+0.1,cz).castShadow=false;addSolid(cx-w/2,cz-d/2,cx+w/2,cz+d/2,h,'rcc');
+    for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const w=rnd(14,19),d=rnd(14,19),h=rnd(12,48),cx=bx+sx*11,cz=bz+sz*11;ctBld(cx,cz,w,h,d,pick(mats));box(w+0.2,0.2,d+0.2,0x4a4a4e,cx,h+0.1,cz).castShadow=false;addSolid(cx-w/2,cz-d/2,cx+w/2,cz+d/2,h,'rcc');
       if(Math.random()<0.5){box(w*0.5,2.2,0.3,0xd82020,cx,h+1.3,cz);}}}
   // Cap Tower plaza and tower
   box(56,0.25,56,0x8a2020,OX,0.13,0).castShadow=false;
@@ -14851,14 +14894,14 @@ function bluBuild(){const OX=BLU.OX,H=BLU.H;
   // sea, island, city
   const sea=new THREE.Mesh(new THREE.PlaneGeometry(2600,2600),new THREE.MeshLambertMaterial({color:0x2a7ac0}));sea.rotation.x=-Math.PI/2;sea.position.set(OX,-0.35,0);scene.add(sea);
   const isl=new THREE.Mesh(new THREE.PlaneGeometry(680,680),bluLin(0xd8c890));isl.rotation.x=-Math.PI/2;isl.position.set(OX,-0.04,0);isl.receiveShadow=true;scene.add(isl);
-  const asph=new THREE.Mesh(new THREE.PlaneGeometry(H*2+16,H*2+16),bluLin(0x474c58));asph.rotation.x=-Math.PI/2;asph.position.set(OX,0.0,0);asph.receiveShadow=true;scene.add(asph);
+  const asph=new THREE.Mesh(new THREE.PlaneGeometry(H*2+16,H*2+16),bluLin(0x474c58));asph.rotation.x=-Math.PI/2;asph.position.set(OX,0.0,0);asph.receiveShadow=true;asph.material=ctAsphMat(0x6a7488,H*2+16);scene.add(asph);
   for(let i=0;i<=BLU.N;i++){bluBox(0.35,0.03,H*2,0xf0f0ff,bluRoad(i),0.03,0).castShadow=false;bluBox(H*2,0.03,0.35,0xf0f0ff,OX,0.03,-H+72*i).castShadow=false;}
   // keep the player on the island
   const E=330;addSolid(OX-E-6,-E,OX-E,E,60,'blu');addSolid(OX+E,-E,OX+E+6,E,60,'blu');addSolid(OX-E,-E-6,OX+E,-E,60,'blu');addSolid(OX-E,E,OX+E,E+6,60,'blu');
-  const mats=[['#2a5ab8','#16203a','#fff0b0'],['#d8e4f0','#26385a','#fff0b0'],['#1d8aa8','#12303a','#ffe8a0'],['#e8e8f2','#2a3a5a','#ffd890'],['#3a4aa0','#181c34','#ffe8a0']].map(c=>new THREE.MeshLambertMaterial({map:rccWinTex(c[0],c[1],c[2])}));
-  for(let i=0;i<BLU.N;i++)for(let j=0;j<BLU.N;j++){const bx=bluBlock(i),bz=bluBlockZ(j);bluBox(56,0.22,56,0xc8ccd4,bx,0.11,bz).castShadow=false;
+  const mats=[['#2a5ab8','#16203a','#fff0b0'],['#d8e4f0','#26385a','#fff0b0'],['#1d8aa8','#12303a','#ffe8a0'],['#e8e8f2','#2a3a5a','#ffd890'],['#3a4aa0','#181c34','#ffe8a0']].map(c=>ctPal(c));
+  for(let i=0;i<BLU.N;i++)for(let j=0;j<BLU.N;j++){const bx=bluBlock(i),bz=bluBlockZ(j);bluBox(56,0.22,56,0xc8ccd4,bx,0.11,bz).castShadow=false;ctPad(bx,bz,0xc8ccd4);
     if(i===2&&j===2)continue;
-    for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const w=rnd(14,19),d=rnd(14,19),h=rnd(10,40),cx=bx+sx*11,cz=bz+sz*11;bluBox(w,h,d,pick(mats),cx,h/2,cz);bluBox(w+0.2,0.2,d+0.2,0x40444c,cx,h+0.1,cz).castShadow=false;addSolid(cx-w/2,cz-d/2,cx+w/2,cz+d/2,h,'blu');
+    for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const w=rnd(14,19),d=rnd(14,19),h=rnd(10,40),cx=bx+sx*11,cz=bz+sz*11;ctBld(cx,cz,w,h,d,pick(mats));bluBox(w+0.2,0.2,d+0.2,0x40444c,cx,h+0.1,cz).castShadow=false;addSolid(cx-w/2,cz-d/2,cx+w/2,cz+d/2,h,'blu');
       if(Math.random()<0.55){bluBox(w*0.5,2.2,0.3,0x1d4fa8,cx,h+1.3,cz);}if(Math.random()<0.4)bluBox(0.5,3,0.5,0x888a92,cx+w*0.3,h+1.5,cz+d*0.2);}}
   // Harbor Plaza (boss arena) with the Anchor Statue
   bluBox(56,0.25,56,0x2a4a8a,OX,0.13,0).castShadow=false;for(let k=-2;k<=2;k++)bluBox(56,0.27,0.5,0xe8f0ff,OX,0.14,k*10).castShadow=false;for(let k=-2;k<=2;k++)bluBox(0.5,0.27,56,0xe8f0ff,OX+k*10,0.14,0).castShadow=false;
@@ -14983,13 +15026,13 @@ function tuPickMesh(){const g=new THREE.Group();const a=new THREE.Mesh(new THREE
 function tuBuild(){const OZ=TUT.OZ,H=TUT.H;
   const sea=new THREE.Mesh(new THREE.PlaneGeometry(2600,2600),new THREE.MeshLambertMaterial({color:0x6ab8e8}));sea.rotation.x=-Math.PI/2;sea.position.set(0,-0.35,OZ);scene.add(sea);
   const isl=new THREE.Mesh(new THREE.PlaneGeometry(680,680),tuLin(0xf4d6e4));isl.rotation.x=-Math.PI/2;isl.position.set(0,-0.04,OZ);isl.receiveShadow=true;scene.add(isl);
-  const asph=new THREE.Mesh(new THREE.PlaneGeometry(H*2+16,H*2+16),tuLin(0x6a5a78));asph.rotation.x=-Math.PI/2;asph.position.set(0,0,OZ);asph.receiveShadow=true;scene.add(asph);
+  const asph=new THREE.Mesh(new THREE.PlaneGeometry(H*2+16,H*2+16),tuLin(0x6a5a78));asph.rotation.x=-Math.PI/2;asph.position.set(0,0,OZ);asph.receiveShadow=true;asph.material=ctAsphMat(0xb890c0,H*2+16);scene.add(asph);
   for(let i=0;i<=TUT.N;i++){tuBox(0.35,0.03,H*2,0xfff0fa,tuRoad(i),0.03,OZ).castShadow=false;tuBox(H*2,0.03,0.35,0xfff0fa,0,0.03,OZ-H+72*i).castShadow=false;}
   const E=330;addSolid(-E-6,OZ-E,-E,OZ+E,60,'tut');addSolid(E,OZ-E,E+6,OZ+E,60,'tut');addSolid(-E,OZ-E-6,E,OZ-E,60,'tut');addSolid(-E,OZ+E,E,OZ+E+6,60,'tut');
-  const mats=[['#f08ac8','#5a2a4a','#fff0b0'],['#fbe0f0','#6a3a5a','#fff0b0'],['#b48aea','#3a2a5a','#ffe8a0'],['#8ae0d8','#2a4a4a','#ffe8a0'],['#ffd0a0','#6a4a3a','#ffe8a0']].map(c=>new THREE.MeshLambertMaterial({map:rccWinTex(c[0],c[1],c[2])}));
-  for(let i=0;i<TUT.N;i++)for(let j=0;j<TUT.N;j++){const bx=tuBlock(i),bz=tuBlockZ(j);tuBox(56,0.22,56,0xe8d8e8,bx,0.11,bz).castShadow=false;
+  const mats=[['#f08ac8','#5a2a4a','#fff0b0'],['#fbe0f0','#6a3a5a','#fff0b0'],['#b48aea','#3a2a5a','#ffe8a0'],['#8ae0d8','#2a4a4a','#ffe8a0'],['#ffd0a0','#6a4a3a','#ffe8a0']].map(c=>ctPal(c));
+  for(let i=0;i<TUT.N;i++)for(let j=0;j<TUT.N;j++){const bx=tuBlock(i),bz=tuBlockZ(j);tuBox(56,0.22,56,0xe8d8e8,bx,0.11,bz).castShadow=false;ctPad(bx,bz,0xe8d8e8);
     if(i===2&&j===2)continue;
-    for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const w=rnd(14,19),d=rnd(14,19),h=rnd(10,34),cx=bx+sx*11,cz=bz+sz*11;tuBox(w,h,d,pick(mats),cx,h/2,cz);tuBox(w+0.2,0.2,d+0.2,0xd870b0,cx,h+0.1,cz).castShadow=false;addSolid(cx-w/2,cz-d/2,cx+w/2,cz+d/2,h,'tut');
+    for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const w=rnd(14,19),d=rnd(14,19),h=rnd(10,34),cx=bx+sx*11,cz=bz+sz*11;ctBld(cx,cz,w,h,d,pick(mats));tuBox(w+0.2,0.2,d+0.2,0xd870b0,cx,h+0.1,cz).castShadow=false;addSolid(cx-w/2,cz-d/2,cx+w/2,cz+d/2,h,'tut');
       // a pink tutu "skirt" roof on some buildings
       if(Math.random()<0.6){const sk=new THREE.Mesh(new THREE.CylinderGeometry(Math.min(w,d)*0.28,Math.min(w,d)*0.62,2.4,14),tuLin(pick([0xff8ad0,0xffc0e8,0xc9a0ff])));sk.position.set(cx,h+1.3,cz);sk.castShadow=true;scene.add(sk);}}}
   // Ballet stage in the middle
