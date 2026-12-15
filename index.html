@@ -7922,13 +7922,13 @@ function nkTick(dt){if(!G.started||G.paused)return;
 
 // ===== HOODCRAFT (v158, Irfan 2026-12-15): Hood Guys in block-world style. Mine, place, craft pickaxes, find the DIAMOND. =====
 // Own block world far away (z -9000). Prefix HC / hc. Needs the Hoodcraft mode (MODES menu).
-const HC={OX:0,OZ:-9000,NX:96,NZ:96,NY:28,b:null,top:null,mesh:null,hl:null,sel:3,prog:0,tgt:null,mine:false,hud:null,bar:null,built:false,lastY:0,lx:0,lz:0,starting:false};
+const HC={OX:0,OZ:-9000,NX:96,NZ:96,NY:28,b:null,top:null,mesh:null,hl:null,si:0,drops:[],prog:0,tgt:null,mine:false,hud:null,bar:null,built:false,lastY:0,lx:0,lz:0,starting:false};
 const HCT={1:{n:'Grass',c:0x5aa63a,h:0.5},2:{n:'Dirt',c:0x8a5a34,h:0.5},3:{n:'Stone',c:0x8a8a90,h:1.4,t:1},4:{n:'Wood',c:0x7a5a2a,h:0.9},5:{n:'Planks',c:0xc8a060,h:0.7},6:{n:'Leaves',c:0x3a8a3a,h:0.3},7:{n:'Sand',c:0xe0d090,h:0.4},8:{n:'Coal',c:0x3a3a40,h:1.6,t:1},9:{n:'Iron',c:0xd0a888,h:2,t:2},10:{n:'Diamond',c:0x5ae8e8,h:2.6,t:3},11:{n:'Bedrock',c:0x222226,h:99999,t:9}};
 const HC_HOT=[2,1,3,4,5,6,7,8,9]; // hotbar block order
 const HC_PICK=['bare hands','Wood Pickaxe','Stone Pickaxe','Iron Pickaxe'];
 function hcIn(){const p=G.car||player;return p.z<-8000;}
 function hcPre(){if(!HOODIES.some(h=>h.id==='hoodcraft'))HOODIES.push({id:'hoodcraft',name:'Hoodcraft Hoodie',col:0x4a8a3a,price:0,secret:true});}
-function hcSv(){sv();if(!SAVE.hc)SAVE.hc={inv:{},pick:0,mods:{},won:false};return SAVE.hc;}
+function hcSv(){sv();if(!SAVE.hc)SAVE.hc={inv:{},pick:0,mods:{},won:false};if(!SAVE.hc.hot)SAVE.hc.hot=HC_HOT.slice();return SAVE.hc;}
 function hcRnd(x,y,z){let h=(x*374761393+y*668265263+z*2147483647)|0;h=(h^(h>>>13))*1274126177|0;h=h^(h>>>16);return(h>>>0)/4294967296;}
 function hcI(x,y,z){return(y*HC.NZ+z)*HC.NX+x;}
 function hcGet(x,y,z){if(x<0||y<0||z<0||x>=HC.NX||y>=HC.NY||z>=HC.NZ)return 0;return HC.b[hcI(x,y,z)];}
@@ -7943,31 +7943,35 @@ function hcGen(){const{NX,NZ,NY}=HC;HC.b=new Uint8Array(NX*NY*NZ);HC.top=new Uin
 function hcColTop(x,z){let h=1;for(let y=HC.NY-1;y>=0;y--)if(HC.b[hcI(x,y,z)]){h=y+1;break;}HC.top[z*HC.NX+x]=h;}
 function hcHeight(wx,wz){const x=Math.floor(wx-HC.OX),z=Math.floor(wz-HC.OZ);if(x<0||z<0||x>=HC.NX||z>=HC.NZ)return 0;return HC.top[z*HC.NX+x];}
 const HC_FACES=[[1,0,0,[[1,0,1],[1,0,0],[1,1,0],[1,1,1]],0.8],[-1,0,0,[[0,0,0],[0,0,1],[0,1,1],[0,1,0]],0.8],[0,1,0,[[0,1,1],[1,1,1],[1,1,0],[0,1,0]],1],[0,-1,0,[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],0.5],[0,0,1,[[0,0,1],[1,0,1],[1,1,1],[0,1,1]],0.9],[0,0,-1,[[1,0,0],[0,0,0],[0,1,0],[1,1,0]],0.7]];
-function hcMesh(){const P=[],C=[],N=[],I=[];const col=new THREE.Color();let n=0;
+function hcMesh(){const P=[],C=[],N=[],I=[],U=[];const col=new THREE.Color();let n=0;
   for(let y=0;y<HC.NY;y++)for(let z=0;z<HC.NZ;z++)for(let x=0;x<HC.NX;x++){const t=HC.b[hcI(x,y,z)];if(!t)continue;const base=HCT[t].c;
     for(const f of HC_FACES){const nb=hcGet(x+f[0],y+f[1],z+f[2]);if(nb&&!(nb===6&&t!==6))continue;
-      const j=0.93+hcRnd(x,y,z)*0.14;col.setHex(base);col.convertSRGBToLinear();const s=f[4]*j;for(const v of f[3]){P.push(x+v[0],y+v[1],z+v[2]);C.push(col.r*s,col.g*s,col.b*s);N.push(f[0],f[1],f[2]);}I.push(n,n+1,n+2,n,n+2,n+3);n+=4;}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setIndex(I);
-  if(HC.mesh){HC.mesh.geometry.dispose();HC.mesh.geometry=g;}else{HC.mesh=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));HC.mesh.position.set(HC.OX,0,HC.OZ);HC.mesh.frustumCulled=false;scene.add(HC.mesh);}}
+      const j=0.93+hcRnd(x,y,z)*0.14;col.setHex(base);col.convertSRGBToLinear();const s=f[4]*j;for(const v of f[3]){P.push(x+v[0],y+v[1],z+v[2]);C.push(col.r*s,col.g*s,col.b*s);N.push(f[0],f[1],f[2]);}U.push(0,0,1,0,1,1,0,1);I.push(n,n+1,n+2,n,n+2,n+3);n+=4;}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);
+  if(HC.mesh){HC.mesh.geometry.dispose();HC.mesh.geometry=g;}else{HC.mesh=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,map:hcTex()}));HC.mesh.position.set(HC.OX,0,HC.OZ);HC.mesh.frustumCulled=false;scene.add(HC.mesh);}}
+function hcTex(){const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,32,32);for(let i=0;i<40;i++){const v=215+Math.floor(Math.random()*40);g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(Math.floor(Math.random()*30)+1,Math.floor(Math.random()*30)+1,2,2);}g.strokeStyle='#8a8a8a';g.lineWidth=3;g.strokeRect(0,0,32,32);g.strokeStyle='#d8d8d8';g.lineWidth=1;g.strokeRect(2.5,2.5,27,27);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestMipmapLinearFilter;t.generateMipmaps=true;return t;}
 function hcBuild(){hcGen();hcMesh();
   const E=HC.NX/2;addSolid(HC.OX-6,HC.OZ-6,HC.OX,HC.OZ+HC.NZ+6,80,'hc');addSolid(HC.OX+HC.NX,HC.OZ-6,HC.OX+HC.NX+6,HC.OZ+HC.NZ+6,80,'hc');addSolid(HC.OX,HC.OZ-6,HC.OX+HC.NX,HC.OZ,80,'hc');addSolid(HC.OX,HC.OZ+HC.NZ,HC.OX+HC.NX,HC.OZ+HC.NZ+6,80,'hc');
   const _h=heightAt;heightAt=function(x,z){if(z<-8900&&z>-9100&&x>-10&&x<HC.NX+10)return hcHeight(x,z);return _h(x,z);};
   const hl=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.02,1.02,1.02)),new THREE.LineBasicMaterial({color:0xffffff}));hl.visible=false;scene.add(hl);HC.hl=hl;
   HC.built=true;}
 // ---------- inventory / crafting ----------
+function hcSelT(){return hcSv().hot[HC.si];}
 function hcAdd(t,n){const I=hcSv().inv;I[t]=(I[t]||0)+(n||1);hcHud();}
 function hcHave(t,n){return((hcSv().inv[t])||0)>=n;}
 function hcTake(t,n){hcSv().inv[t]-=n;}
 const HC_RECIPES=[{n:'Planks x4',d:'1 Wood',ok:()=>hcHave(4,1),do:()=>{hcTake(4,1);hcAdd(5,4);}},{n:'Wood Pickaxe',d:'3 Planks',ok:()=>hcHave(5,3)&&hcSv().pick<1,do:()=>{hcTake(5,3);hcSv().pick=1;}},
   {n:'Stone Pickaxe',d:'3 Stone + 2 Planks',ok:()=>hcHave(3,3)&&hcHave(5,2)&&hcSv().pick<2&&hcSv().pick>=1,do:()=>{hcTake(3,3);hcTake(5,2);hcSv().pick=2;}},
   {n:'Iron Pickaxe',d:'3 Iron + 2 Planks (smelted for free)',ok:()=>hcHave(9,3)&&hcHave(5,2)&&hcSv().pick<3&&hcSv().pick>=2,do:()=>{hcTake(9,3);hcTake(5,2);hcSv().pick=3;}}];
-function hcPanel(){panel('HOODCRAFT',c=>{const S=hcSv();c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Goal: dig deep and mine a <b>DIAMOND</b>. You need an <b>Iron Pickaxe</b> for it.<br>Z = mine (hold), X = place, 1-9 = pick a block. Your pickaxe: <b>'+HC_PICK[S.pick]+'</b></div>');
-  c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">'+Object.keys(S.inv).filter(k=>S.inv[k]>0).map(k=>HCT[k].n+': <b>'+S.inv[k]+'</b>').join(' &nbsp; ')+'</div>');
+function hcPanel(){panel('INVENTORY & CRAFTING',c=>{const S=hcSv();c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Goal: dig deep and mine a <b>DIAMOND</b> (needs an Iron Pickaxe). Pickaxe now: <b>'+HC_PICK[S.pick]+'</b><br>Tap an item to put it in your selected hotbar slot ('+(HC.si+1)+'). Q drops one.</div>');
+  const items=Object.keys(S.inv).filter(k=>S.inv[k]>0);if(!items.length)c.insertAdjacentHTML('beforeend','<div style="opacity:.7;margin-bottom:8px">Your inventory is empty. Mine some blocks!</div>');
+  const g=document.createElement('div');g.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px';for(const k of items){const b=document.createElement('button');b.style.cssText='padding:6px;border-radius:8px;border:2px solid '+(hcSelT()==k?'#ffd21f':'#555')+';background:rgba(0,0,0,.5);color:#fff;font:900 12px Arial';b.innerHTML='<div style="height:20px;background:#'+HCT[k].c.toString(16).padStart(6,'0')+';margin-bottom:4px"></div>'+HCT[k].n+'<br>x'+S.inv[k];b.onclick=()=>{S.hot[HC.si]=+k;hcHud();hcPanel();};g.appendChild(b);}c.appendChild(g);
+  c.insertAdjacentHTML('beforeend','<h3 style="margin:6px 0">Crafting</h3>');
   for(const r of HC_RECIPES)row(c,r.n,r.d,'Craft','g',()=>{if(r.ok()){r.do();save();feed('Crafted '+r.n+'!','#9fe8a0');play('levelup',0.4,1.3);hcPanel();hcHud();}else feed('You need: '+r.d,'#ffc080');},!r.ok());});}
 function hcHud(){if(!HC.hud){const d=document.createElement('div');d.style.cssText='position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:4px;z-index:6;pointer-events:none';document.body.appendChild(d);HC.hud=d;
     const bt=document.createElement('div');bt.style.cssText='position:fixed;bottom:70px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:6';
-    for(const[t,f]of[['MINE (Z)',()=>{HC.mine=true;setTimeout(()=>HC.mine=false,250);}],['PLACE (X)',hcPlace],['CRAFT',hcPanel]]){const b=document.createElement('button');b.textContent=t;b.style.cssText='font:900 12px Arial;padding:6px 10px;border-radius:8px;border:0;background:rgba(0,0,0,.6);color:#fff';b.onclick=f;bt.appendChild(b);}document.body.appendChild(bt);HC.bar=bt;}
-  const I=hcSv().inv;HC.hud.innerHTML='';HC_HOT.forEach((t,i)=>{const s=document.createElement('div');const c=HCT[t].c;s.style.cssText='width:46px;height:46px;border-radius:6px;background:rgba(0,0,0,.5);border:3px solid '+(HC.sel===t?'#ffd21f':'#444')+';color:#fff;font:900 11px Arial;position:relative;opacity:'+((I[t]||0)>0?1:0.45);
+    for(const[t,f]of[['MINE (Z)',()=>{HC.mine=true;setTimeout(()=>HC.mine=false,250);}],['PLACE (X)',hcPlace],['BAG',hcPanel]]){const b=document.createElement('button');b.textContent=t;b.style.cssText='font:900 12px Arial;padding:6px 10px;border-radius:8px;border:0;background:rgba(0,0,0,.6);color:#fff';b.onclick=f;bt.appendChild(b);}if(typeof IS_TOUCH!=='undefined'&&IS_TOUCH)document.body.appendChild(bt);HC.bar=bt;const st=document.createElement('style');st.textContent='#mini,#money,#stars,#wep,#obj,#topbtns,#radio,#speed,#feed{display:none!important}';document.head.appendChild(st);}
+  const I=hcSv().inv;HC.hud.innerHTML='';hcSv().hot.forEach((t,i)=>{if(!t)t=0;const s=document.createElement('div');const c=t?HCT[t].c:0x222222;s.style.cssText='width:46px;height:46px;border-radius:6px;background:rgba(0,0,0,.5);border:3px solid '+(HC.si===i?'#ffd21f':'#444')+';color:#fff;font:900 11px Arial;position:relative;opacity:'+((I[t]||0)>0?1:0.4);
     s.innerHTML='<div style="position:absolute;inset:6px 6px 14px;background:#'+c.toString(16).padStart(6,'0')+'"></div><div style="position:absolute;left:3px;top:1px">'+(i+1)+'</div><div style="position:absolute;right:3px;bottom:1px">'+(I[t]||0)+'</div>';HC.hud.appendChild(s);});}
 // ---------- aiming ----------
 function hcRay(){const o=camera.position.clone(),d=new THREE.Vector3();camera.getWorldDirection(d);const p=G.car||player;let x=Math.floor(o.x-HC.OX),y=Math.floor(o.y),z=Math.floor(o.z-HC.OZ);
@@ -7976,20 +7980,26 @@ function hcRay(){const o=camera.position.clone(),d=new THREE.Vector3();camera.ge
   for(let i=0;i<40&&t<14;i++){const b=hcGet(x,y,z);const dd=Math.hypot(x+HC.OX+0.5-p.x,y+0.5-(p.y+1),z+HC.OZ+0.5-p.z);if(b&&dd<6)return{x,y,z,b,face:last};if(b&&dd>=6)return null;
     if(tx<ty&&tx<tz){x+=sx;t=tx;tx+=tdx;last=[-sx,0,0];}else if(ty<tz){y+=sy;t=ty;ty+=tdy;last=[0,-sy,0];}else{z+=sz;t=tz;tz+=tdz;last=[0,0,-sz];}}return null;}
 function hcSet(x,y,z,t){HC.b[hcI(x,y,z)]=t;hcSv().mods[x+','+y+','+z]=t;hcColTop(x,z);hcMesh();}
-function hcPlace(){if(!HC.tgt||!HC.tgt.face)return;const t=HC.sel;if(!hcHave(t,1)){feed('You have no '+HCT[t].n+'. Mine some first!','#ffc080');return;}const f=HC.tgt.face,x=HC.tgt.x+f[0],y=HC.tgt.y+f[1],z=HC.tgt.z+f[2];if(hcGet(x,y,z)||y<0||y>=HC.NY||x<0||z<0||x>=HC.NX||z>=HC.NZ)return;
+function hcPlace(){if(!HC.tgt||!HC.tgt.face)return;const t=hcSelT();if(!t||!hcHave(t,1)){feed('You have no '+HCT[t].n+'. Mine some first!','#ffc080');return;}const f=HC.tgt.face,x=HC.tgt.x+f[0],y=HC.tgt.y+f[1],z=HC.tgt.z+f[2];if(hcGet(x,y,z)||y<0||y>=HC.NY||x<0||z<0||x>=HC.NX||z>=HC.NZ)return;
   const p=player;if(Math.abs(x+HC.OX+0.5-p.x)<0.75&&Math.abs(z+HC.OZ+0.5-p.z)<0.75&&y+1>p.y&&y<p.y+1.8)return;hcTake(t,1);hcSet(x,y,z,t);hcHud();play('footstep1',0.4,0.7);}
-function hcMineDone(tg){const t=tg.b;hcSet(tg.x,tg.y,tg.z,0);hcAdd(t===1?2:t,1);play('footstep1',0.5,0.5);
+function hcDrop(t,x,y,z,vy){if(HC.drops.length>70){const o=HC.drops.shift();scene.remove(o.m);}const m=new THREE.Mesh(BOX,new THREE.MeshLambertMaterial({color:HCT[t].c}));m.scale.setScalar(0.32);m.position.set(x,y,z);scene.add(m);HC.drops.push({m,t,vy:vy||2,life:300,vx:rnd(-1,1),vz:rnd(-1,1)});}
+function hcDropSel(){const t=hcSelT();if(!t||!hcHave(t,1)){return;}hcTake(t,1);const p=player;hcDrop(t,p.x+Math.sin(p.h)*1.2,p.y+1.2,p.z+Math.cos(p.h)*1.2,3);hcHud();}
+function hcDropsTick(dt){const p=player;for(let i=HC.drops.length-1;i>=0;i--){const d=HC.drops[i],m=d.m;d.life-=dt;m.rotation.y+=dt*2;d.vy-=18*dt;m.position.y+=d.vy*dt;m.position.x+=d.vx*dt*0.5;m.position.z+=d.vz*dt*0.5;d.vx*=0.95;d.vz*=0.95;const gy=hcHeight(m.position.x,m.position.z)+0.2;if(m.position.y<gy){m.position.y=gy;d.vy=0;}
+    const dx=p.x-m.position.x,dz=p.z-m.position.z,dy=p.y+0.8-m.position.y,dist=Math.hypot(dx,dz,dy);if(dist<3.5&&d.life<298.5){m.position.x+=dx/dist*dt*5;m.position.z+=dz/dist*dt*5;m.position.y+=dy/dist*dt*3;}
+    if(Math.hypot(dx,dz)<1.3&&Math.abs(dy)<2.8&&d.life<299.5){hcAdd(d.t,1);scene.remove(m);HC.drops.splice(i,1);play('pop',0.3,1.4);continue;}if(d.life<=0){scene.remove(m);HC.drops.splice(i,1);}}}
+function hcMineDone(tg){const t=tg.b;hcSet(tg.x,tg.y,tg.z,0);hcDrop(t,tg.x+HC.OX+0.5,tg.y+0.5,tg.z+HC.OZ+0.5,0);play('footstep1',0.5,0.5);
   if(t===10&&!hcSv().won){hcSv().won=true;save();showMsg('YOU FOUND A DIAMOND!',3.5);play('levelup',0.7);setTimeout(()=>{if(MODE.id==='hoodcraft')modeWin();},1800);}}
 function hcTick(dt){if(!G.started||G.paused||!hcIn())return;if(!HC.built)return;
-  if(HC.starting===false){HC.starting=true;setTimeout(()=>{if(MODE.id==='hoodcraft')showMsg('HOODCRAFT: find a DIAMOND! (Z mine, X place, CRAFT button)',4);},800);}
+  if(HC.starting===false){HC.starting=true;setTimeout(()=>{if(MODE.id==='hoodcraft')showMsg('Z mine  |  X place  |  Q drop  |  B inventory',3);},800);}
   // block walls: cannot step up more than 1 block
   if(player.state==='foot'&&!G.car){if(player.y-HC.lastY>1.35&&HC.lastY>=0&&Math.abs(player.vy)<30){player.x=HC.lx;player.z=HC.lz;player.y=HC.lastY;player.vy=0;}else{HC.lx=player.x;HC.lz=player.z;HC.lastY=player.y;}}
   const tg=hcRay();HC.tgt=tg;HC.hl.visible=!!tg;if(tg)HC.hl.position.set(HC.OX+tg.x+0.5,tg.y+0.5,HC.OZ+tg.z+0.5);
-  const k=(c)=>pressed(c);if(k('KeyX')&&!HC.xdown){HC.xdown=true;hcPlace();}if(!k('KeyX'))HC.xdown=false;
-  for(let i=1;i<=9;i++)if(k('Digit'+i)){HC.sel=HC_HOT[i-1];hcHud();}
+  const k=(c)=>pressed(c);if(k('KeyB')&&!HC.bdown){HC.bdown=true;hcPanel();}if(!k('KeyB'))HC.bdown=false;if(k('KeyX')&&!HC.xdown){HC.xdown=true;hcPlace();}if(!k('KeyX'))HC.xdown=false;
+  for(let i=1;i<=9;i++)if(k('Digit'+i)){HC.si=i-1;hcHud();}
+  if(k('KeyQ')&&!HC.qdown){HC.qdown=true;hcDropSel();}if(!k('KeyQ'))HC.qdown=false;hcDropsTick(dt);
   const mining=(k('KeyZ')||HC.mine||(typeof WS!=='undefined'&&WS.mouse));
   if(mining&&tg){const T=HCT[tg.b];if((T.t||0)>hcSv().pick){if(!HC.warn||G.t-HC.warn>2){HC.warn=G.t;showMsg('You need a better pickaxe for '+T.n+'!',2);}HC.prog=0;}else{if(HC.pk!==tg.x+','+tg.y+','+tg.z){HC.pk=tg.x+','+tg.y+','+tg.z;HC.prog=0;}HC.prog+=dt*(1+hcSv().pick*1.2)/T.h;if(HC.prog>=1){HC.prog=0;HC.pk='';hcMineDone(tg);}}}else HC.prog=0;
-  modeHud('HOODCRAFT  |  '+HC_PICK[hcSv().pick]+'  |  mining '+(HC.prog>0?Math.round(HC.prog*100)+'%':'-')+'  |  GOAL: mine a diamond'+(hcSv().won?' (DONE!)':''));}
+  modeHud((HC.prog>0?'Mining '+Math.round(HC.prog*100)+'%  |  ':'')+HC_PICK[hcSv().pick]+'  |  Find a diamond'+(hcSv().won?' (DONE!)':'')+'  |  B = inventory');}
 function hcShow(on){if(HC.hud)HC.hud.style.display=on?'flex':'none';if(HC.bar)HC.bar.style.display=on?'flex':'none';}
 function hcInit(){hcPre2();}
 function hcPre2(){}
