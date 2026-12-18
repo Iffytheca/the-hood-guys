@@ -12833,6 +12833,39 @@ function ngTick(dt){
     if(f.life<=0){scene.remove(f.o);f.o.material.dispose();NG.fx.splice(i,1);}}
   const w=curWep();ngLoop('blow',w.id==='blower'&&G.t-NG.blowT<0.12&&!G.car,900,0.6);ngLoop('mag',w.id==='magnet'&&G.t-NG.magT<0.12&&!G.car,180,4);}
 
+// UDDER GUN (Irfan 2026-12-18): a cow-print gun with a pink udder that squirts milk. Cartoon only: people slip, cows say moo, nothing is hurt.
+WEAPONS.push({id:'udder',name:'Udder Gun',type:'gun',ng:true,price:1400,rate:0.12,mag:60,reload:1.8,range:55,auto:true,len:0.6,desc:'A cow-print gun with a real udder. Squirts milk. People slip, cows say moo. Hold fire.'});
+if(typeof RG_FIT!=='undefined')RG_FIT.udder={L:0.6,noCas:true};
+function ngUdderGun(){const g=new THREE.Group(),M=RG2M;
+  ngBox(0.07,0.1,0.42,NGM.white,0,0.02,0.1,g);                       // cow-print body
+  for(const[x,y,z,w,h,d]of[[0.036,0.04,0.0,0.01,0.05,0.07],[-0.036,0.0,0.2,0.01,0.05,0.08],[0.0,0.075,0.12,0.05,0.01,0.07],[0.036,0.0,0.26,0.01,0.04,0.06],[-0.036,0.045,0.04,0.01,0.04,0.06]])ngBox(w,h,d,M.black,x,y,z,g);
+  ngBox(0.05,0.06,0.18,NGM.white,0,0.0,-0.14,g);ngBox(0.052,0.02,0.05,M.black,0,0.02,-0.16,g);// stock
+  ngGrip(g,M.black,0);
+  const tank=ngCyl(0.05,0.2,NGM.glass,0,0.115,0.08,g);tank.rotation.x=Math.PI/2;                   // milk tank on top
+  const mk=ngCyl(0.042,0.12,NGM.white,0,0.115,0.1,g);mk.rotation.x=Math.PI/2;
+  ngSph(0.075,NGM.pink,0,-0.05,0.32,g,1,0.75,1.05);                                              // the udder
+  for(const[x,y]of[[-0.03,-0.09],[0.03,-0.09],[-0.03,-0.115],[0.03,-0.115]]){const t=ngCyl(0.014,0.07,NGM.pink,x,y,0.34,g);t.rotation.x=Math.PI/2;}
+  const nz=ngCyl(0.022,0.1,NGM.pink,0,0.02,0.4,g);nz.rotation.x=Math.PI/2;                         // front nozzle
+  return g;}
+{const _h=ngHand;ngHand=function(id){if(id==='udder')return ngUdderGun();return _h.apply(this,arguments);};}
+{const _f=ngFire;ngFire=function(w,yaw){
+  if(w&&w.id==='udder'){const pl=player;const tgt=aimTarget(w.range||55,yaw);let ay=yaw;if(tgt)ay=Math.atan2(tgt.x-pl.x,tgt.z-pl.z);player.h=ay;WS.lastShot=G.t;
+    const fx=Math.sin(ay),fz=Math.cos(ay);const ox=pl.x+fx*1.2+Math.cos(ay)*0.35,oz=pl.z+fz*1.2-Math.sin(ay)*0.35,oy=pl.y+1.35;
+    let dy=0;if(tgt){const d=Math.hypot(tgt.x-ox,tgt.z-oz)||1;dy=(tgt.y-oy)/d;}const sp=30,n=Math.hypot(1,dy);
+    const o=new THREE.Mesh(NG_SPH,new THREE.MeshBasicMaterial({color:0xfdfdf6}));o.scale.set(0.12,0.12,0.12);o.position.set(ox,oy,oz);scene.add(o);
+    const j=rnd(-0.05,0.05);NG.pr.push({kind:'milk',o,w,x:ox,y:oy,z:oz,vx:(fx+j*fz)*sp/n,vy:dy*sp/n+rnd(0.2,1),vz:(fz-j*fx)*sp/n,t:0,g:8,hit:false,stuck:0});
+    tone(520+Math.random()*120,0.07,'sine',0.07,260);return;}
+  return _f.apply(this,arguments);};}
+{const _i=ngImpact;ngImpact=function(p,h){
+  if(p&&p.kind==='milk'){const dx=p.vx/(Math.hypot(p.vx,p.vz)||1),dz=p.vz/(Math.hypot(p.vx,p.vz)||1);
+    for(let k=0;k<7;k++)ngSpark(h.x,Math.max(h.y,0.2),h.z,0xfdfdf6,rnd(-2.5,2.5),rnd(1,4),rnd(-2.5,2.5),0.5,0.07,10);
+    if(h.kind==='ped'){if(Math.random()<0.35)knockPed(h.obj,dx*3,3.5,dz*3);}
+    else if(h.kind==='cow'){const c=h.obj;if(c&&!c.stun){c.stun=1.5;try{SFX.moo();}catch(e){}}}
+    else if(h.kind==='deer')knockDeer(h.obj,dx*3,3,dz*3,'SPLAT!','#fff');
+    else if(h.kind==='xt')h.obj.hit(0.2,h);
+    return;}
+  return _i.apply(this,arguments);};}
+
 // =====================================================================================
 // HOOD MALL TOP FLOOR (Irfan 2026-12-11: "mall upper section why cant enter there please let me enter there").
 // Before, the 2nd floor was only a painted balcony. Now: an escalator on each side, a walkable balcony,
