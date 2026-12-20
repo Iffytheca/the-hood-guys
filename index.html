@@ -6951,7 +6951,7 @@ function phonePanel(){if(BR.in||BC.in){panel('PHONE',c=>c.insertAdjacentHTML('be
   if(SAVE.rocco)row(c,'Big Cap Rocco',SAVE.roccoOff?'Chilling at the turf':'Rolling with you',SAVE.roccoOff?'Call him over':'Send him home','b',()=>{SAVE.roccoOff=!SAVE.roccoOff;save();feed(SAVE.roccoOff?'Rocco: "Call me if you need muscle."':'Rocco: "On my way, kid!"','#ffd21f');phonePanel();});
   else row(c,'Big Cap Rocco','Not picking up. ('+(SAVE.roccoWins||0)+'/3 wins against him)','',null,null);
   row(c,'Pizza Palace','Hot pizza brought to you. +50 health','$15','b',()=>{if(G.cash<15){feed('Not enough cash.');return;}cash(-15);closePanels();feed('Pizza Palace: "Hot pizza on the way!"','#f84');setTimeout(()=>{player.hp=Math.min(100,player.hp+50);popText('PIZZA! +50',player.x,3,player.z,'#f84',1);play('coin',0.5);},3500);},JAIL.in||MECH.in);});}
-function taxiPanel(){const list=[['Hideout',W.hideout],['City Park and Zoo',{x:ZOO.X-105,z:ZOO.Z+2}],['Clinic',W.clinic],['Airport',W.airport],['Fun Park',{x:FUN.x+30,z:FUN.z-50}],['Hood Beach',{x:BEACH.x+10,z:BEACH.z}],['Casino',{x:CASINO.x,z:CASINO.z+20}],['Frosty Peak',{x:SKI.x0-4,z:SKI.z+4}],['Hoodville Jail',{x:JAIL.x,z:JAIL.z+JAIL.S+6}]];
+function taxiPanel(){const list=[['Hideout',W.hideout],['City Park and Zoo',{x:ZOO.X-105,z:ZOO.Z+2}],['Hood Heights',{x:1090,z:-225}],['Hood Harbor',{x:LAKE.x+LAKE.R+4,z:LAKE.z-30}],['Clinic',W.clinic],['Airport',W.airport],['Fun Park',{x:FUN.x+30,z:FUN.z-50}],['Hood Beach',{x:BEACH.x+10,z:BEACH.z}],['Casino',{x:CASINO.x,z:CASINO.z+20}],['Frosty Peak',{x:SKI.x0-4,z:SKI.z+4}],['Hoodville Jail',{x:JAIL.x,z:JAIL.z+JAIL.S+6}]];
   panel('HOOD TAXI',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Any ride: $50. Hop in!</div>');for(const[n,p]of list)row(c,n,Math.round(Math.hypot(p.x-player.x,p.z-player.z))+' m away','Go','b',()=>{if(G.cash<50){feed('Not enough cash.');return;}cash(-50);closePanels();play('car_start',0.5);fadeDo(()=>{if(G.car)return;player.x=p.x;player.z=p.z+1;player.y=0;const q={x:player.x,z:player.z};collide(q,0.5,0);player.x=q.x;player.z=q.z;feed('Taxi: "Here we are! Have a good one."','#ffd21f');});},G.cash<50);});}
 function phRoadSpot(minD,maxD,cx,cz){cx=cx===undefined?player.x:cx;cz=cz===undefined?player.z:cz;let best=null;for(let i=0;i<60;i++){const along=Math.random()<0.5;const x=along?rnd(-HALF,HALF):RC[rint(0,NB)],z=along?RC[rint(0,NB)]:rnd(-HALF,HALF);const d=Math.hypot(x-cx,z-cz);if(d>=minD&&d<=maxD)return[x,z];if(!best||Math.abs(d-(minD+maxD)/2)<best[2])best=[x,z,Math.abs(d-(minD+maxD)/2)];}return[best[0],best[1]];}
 function phBeam(x,z,col){const o=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,60,12,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.35,side:THREE.DoubleSide,depthWrite:false}));o.position.set(x,30,z);scene.add(o);return o;}
@@ -12954,6 +12954,242 @@ function axeBuild(){const P=(typeof RG!=='undefined')&&RG.proto&&RG.proto.k_axe;
   // fallback while the model loads: simple axe from boxes
   const w=new THREE.Group();const h=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.95,8),wood);h.position.y=0.3;w.add(h);const b=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.28,0.05),steel);b.position.set(0,0.68,0.12);w.add(b);return w;}
 {const _mb=makeBat;makeBat=function(id){if(id==='axe'){const g=axeBuild();g.traverse(c=>{if(c.isMesh)c.castShadow=true;});return g;}return _mb.apply(this,arguments);};}
+
+// =====================================================================================
+// HOOD HEIGHTS (Irfan 2026-12-20: "add those"): a new district far east of the Hood Strip, reached by a new road (z=-240)
+// and a taxi stop. 10 new places: Hospital, Stadium, Church + Cemetery, Harbor (on the lake), Construction Site,
+// Cinema, Museum, Hair and Ink salon, Neon Hood nightclub, Pit Stop Pete's mechanic + junkyard, and a Golf Course.
+// All voxel boxes, all cartoon, no gore. Each place has an E spot and a badge.
+// =====================================================================================
+const HH={g:null,hb:null,rd:null,built:false,near:false,nearB:false,t:0,crowd:[],dancers:[],tiles:[],crane:null,screen:null,scT:0,amb:null,beat:0,clubT:0,gs:null,museum:[],cool:{}};
+function hhSv(){if(!SAVE.hh||typeof SAVE.hh!=='object')SAVE.hh={};const s=SAVE.hh;s.flags=s.flags||{};s.n=s.n||{};return s;}
+function hB(w,h,d,c,x,y,z,p){const m=box(w,h,d,typeof c==='number'?sMat(c):c,x,y,z,p||HH.g);m.castShadow=false;return m;}
+function hBas(w,h,d,c,x,y,z,p){return hB(w,h,d,sBas(c),x,y,z,p);}
+function hSolid(x0,z0,x1,z1,h){addSolid(x0,z0,x1,z1,h);}
+function hSign(text,bg,fg,w,h,x,y,z,ry,p){const s=makeSign(text,bg,fg,w,h);scene.remove(s);s.position.set(x,y,z);s.rotation.y=ry||0;(p||HH.g).add(s);return s;}
+function hPlane(w,d,c,x,z,y,p){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),typeof c==='number'?sMat(c):c);m.rotation.x=-Math.PI/2;m.position.set(x,y||0.03,z);m.receiveShadow=true;(p||HH.g).add(m);return m;}
+function hDisc(r,c,x,z,y,p){const m=new THREE.Mesh(new THREE.CircleGeometry(r,28),typeof c==='number'?sMat(c):c);m.rotation.x=-Math.PI/2;m.position.set(x,y||0.04,z);(p||HH.g).add(m);return m;}
+function hCyl(r1,r2,h,c,x,y,z,p,seg){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg||12),typeof c==='number'?sMat(c):c);m.position.set(x,y,z);(p||HH.g).add(m);return m;}
+function hPerson(x,z,h,o,p){const P=makePerson(o||{});P.root.position.set(x,0,z);P.root.rotation.y=h||0;(p||HH.g).add(P.root);return P;}
+// walls of a room. door:{side:'E'|'W'|'N'|'S',c:center,w:width}. N = low z side, S = high z side.
+function hRoom(x0,z0,x1,z1,h,col,roof,door,floor){const t=0.8;const segs=[];
+  const wall=(a0,b0,a1,b1,side)=>{const horiz=(side==='N'||side==='S');const lo=horiz?a0:b0,hi=horiz?a1:b1;
+    const put=(l,u)=>{if(u-l<0.05)return;const A=horiz?[l,b0,u,b1]:[a0,l,a1,u];hB(A[2]-A[0],h,A[3]-A[1],col,(A[0]+A[2])/2,h/2,(A[1]+A[3])/2);hSolid(A[0],A[1],A[2],A[3],h);};
+    if(door&&door.side===side){put(lo,door.c-door.w/2);put(door.c+door.w/2,hi);const lw=door.w,lh=Math.min(h-0.5,3.6);
+      const A=horiz?[door.c-lw/2,b0,door.c+lw/2,b1]:[a0,door.c-lw/2,a1,door.c+lw/2];hB(A[2]-A[0],h-lh,A[3]-A[1],col,(A[0]+A[2])/2,lh+(h-lh)/2,(A[1]+A[3])/2);}else put(lo,hi);};
+  wall(x0,z0,x1,z0+t,'N');wall(x0,z1-t,x1,z1,'S');wall(x0,z0,x0+t,z1,'W');wall(x1-t,z0,x1,z1,'E');
+  hB(x1-x0+0.8,0.5,z1-z0+0.8,roof,(x0+x1)/2,h+0.25,(z0+z1)/2);if(floor!==undefined)hB(x1-x0-1.6,0.06,z1-z0-1.6,floor,(x0+x1)/2,0.05,(z0+z1)/2);}
+function hWin(x,y,z,w,h,ry,c,p){const m=hBas(w,h,0.1,c||0x9fd4ee,x,y,z,p);m.rotation.y=ry||0;return m;}
+function hCar(x,z,ry,c,p){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;(p||HH.g).add(g);
+  hB(2.0,0.7,4.2,c,0,0.65,0,g);hB(1.7,0.6,2.2,c,0,1.25,-0.2,g);hB(1.72,0.4,1.0,0x9fd4ee,0,1.28,0.45,g);hB(1.72,0.4,1.0,0x9fd4ee,0,1.28,-0.9,g);
+  for(const sx of[-1,1])for(const sz of[-1.3,1.3])hB(0.3,0.6,0.7,0x222222,1.0*sx,0.3,sz,g);return g;}
+function hTree(x,z,s,p){s=s||1;hB(0.5*s,2.4*s,0.5*s,0x6b4a2b,x,1.2*s,z,p);const c=new THREE.Mesh(new THREE.ConeGeometry(1.8*s,3.4*s,7),sMat(0x2f7a35));c.position.set(x,3.6*s,z);(p||HH.g).add(c);const c2=new THREE.Mesh(new THREE.ConeGeometry(1.4*s,2.6*s,7),sMat(0x3d8f40));c2.position.set(x,5.3*s,z);(p||HH.g).add(c2);}
+function hFence(x0,z0,x1,z1,gapSide,gapC,gapW,col,h){h=h||1.4;col=col||0x8a8a90;const run=(ax,az,bx,bz,side)=>{const L=Math.hypot(bx-ax,bz-az),n=Math.ceil(L/2.4);
+    for(let i=0;i<=n;i++){const u=i/n,x=ax+(bx-ax)*u,z=az+(bz-az)*u;const c=(side==='N'||side==='S')?x:z;if(gapSide===side&&Math.abs(c-gapC)<gapW/2)continue;hB(0.15,h,0.15,col,x,h/2,z);}
+    const horiz=(side==='N'||side==='S');const parts=(gapSide===side)?[[horiz?ax:az,gapC-gapW/2],[gapC+gapW/2,horiz?bx:bz]]:[[horiz?ax:az,horiz?bx:bz]];
+    for(const[a,b]of parts){if(b-a<0.2)continue;if(horiz){hB(b-a,0.12,0.1,col,(a+b)/2,h*0.8,az);hSolid(a,az-0.15,b,az+0.15,h);}else{hB(0.1,0.12,b-a,col,ax,h*0.8,(a+b)/2);hSolid(ax-0.15,a,ax+0.15,b,h);}}};
+  run(x0,z0,x1,z0,'N');run(x0,z1,x1,z1,'S');run(x0,z0,x0,z1,'W');run(x1,z0,x1,z1,'E');}
+function hSpot(x,z,kind,name,r){W.interact.push({x,z,r:r||2.6,kind,name,cool:0});}
+function hHideTrees(x0,z0,x1,z1){const n=TREES.trunk.length;const ims=[];scene.traverse(o=>{if(o.isInstancedMesh&&o.count===n)ims.push(o);});const z=new THREE.Matrix4().makeScale(0,0,0);
+  TREES.trunk.forEach((t,k)=>{if(t[0]>x0&&t[0]<x1&&t[1]>z0&&t[1]<z1){for(const im of ims){im.setMatrixAt(k,z);im.instanceMatrix.needsUpdate=true;}
+    for(const s of W.solids)if(Math.abs(s.x0-(t[0]-0.4))<0.01&&Math.abs(s.z0-(t[1]-0.4))<0.01){s.x1=s.x0-1;s.z1=s.z0-1;}}});}
+// ---------------- roads ----------------
+function hhRoads(){const g=new THREE.Group();HH.rd=g;scene.add(g);
+  const rt=canvasTex(64,256,(c)=>{c.fillStyle='#34363a';c.fillRect(0,0,64,256);c.fillStyle='#e8c23a';c.fillRect(30,0,4,256);c.fillStyle='#eee';c.fillRect(2,0,2,256);c.fillRect(60,0,2,256);},true);
+  const road=(x,z,len,rot)=>{const t=rt.clone();t.needsUpdate=true;t.repeat.set(1,len/32);const m=new THREE.Mesh(new THREE.PlaneGeometry(14,len),new THREE.MeshLambertMaterial({map:t}));m.rotation.x=-Math.PI/2;m.rotation.z=rot||0;m.position.set(x,0.05,z);m.receiveShadow=true;g.add(m);};
+  road((255+1107)/2,-240,852,Math.PI/2);road(1100,50,590,0);
+  // signpost at the start of the new road
+  const s=makeSign('HOOD HEIGHTS ->','#17324f','#ffd24a',6,1.4);scene.remove(s);s.position.set(275,3.4,-231);g.add(s);box(0.3,3.4,0.3,0x666666,275,1.7,-231,g);
+  hHideTrees(250,-254,1112,-226);}
+// ---------------- hospital ----------------
+function hhHospital(){const x0=1052,x1=1084,z0=-200,z1=-160;hRoom(x0,z0,x1,z1,9,0xf4f4f4,0x8a8d94,{side:'E',c:-180,w:5.5},0xdfe8ee);
+  hB(1.2,7,6,0xd8332a,x1+0.15,6.2,-180);hB(1.2,2.2,7,0xd8332a,x1+0.15,6.2,-180);hSign('HOOD GENERAL HOSPITAL','#ffffff','#d8332a',12,1.8,x1+0.2,8.0,-180,Math.PI/2);
+  for(const zz of[-195,-165])hWin(x1+0.1,4,zz,3,2,Math.PI/2);
+  hB(8,0.2,8,0x333a44,1068,9.6,-180);hB(0.6,0.1,5,0xffffff,1066.5,9.72,-180);hB(0.6,0.1,5,0xffffff,1069.5,9.72,-180);hB(3.6,0.1,0.6,0xffffff,1068,9.72,-180);
+  hB(5,1.1,1.2,0x6a8aaa,1074,0.6,-180);hB(4.4,0.2,0.9,0xffffff,1074,1.25,-180);
+  for(let i=0;i<3;i++){const z=-196+i*5;hB(2,0.6,4,0xffffff,1058,0.5,z);hB(2.2,0.3,3.2,0x6ab0e8,1058,0.85,z+0.2);hB(2,0.7,0.5,0xe8e8e8,1058,1.1,z-1.8);}
+  hPerson(1072,-182.6,Math.PI/2,{shirt:0x3ac0b0,pants:0x3ac0b0,cap:0xffffff});
+  // ambulance
+  const a=new THREE.Group();a.position.set(1074,0,-210);a.rotation.y=Math.PI/2;HH.g.add(a);hB(2.4,2.2,5.2,0xffffff,0,1.4,0,a);hB(2.42,0.5,5.0,0xd8332a,0,1.0,0,a);hB(2.2,0.9,1.4,0x9fd4ee,0,2.0,2.1,a);for(const sx of[-1,1])for(const sz of[-1.8,1.8])hB(0.3,0.7,0.8,0x222222,1.15*sx,0.35,sz,a);
+  HH.amb={a:a,l:hBas(0.5,0.25,0.5,0xff2020,-0.5,2.65,1.0,a),r:hBas(0.5,0.25,0.5,0x2060ff,0.5,2.65,1.0,a)};
+  hSpot(1062,-182,'hh_hosp','Hood General Hospital',3);}
+// ---------------- graveyard (funny, no religious parts) ----------------
+function hhGrave(){hFence(1000,-130,1046,-70,'E',-100,6);hPlane(46,60,0x4a7a3a,1023,-100,0.035);
+  for(let r=0;r<3;r++)for(let c=0;c<5;c++){const x=1008+c*8,z=-122+r*16;hB(1.0,1.5,0.3,0x9a9aa2,x,0.75,z);hB(0.8,0.4,0.3,0x9a9aa2,x,1.6,z);}
+  hB(0.5,6,0.5,0x4a3a2a,1040,3,-76);hB(0.25,3,0.25,0x4a3a2a,1039,5.5,-76).rotation.z=0.8;hB(0.25,3,0.25,0x4a3a2a,1041,5.8,-76).rotation.z=-0.8;
+  hSign('HOOD GRAVEYARD','#222','#9ad',7,1.2,1023,3.2,-69,0);hSpot(1023,-100,'hh_grave','Hood Graveyard',5);}
+// ---------------- cinema ----------------
+function hhCinema(){const x0=1058,x1=1084,z0=-55,z1=-25;hRoom(x0,z0,x1,z1,10,0x3a4a6a,0x22283a,{side:'E',c:-40,w:5},0x3a1a22);
+  hSign('HOOD CINEMA','#1a1a2a','#ffd24a',10,2,x1+0.2,8.2,-40,Math.PI/2);for(let i=0;i<8;i++)hBas(0.3,0.3,0.3,i%2?0xffd24a:0xff4040,x1+0.35,6.7,-44+i*1.15);
+  hB(3,1.1,1.4,0x7a2a2a,x1-3,0.6,-34);hSign('TICKETS','#7a2a2a','#fff',2.2,0.6,x1-3,1.5,-33.2,0);
+  HH.screen=hB(0.2,6,16,sBas(0x223344),x0+1.2,4.2,-40);const cv=document.createElement('canvas');cv.width=128;cv.height=64;HH.scCv=cv;HH.scTx=new THREE.CanvasTexture(cv);HH.scTx.encoding=THREE.sRGBEncoding;HH.screen.material=new THREE.MeshBasicMaterial({map:HH.scTx});
+  for(let r=0;r<4;r++)for(let c=0;c<5;c++){const x=x0+8+r*3.6,z=-50+c*2.6+ (c>2?1.2:0);hB(1.0,0.9,1.6,0xb02a30,x,0.55,z);hB(0.25,1.2,1.6,0xb02a30,x+0.55,1.1,z);}
+  hSpot(x1-3,-36,'hh_cinema','Hood Cinema',3);}
+function hhScreenTick(dt){HH.scT-=dt;if(HH.scT>0||!HH.scCv)return;HH.scT=0.2;const g=HH.scCv.getContext('2d'),t=HH.t;g.fillStyle='#2a3a6a';g.fillRect(0,0,128,64);g.fillStyle='#6aa84a';g.fillRect(0,44,128,20);
+  g.fillStyle='#ffd24a';g.beginPath();g.arc(20+(t*10)%90,14,7,0,6.3);g.fill();g.fillStyle='#e8403a';g.fillRect(30+Math.sin(t*2)*20,30,16,16);g.fillStyle='#fff';g.fillRect(80+Math.cos(t*3)*10,26+Math.abs(Math.sin(t*4))*-6,10,20);HH.scTx.needsUpdate=true;}
+// ---------------- salon ----------------
+function hhSalon(){const x0=1066,x1=1084,z0=2,z1=20;hRoom(x0,z0,x1,z1,6,0xe0709a,0x7a2a4a,{side:'E',c:11,w:3.6},0xf4e0e8);
+  hSign('HOOD HAIR AND INK','#ffffff','#c03a7a',9,1.4,x1+0.2,5,11,Math.PI/2);
+  for(const z of[7,15]){hB(1.2,0.5,1.2,0x222222,x0+3,0.4,z);hB(1.3,1.2,1.3,0x3a3a44,x0+3,1.1,z);hB(0.2,3.4,2.4,0xcfe8ff,x0+1.2,2.6,z);}
+  hB(0.5,3,0.5,0xffffff,x1+1.6,1.5,4);for(let i=0;i<6;i++)hB(0.52,0.5,0.52,i%2?0xd8332a:0x2a5ad8,x1+1.6,0.5+i*0.5,4);
+  hPerson(x0+5,11,Math.PI/2,{shirt:0xf0f0f0,pants:0x222222});hSpot(x1-3,11,'hh_salon','Hair and Ink salon',3);}
+// ---------------- nightclub ----------------
+function hhClub(){const x0=1054,x1=1084,z0=55,z1=85;hRoom(x0,z0,x1,z1,8,0x2a1a40,0x14091f,{side:'E',c:70,w:4.4},0x120a1c);
+  hSign('NEON HOOD','#1a0a2a','#ff3ad0',9,2,x1+0.2,6.4,70,Math.PI/2);hBas(0.2,0.3,12,0xff3ad0,x1+0.15,4.7,70);hBas(0.2,0.3,10,0x30e0ff,x1+0.15,4.2,70);
+  for(let i=0;i<7;i++)for(let j=0;j<7;j++){const m=hBas(1.9,0.06,1.9,0x2a1a40,x0+8+i*2,0.1,z0+6+j*2.4);HH.tiles.push(m);}
+  hB(3,1.4,11,0x222233,x0+2.5,0.8,70);hBas(0.4,0.3,10,0x30e0ff,x0+3.9,1.6,70);for(const z of[63,77])hB(1.6,3,1.6,0x111118,x0+2,1.6,z);
+  const dj=hPerson(x0+3.5,70,Math.PI/2,{shirt:0xff3ad0,pants:0x111111,cap:0x111111});HH.dj=dj;
+  for(let i=0;i<8;i++){const P=hPerson(x0+10+rnd(0,10),z0+5+rnd(0,18),rnd(0,6),{shirt:pick([0xe74c3c,0x2ecc71,0xf1c40f,0x3498db,0x9b59b6]),pants:0x222233});HH.dancers.push({P,ph:rnd(0,6)});}
+  hB(6,1.1,1.2,0x3a2a50,x1-3,0.6,z1-3);hSpot(x1-4,z1-5,'hh_club','Neon Hood bar',3);
+  HH.clubBox={x0:x0+7,x1:x0+22,z0:z0+5,z1:z1-5};}
+// ---------------- mechanic + junkyard ----------------
+function hhMech(){const x0=1060,x1=1084,z0=125,z1=155;hRoom(x0,z0,x1,z1,6,0xc8c8d0,0x555a66,{side:'E',c:140,w:8},0x6a6a72);
+  hSign("PIT STOP PETE'S",'#d8332a','#ffffff',10,1.6,x1+0.2,5,140,Math.PI/2);
+  hCar(x0+7,132,0,0x2a5ad8);hB(3,0.5,6.2,0xffd24a,x0+7,0.3,132);hB(0.3,2.6,0.3,0x888888,x0+5,1.3,128);hB(0.3,2.6,0.3,0x888888,x0+9,1.3,128);
+  for(let i=0;i<4;i++)hCyl(0.7,0.7,0.5,0x222222,x0+3,0.3+i*0.5,148,HH.g,10);hB(5,3,0.3,0x555a66,x0+10,2.6,z1-0.6);for(let i=0;i<5;i++)hB(0.9,0.2,0.2,[0xd8332a,0xffd24a,0x888888][i%3],x0+8+i,2.8,z1-0.9);
+  hPerson(x1-6,150,Math.PI/2,{shirt:0xe08a1a,pants:0x2a3a6a,cap:0xe08a1a});hSpot(x1-4,150,'hh_mech',"Pit Stop Pete's",3);
+  // junkyard
+  hFence(1000,115,1056,205,'E',160,8);hPlane(56,90,0x6a5a46,1028,160,0.035);
+  for(let i=0;i<9;i++){const x=1008+rnd(0,40),z=122+i*9+rnd(-2,2);const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rnd(0,6);HH.g.add(g);const c=pick([0xa04a3a,0x4a6aa0,0x9a9a4a,0x6a6a6a]);hB(2,0.7,4,c,0,0.5,0,g);hB(1.8,0.6,2,c,0,1.1,-0.3,g);hB(2,0.7,4,pick([0x7a3a2a,0x3a5a80]),0.2,1.3,0.1,g).rotation.z=0.1;hSolid(x-2,z-2.4,x+2,z+2.4,2);}
+  hB(0.8,16,0.8,0xe0a020,1040,8,125);hB(14,0.6,0.6,0xe0a020,1034,16,125);HH.magnet=hCyl(1.2,1.2,0.5,0x333333,1028,12,125,HH.g,10);
+  hPerson(1054,160,Math.PI/2,{shirt:0x6a8a3a,pants:0x3a3a2a,cap:0x3a3a2a});hSpot(1051,160,'hh_junk','Scrap Sam',3);}
+// ---------------- stadium ----------------
+function hhStadium(){const cx=1235,cz=-160,FW=120,FD=66;
+  const st=canvasTex(128,64,(g)=>{for(let i=0;i<8;i++){g.fillStyle=i%2?'#3f8f3a':'#4aa044';g.fillRect(i*16,0,16,64);}g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(3,3,122,58);g.beginPath();g.moveTo(64,3);g.lineTo(64,61);g.stroke();g.beginPath();g.arc(64,32,9,0,6.3);g.stroke();});
+  hPlane(FW,FD,new THREE.MeshLambertMaterial({map:st}),cx,cz,0.04);hPlane(150,100,0xb8b8b0,cx,cz,0.02);
+  // stands: 4 sides, 4 tiers each. west side has an entrance gap
+  const tiers=(x,z,w,d,axis,sign,gap)=>{for(let k=0;k<5;k++){const off=k*2.6,h=1.5+k*1.5;const cols=[0xd8332a,0x2a5ad8,0xf1c40f,0x2ecc71,0xe08a1a];
+      if(axis==='x'){const px=x+sign*off;if(gap){const a=(d-gap)/2;hB(2.6,h,a,cols[k],px,h/2,z-d/2+a/2);hB(2.6,h,a,cols[k],px,h/2,z+d/2-a/2);}else hB(2.6,h,d,cols[k],px,h/2,z);}
+      else{const pz=z+sign*off;hB(w,h,2.6,cols[k],x,h/2,pz);}}};
+  tiers(cx-FW/2-4,cz,0,FD+30,'x',-1,12);tiers(cx+FW/2+4,cz,0,FD+30,'x',1);tiers(cx,cz-FD/2-4,FW+30,0,'z',-1);tiers(cx,cz+FD/2+4,FW+30,0,'z',1);
+  hSolid(cx-FW/2-20,cz-FD/2-24,cx-FW/2-6,cz-6,9);hSolid(cx-FW/2-20,cz+6,cx-FW/2-6,cz+FD/2+24,9);hSolid(cx+FW/2+4,cz-FD/2-24,cx+FW/2+24,cz+FD/2+24,9);hSolid(cx-FW/2-20,cz-FD/2-24,cx+FW/2+24,cz-FD/2-5,9);hSolid(cx-FW/2-20,cz+FD/2+5,cx+FW/2+24,cz+FD/2+24,9);
+  for(const s of[-1,1]){const gx=cx+s*(FW/2-1);hB(0.3,3,0.3,0xffffff,gx,1.5,cz-5);hB(0.3,3,0.3,0xffffff,gx,1.5,cz+5);hB(0.3,0.3,10.3,0xffffff,gx,3,cz);const n=hB(0.1,2.8,9.8,sMat(0xffffff,0.35),gx+s*1.6,1.5,cz);}
+  for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const x=cx+a*(FW/2+26),z=cz+b*(FD/2+26);hB(0.8,24,0.8,0x888888,x,12,z);hBas(4,1.6,1.2,0xfff6c0,x,24.6,z);}
+  hSign('HOOD UNITED  0 - 0  ROCKS','#111','#ffd24a',14,2.4,cx,13,cz-FD/2-14,0);
+  for(let i=0;i<24;i++){const k=i%5,side=i%2?1:-1;const P=hPerson(cx+rnd(-45,45),cz+side*(FD/2+6+k*2.6),side>0?Math.PI:0,{shirt:pick([0xe74c3c,0x3498db,0xf1c40f,0xffffff]),pants:0x2a3550});P.root.position.y=1.5+k*1.5;HH.crowd.push({P,ph:rnd(0,6)});}
+  hSpot(cx,cz,'hh_stadium','Hood Stadium field',6);}
+// ---------------- construction site ----------------
+function hhBuild(){const x0=1125,x1=1225,z0=-20,z1=70;hFence(x0,z0,x1,z1,'W',25,10,0xe0a020,2);hPlane(x1-x0,z1-z0,0x9a9a96,(x0+x1)/2,(z0+z1)/2,0.03);
+  for(const cx of[1170,1195])for(const cz of[10,40]){for(let f=0;f<3;f++)hB(0.8,4,0.8,0x8a8a92,cx,2+f*4.2,cz);}
+  for(let f=0;f<3;f++){const y=4.2+f*4.2;hB(25,0.5,30,0x777780,1182.5,y,25).scale.set(f===2?0.6:1,1,f===2?0.5:1);}hSolid(1169,9,1196,41,13);
+  hB(1.2,34,1.2,0xe8b020,1150,17,50);HH.crane=new THREE.Group();HH.crane.position.set(1150,34,50);HH.g.add(HH.crane);hB(38,0.8,0.8,0xe8b020,8,0,0,HH.crane);hB(6,2,2,0x666666,-14,0,0,HH.crane);hB(0.1,6,0.1,0x222222,16,-3,0,HH.crane);hB(0.8,0.8,0.8,0xffd24a,16,-6.2,0,HH.crane);hB(2.5,2,2.5,0xe8b020,0,1.5,0,HH.crane);hSolid(1149,49,1151,51,34);
+  hCyl(1.4,1.4,3,0xd0d0d0,1135,1.8,5,HH.g,12).rotation.z=1.2;hB(2,1,3,0xe8b020,1135,0.5,5);hSolid(1133,3,1138,8,3);
+  const ex=new THREE.Group();ex.position.set(1210,0,-5);ex.rotation.y=-2.3;HH.g.add(ex);hB(2.6,1.6,3.6,0xe8b020,0,1.4,0,ex);hB(2.7,0.5,4,0x222222,0,0.4,0,ex);hB(0.6,0.6,4,0xe8b020,0,3.0,2.2,ex).rotation.x=-0.4;hB(0.5,0.5,2.5,0xe8b020,0,2.6,4.2,ex).rotation.x=0.5;hB(1.6,0.8,1.2,0x666666,0,1.6,5.4,ex);
+  const d=new THREE.Mesh(new THREE.ConeGeometry(3.5,3,8),sMat(0x7a5a3a));d.position.set(1215,1.5,55);HH.g.add(d);
+  for(let i=0;i<7;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(0.35,0.9,8),sMat(0xff7a1a));c.position.set(1118,0.45,-15+i*13);HH.g.add(c);}
+  for(let i=0;i<8;i++)hB(1.2,0.5,0.6,0xb04a2a,1128+i*0.0,0.3+i*0.5,60).scale.x=1;hPerson(1132,25,Math.PI/2,{shirt:0xe8a020,pants:0x2a3a6a,cap:0xffd24a});hPerson(1180,5,3,{shirt:0xff7a1a,pants:0x3a3a4a,cap:0xffd24a});
+  hSign('HARD HATS ONLY','#ffd24a','#222',6,1.2,1118,3.4,25,-Math.PI/2);hSpot(1131,25,'hh_build','Foreman Fred',3);}
+// ---------------- museum ----------------
+function hhMuseum(){const x0=1116,x1=1152,z0=100,z1=140;hRoom(x0,z0,x1,z1,11,0xe8e0cc,0x9a8e72,{side:'W',c:120,w:6},0xb8a888);
+  for(let i=0;i<5;i++)hCyl(0.9,1,10,0xf0ead8,x0-1.6,5,z0+4+i*8,HH.g,12);hB(3,2,42,0xd8cfb4,x0-1.6,10.8,120);hSign('HOOD MUSEUM','#3a2a1a','#ffd24a',11,2,x0-0.3,9,120,-Math.PI/2);
+  // dino skeleton
+  const bx=1138,bz=120;for(let i=0;i<12;i++){hB(0.6,0.6,0.6,0xf4efe0,bx-9+i*1.2,3.2+Math.sin(i/2)*0.4,bz);if(i>1&&i<9)for(const s of[-1,1])hB(0.2,1.8,0.2,0xf4efe0,bx-9+i*1.2,2.2,bz+s*0.9);}
+  hB(2.2,1.4,1.4,0xf4efe0,bx+3,4.2,bz);hB(1.2,0.8,1.2,0xf4efe0,bx+4.4,4.0,bz);for(const s of[-1,1])hB(0.5,3,0.6,0xf4efe0,bx-3,1.5,bz+s*1.0);hB(0.3,0.3,0.3,0x222222,bx+3.2,4.6,bz+0.7);
+  hB(6,0.3,6,0x8a7a5a,bx-1,0.2,bz);hSolid(bx-4,bz-1.6,bx+3,bz+1.6,4);
+  for(let i=0;i<3;i++){hB(2,1.2,2,0xcfe8ff,1126,0.7,106+i*4).material=sMat(0xcfe8ff,0.5);hB(0.6,0.6,0.6,[0xffd24a,0xd8332a,0x3a8ad8][i],1126,1.0,106+i*4);}
+  for(let i=0;i<4;i++){hB(0.15,3,2.4,0x6a4a2a,x1-1,5,104+i*8);hB(0.1,2.4,1.9,[0xd8a0a0,0xa0c0d8,0xc0d8a0,0xd8c0a0][i],x1-1.1,5,104+i*8);}
+  hPerson(1130,108,0,{shirt:0x6a2a4a,pants:0x222222});hSpot(1128,136,'hh_museum','Hood Museum desk',3.4);}
+// ---------------- golf ----------------
+function hhGolf(){const T={x:1200,z:310},G={x:1385,z:95};HH.golf=T;hPlane(270,320,0x5aa84a,1305,185,0.03);
+  const fg=new THREE.Group();fg.position.set((T.x+G.x)/2,0.05,(T.z+G.z)/2);fg.rotation.y=Math.atan2(G.x-T.x,G.z-T.z);HH.g.add(fg);const fw=new THREE.Mesh(new THREE.PlaneGeometry(26,Math.hypot(G.x-T.x,G.z-T.z)),sMat(0x4a9a3a));fw.rotation.x=-Math.PI/2;fg.add(fw);
+  hDisc(15,0x6ad05a,G.x,G.z,0.07);hDisc(0.5,0x111111,G.x,G.z,0.09);hB(0.1,5,0.1,0xffffff,G.x,2.5,G.z);hB(2,1,0.1,0xd8332a,G.x+1,4.5,G.z);
+  for(const[x,z,r]of[[1360,115,6],[1300,190,8],[1405,80,5]])hDisc(r,0xe8d8a0,x,z,0.08);hDisc(18,0x3a8ad8,1275,215,0.07);hSign('WATER','#3a8ad8','#fff',3,0.7,1275,1.2,235,0);
+  hB(10,0.2,6,0x8a6a3a,T.x,0.12,T.z);for(const s of[-1,1])hB(0.4,0.5,0.4,0xd8332a,T.x+4.5,0.35,T.z+s*2.5);hSign('HOLE 1  PAR 4','#2a5a2a','#fff',5,1,T.x,2.4,T.z+4,0);
+  for(let i=0;i<26;i++){hTree(1170+rnd(-4,4),50+i*12,rnd(0.8,1.2));hTree(1440+rnd(-4,4),40+i*12,rnd(0.8,1.2));}
+  hPerson(T.x-3,T.z,1.3,{shirt:0xf0f0f0,pants:0x3a8a4a,cap:0xf0f0f0});hSpot(T.x,T.z,'hh_golf','Golf tee',3.5);}
+// ---------------- harbor (east shore of the lake) ----------------
+function hhHarbor(){const g=new THREE.Group();HH.hb=g;scene.add(g);const P=(x,z)=>({x:LAKE.x+LAKE.R+x,z:LAKE.z+z});const o=P(0,0);const ox=o.x,oz=o.z;
+  hB(34,0.5,50,0x8a6a44,ox+10,0.25,oz,g);HH.pier={x0:ox-52,x1:ox+4,z0:oz-2.2,z1:oz+2.2};hB(56,0.4,4.4,0x7a5a36,ox-24,0.34,oz,g);for(let i=0;i<14;i++)for(const s of[-1,1])hB(0.4,1.2,0.4,0x5a4226,ox-50+i*4,0.1,oz+s*2.3,g);
+  const cols=[0xd8332a,0x2a5ad8,0x2ecc71,0xf1c40f,0xe08a1a];for(let i=0;i<6;i++){const c=cols[i%5];hB(6.1,2.6,2.4,c,ox+8+(i%3)*6.4,1.3+Math.floor(i/3)*2.6,oz-14+(i>2?3:0),g);}hSolid(ox+4,oz-16,ox+24,oz-10,5);
+  for(let i=0;i<5;i++)hB(1.3,1.3,1.3,0x9a6a3a,ox+6+i*1.4,0.65,oz+13,g);hSolid(ox+5,oz+12,ox+13,oz+14.4,1.4);
+  hB(0.8,14,0.8,0x4a8ad8,ox+28,7,oz-4,g);hB(0.8,14,0.8,0x4a8ad8,ox+28,7,oz+4,g);hB(0.8,0.8,10,0x4a8ad8,ox+28,14,oz,g);hB(14,0.7,0.7,0x4a8ad8,ox+22,14.2,oz,g);hSolid(ox+27,oz-5,ox+29,oz+5,14);
+  hB(7,3.6,5,0xc8d8e8,ox+16,1.8,oz+20,g);hB(7.4,0.5,5.4,0x2a4a6a,ox+16,3.8,oz+20,g);hSolid(ox+12,oz+17,ox+20,oz+23,4);hSign('HOOD HARBOR','#17324f','#ffd24a',7,1.4,ox+12.4,3.1,oz+20,-Math.PI/2,g);
+  hPerson(ox+11,oz+20,-Math.PI/2,{shirt:0x2a4a8a,pants:0x222222,cap:0x2a4a8a},g);hSpot(ox+10,oz+20,'hh_harbor','Harbor Master Marlo',3);
+  hSpot(ox-10,oz,'hh_fish','Fishing pier',3.5);
+  const _h=heightAt;heightAt=function(x,z){const h=_h(x,z);const p=HH.pier;if(p&&x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1)return Math.max(h,0.5);return h;};
+  hHideTrees(ox-10,oz-30,ox+40,oz+40);}
+// ======================= badges =======================
+const HH_JOBS=[{id:'hhhosp',name:'Good Patient',desc:'Get a check-up and do a volunteer shift at Hood General Hospital.',goal:2,reward:150},
+  {id:'hhstadium',name:'Goal!',desc:'Score 3 penalty goals at Hood Stadium.',goal:3,reward:300},
+  {id:'hhgrave',name:'Graveyard Giggles',desc:'Read 3 gravestones at the Hood Graveyard.',goal:3,reward:120},
+  {id:'hhharbor',name:'Sea Legs',desc:'Catch 5 things at Hood Harbor, or rent a boat.',goal:5,reward:250},
+  {id:'hhbuild',name:'Hard Hat',desc:'Work 5 shifts at the construction site.',goal:5,reward:250},
+  {id:'hhcinema',name:'Movie Night',desc:'Watch all 3 movies at Hood Cinema.',goal:3,reward:200},
+  {id:'hhmuseum',name:'Culture Hood',desc:'See all 5 exhibits at the Hood Museum.',goal:5,reward:250},
+  {id:'hhsalon',name:'Fresh Look',desc:'Get a new look at Hood Hair and Ink.',goal:1,reward:100},
+  {id:'hhclub',name:'Dance Floor King',desc:'Dance 30 seconds on the Neon Hood dance floor.',goal:30,reward:300},
+  {id:'hhmech',name:'Grease Monkey',desc:'Fix up a car at Pit Stop Pete\'s twice.',goal:2,reward:200},
+  {id:'hhgolf',name:'Hole in Fun',desc:'Finish a hole at the Hood golf course.',goal:1,reward:150}];
+// ======================= actions =======================
+function hhNeed(n){if(G.cash<n){feed('Not enough cash.','#f88');return false;}return true;}
+function hhCd(k,s){const t=G.t||0;if((HH.cool[k]||0)>t){feed('Wait '+Math.ceil(HH.cool[k]-t)+' s.','#aaa');return false;}HH.cool[k]=t+s;return true;}
+function hhHosp(){panel('HOOD GENERAL HOSPITAL',c=>{const s=hhSv();
+  row(c,'Full check-up','Health '+Math.round(player.hp)+' / 100 - $30','Heal','g',()=>{if(!hhNeed(30))return;cash(-30);player.hp=100;play('levelup',0.4);popText('ALL BETTER!',player.x,2.6,player.z,'#7dff7d',0.9);Jobs.add('hhhosp',1);hhHosp();});
+  row(c,'Volunteer shift','Push wheelchairs for a bit. Earn $25.','Work','b',()=>{if(!hhCd('hosp',40))return;cash(25,player.x,player.z);feed('Nurse Nina: thanks for helping!','#7dff7d');Jobs.add('hhhosp',1);hhHosp();});
+  row(c,'Close','','Close','',closePanels);});}
+const HH_GRAVES=['RIP My Old Bat. Bonked too hard.','Here lies Dave. He pressed the red button.','Rex was NOT here. (Nobody believes it.)','RIP Wi-Fi. Gone too soon.','Here lies the last donut. We miss you.'];
+function hhGravePanel(){panel('HOOD GRAVEYARD',c=>{const s=hhSv();s.read=s.read||[];HH_GRAVES.forEach((t,i)=>row(c,'Gravestone '+(i+1),s.read.includes(i)?t:'Read it','Read','b',()=>{if(!s.read.includes(i)){s.read.push(i);Jobs.add('hhgrave',1);}feed(t,'#cfd8ff');hhGravePanel();}));row(c,'Close','','Close','',closePanels);});}
+const HH_MOVIES=[['BONK: The Movie','A hoodie guy finds a bat. He bonks a lot. Cartoon pizza flies everywhere. Review: 5 stars, very bonky.'],['Rex Goes Shopping','A giant dino visits the mall and tries on 40 hoodies. Review: he looked great in green.'],['The Great Donut Heist','Pigeons plan to steal every donut in the city. The police bring more donuts. Review: tasty!']];
+function hhCinemaPanel(){panel('HOOD CINEMA',c=>{const s=hhSv();s.seen=s.seen||[];HH_MOVIES.forEach((m,i)=>row(c,m[0],(s.seen.includes(i)?'Seen it. ':'')+'$8, popcorn included (+12 health)',  'Watch','g',()=>{if(!hhNeed(8))return;cash(-8);player.hp=Math.min(100,player.hp+12);if(!s.seen.includes(i)){s.seen.push(i);Jobs.add('hhcinema',1);}closePanels();cutscene(m[0],m[1]);}));row(c,'Close','','Close','',closePanels);});}
+const HH_SKINS=[['Light',0xf0c8a0],['Tan',0xd8a77f],['Brown',0xa8704a],['Dark',0x6a4228],['Green (silly)',0x7ac070],['Blue (silly)',0x70a8e0]];
+const HH_PANTS=[['Navy',0x2a3550],['Black',0x1a1a1e],['Red',0xb02a30],['Khaki',0xb8a070],['Purple',0x5a2a7a],['Orange',0xe07a1a]];
+const HH_SHOES=[['White',0xeeeeee],['Black',0x1a1a1a],['Red',0xd8332a],['Gold',0xe0b020]];
+const HH_CAPS=[['No cap',null],['Red cap',0xd8332a],['Blue cap',0x2a5ad8],['Black cap',0x1a1a1a],['Yellow cap',0xf1c40f]];
+function hhApplyLook(k,v){const s=hhSv();SAVE.look=SAVE.look||{};if(v===null)delete SAVE.look[k];else SAVE.look[k]=v;try{buildPlayerModel();if(typeof wepAttach==='function')wepAttach();}catch(e){}Jobs.add('hhsalon',1);play('coin',0.4);hhSalon2();}
+function hhSalon2(){panel('HOOD HAIR AND INK',c=>{c.insertAdjacentHTML('beforeend','<div style="opacity:.8;margin-bottom:6px">Cash: $'+G.cash+' - each change is $20</div>');
+  const grp=(t,k,arr)=>{c.insertAdjacentHTML('beforeend','<div style="margin:8px 0 2px;font-weight:700">'+t+'</div>');for(const[n,v]of arr)row(c,n,(SAVE.look&&SAVE.look[k]===v?'Wearing':''),'Pick','b',()=>{if(!hhNeed(20))return;cash(-20);hhApplyLook(k,v);});};
+  grp('Skin','skin',HH_SKINS);grp('Pants','pants',HH_PANTS);grp('Shoes','shoe',HH_SHOES);grp('Cap','cap',HH_CAPS);row(c,'Close','','Close','',closePanels);});}
+function hhClubPanel(){panel('NEON HOOD BAR',c=>{row(c,'Soda','$5, +10 health','Buy','g',()=>{if(!hhNeed(5))return;cash(-5);player.hp=Math.min(100,player.hp+10);play('coin',0.4);});row(c,'Glow juice','$8, +20 health','Buy','g',()=>{if(!hhNeed(8))return;cash(-8);player.hp=Math.min(100,player.hp+20);play('coin',0.4);});
+  row(c,'Tip','Dance on the glowing floor for 30 seconds total to earn the badge.','','',()=>{});row(c,'Close','','Close','',closePanels);});}
+function hhMechCar(){let v=G.car;if(!v){let b=null,bd=15*15;for(const x of V){if(x.type==='plane'||x.type==='heli')continue;const d=dist2(x.x,x.z,player.x,player.z);if(d<bd){bd=d;b=x;}}v=b;}return v;}
+const HH_PAINT=[['Red',0xd8332a],['Blue',0x2a5ad8],['Green',0x2ecc71],['Yellow',0xf1c40f],['Black',0x1a1a1e],['White',0xf2f2f2],['Pink',0xff5ab0],['Orange',0xe08a1a]];
+function hhMechPanel(){panel("PIT STOP PETE'S",c=>{const v=hhMechCar();c.insertAdjacentHTML('beforeend','<div style="opacity:.8;margin-bottom:6px">'+(v?'Car: '+(v.spec&&v.spec.name||v.type):'Bring a car close to the garage first.')+'</div>');
+  row(c,'Repair my car','Fix all damage - $40','Fix','g',()=>{const v=hhMechCar();if(!v){feed('No car close by.','#f88');return;}if(!hhNeed(40))return;cash(-40);v.hp=v.maxHp||100;v.broken=false;if(v.bodyMat&&v.col!==undefined)v.bodyMat.color.setHex(v.col);popText('LIKE NEW!',player.x,2.6,player.z,'#7dff7d',0.9);Jobs.add('hhmech',1);hhMechPanel();},!v);
+  for(const[n,col]of HH_PAINT)row(c,'Paint '+n,'$25','Paint','b',()=>{const v=hhMechCar();if(!v||!v.bodyMat){feed('No car close by.','#f88');return;}if(!hhNeed(25))return;cash(-25);v.col=col;v.bodyMat.color.setHex(col);play('coin',0.4);Jobs.add('hhmech',1);hhMechPanel();},!v);
+  row(c,'Close','','Close','',closePanels);});}
+function hhJunk(){if(!hhCd('junk',20))return;const r=Math.random();if(r<0.55){const n=rint(5,60);cash(n,player.x,player.z);feed('You found $'+n+' in the junk.','#7dff7d');}else if(r<0.8){feed('You found an old boot. Nice.','#ddd');}else{player.hp=Math.min(100,player.hp+10);feed('You found a squished sandwich (+10 health). It is fine.','#ddd');}}
+function hhPenalty(){panel('HOOD STADIUM',c=>{const s=hhSv();c.insertAdjacentHTML('beforeend','<div style="opacity:.8;margin-bottom:6px">Penalty kick: $10 to play. Goal pays $30. Goals so far: '+(s.goals||0)+'</div>');
+  for(const[n,d]of[['Kick LEFT',-1],['Kick CENTER',0],['Kick RIGHT',1]])row(c,n,'Keeper dives a random way','Kick','g',()=>{if(!hhNeed(10))return;cash(-10);const k=rint(-1,1);if(k===d){feed('SAVED by the keeper!','#f88');play('can',0.5,0.8);}else{cash(30,player.x,player.z);s.goals=(s.goals||0)+1;Jobs.add('hhstadium',1);popText('GOAL!',player.x,3,player.z,'#ffd24a',1.2);play('levelup',0.5);}hhPenalty();});row(c,'Close','','Close','',closePanels);});}
+function hhBuildPanel(){panel('CONSTRUCTION SITE',c=>{row(c,'Work a shift','Carry bricks for Foreman Fred. Earn $35.','Work','g',()=>{if(!hhCd('shift',45))return;cash(35,player.x,player.z);popText('BRICKS!',player.x,2.6,player.z,'#ffd060',0.9);feed('Fred: nice work, hard hat hero!','#7dff7d');Jobs.add('hhbuild',1);hhBuildPanel();});row(c,'Close','','Close','',closePanels);});}
+const HH_EXH=['The T-Rex skeleton is cartoon bones. Real Rex is much louder.','The Golden Bat case: "Do not bonk the glass."','Ancient hoodie, 1,000 days old. Still has pocket crumbs.','A painting called "Pigeon With Crown". Very serious art.','A sign says: the donut on display is not for eating. It is for looking.'];
+function hhMuseumPanel(){panel('HOOD MUSEUM',c=>{const s=hhSv();s.exh=s.exh||[];c.insertAdjacentHTML('beforeend','<div style="opacity:.8;margin-bottom:6px">Exhibits seen: '+s.exh.length+' / 5</div>');HH_EXH.forEach((t,i)=>row(c,'Exhibit '+(i+1),s.exh.includes(i)?t:'Tap to look','Look','b',()=>{if(!s.exh.includes(i)){s.exh.push(i);Jobs.add('hhmuseum',1);}feed(t,'#cfd8ff');hhMuseumPanel();}));row(c,'Close','','Close','',closePanels);});}
+const HH_CLUBS=[['Driver','Long but wild',240,70,0.25],['Iron','Medium and steady',150,25,0.05],['Wedge','Short and neat',70,12,0],['Putter','For the green only',14,3,0]];
+function hhGolfPanel(){panel('HOOD GOLF  HOLE 1  PAR 4',c=>{let g=HH.gs;if(!g){c.insertAdjacentHTML('beforeend','<div style="margin-bottom:6px">Play one hole for $10. Fewer strokes pay more.</div>');row(c,'Tee off','$10','Play','g',()=>{if(!hhNeed(10))return;cash(-10);HH.gs={rem:270,st:0};hhGolfPanel();});row(c,'Close','','Close','',closePanels);return;}
+  c.insertAdjacentHTML('beforeend','<div style="margin-bottom:6px">Strokes: '+g.st+'. Distance to the flag: '+Math.round(g.rem)+' m.</div>');
+  HH_CLUBS.forEach(([n,d,dist,sd,haz])=>row(c,n,d,'Swing','g',()=>{g.st++;let msg='';
+    if(n==='Putter'&&g.rem<=18){if(Math.random()<0.75){hhGolfEnd(true);return;}g.rem=rnd(1,5);msg='Just missed!';}
+    else if(n==='Wedge'&&g.rem<=70&&Math.random()<0.08){hhGolfEnd(true);return;}
+    else{if(Math.random()<haz){g.st++;msg='Splash! Into the water. +1 stroke.';}else{const sh=Math.max(2,dist+(Math.random()+Math.random()-1)*sd*1.7);g.rem=Math.abs(g.rem-sh);msg='Nice shot!';}}
+    feed(msg,'#cfe8cf');if(g.st>=8){hhGolfEnd(false);return;}hhGolfPanel();}));row(c,'Give up','','Quit','',()=>{HH.gs=null;closePanels();});});}
+function hhGolfEnd(holed){const g=HH.gs;HH.gs=null;closePanels();const st=g.st;const pay=holed?(st<=2?120:st===3?50:st===4?25:st<=6?10:0):0;if(pay)cash(pay,player.x,player.z);Jobs.add('hhgolf',1);play('levelup',0.5);cutscene(holed?'IN THE HOLE!':'Out of strokes',(holed?'You finished in '+st+' strokes. ':'Eight strokes and still not in. ')+(pay?'You win $'+pay+'.':'No prize this time.'));}
+function hhHarborPanel(){panel('HOOD HARBOR',c=>{row(c,'Rent a speed boat','$25, appears at the pier','Rent','g',()=>{if(!hhNeed(25))return;cash(-25);const p=HH.pier;const v=makeVehicle('boat',p.x0+6,LAKE.z,Math.PI/2);v.keep=true;feed('Your boat is at the end of the pier.','#7dff7d');Jobs.add('hhharbor',2);closePanels();});row(c,'Go fishing','$5 per cast, sell what you catch','Fish','b',()=>{hhFish();});row(c,'Close','','Close','',closePanels);});}
+function hhFish(){if(!hhNeed(5))return;cash(-5);const r=Math.random();let t,n=0;if(r<0.3){t='an old boot';}else if(r<0.6){t='a small fish';n=rint(5,9);}else if(r<0.85){t='a big fish';n=rint(10,16);}else if(r<0.97){t='a golden fish';n=rint(25,40);}else{t='a pirate hat';n=50;}
+  if(n)cash(n,player.x,player.z);feed('You caught '+t+(n?' ($'+n+').':'.'),'#cfe8ff');Jobs.add('hhharbor',1);play('can',0.4,1.4);}
+// ======================= build =======================
+function hhBuildAll(){const g=new THREE.Group();g.name='hoodheights';HH.g=g;scene.add(g);hhRoads();hPlane(60,640,0xb4b4ae,1100,50,0.02);
+  hhHospital();hhGrave();hhCinema();hhSalon();hhClub();hhMech();hhStadium();hhBuild();hhMuseum();hhGolf();hhHarbor();
+  hSign('HOOD HEIGHTS','#17324f','#ffd24a',10,2,1100,6,-262,0);}
+const HH_LABEL={hh_hosp:'Press E: Hood General Hospital',hh_grave:'Press E: Read the gravestones',hh_cinema:'Press E: Hood Cinema tickets',hh_salon:'Press E: Hair and Ink (new look)',hh_club:'Press E: Neon Hood bar',hh_mech:"Press E: Pit Stop Pete's (repair and paint)",hh_junk:'Press E: Search the junk',hh_stadium:'Press E: Penalty kick ($10)',hh_build:'Press E: Construction site shift',hh_museum:'Press E: Hood Museum',hh_golf:'Press E: Play a hole of golf',hh_harbor:'Press E: Hood Harbor (boat and fishing)',hh_fish:'Press E: Go fishing ($5)'};
+const HH_ACT={hh_hosp:hhHosp,hh_grave:hhGravePanel,hh_cinema:hhCinemaPanel,hh_salon:hhSalon2,hh_club:hhClubPanel,hh_mech:hhMechPanel,hh_junk:hhJunk,hh_stadium:hhPenalty,hh_build:hhBuildPanel,hh_museum:hhMuseumPanel,hh_golf:hhGolfPanel,hh_harbor:hhHarborPanel,hh_fish:hhFish};
+function hhTick(dt){if(!G.started)return;if(!HH.built){HH.built=true;try{hhBuildAll();for(const j of HH_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);
+    {const _l=extraLabel3;extraLabel3=function(d){if(HH_LABEL[d.kind])return HH_LABEL[d.kind];return _l(d);};}
+    {const _p=extraPlace3;extraPlace3=function(d){const f=HH_ACT[d.kind];if(f){f();return true;}return _p(d);};}
+    {const _m=makePerson;makePerson=function(o){if(o&&o.hood&&SAVE.look)o=Object.assign({},o,SAVE.look);return _m.call(this,o);};}
+  }catch(e){console.warn('hood heights',e);}return;}
+  if(!HH.g)return;HH.t+=dt;const px=player.x,pz=player.z;
+  const near=Math.hypot(px-1230,pz-40)<430;if(near!==HH.near){HH.near=near;HH.g.visible=near;}const nb=Math.hypot(px-345,pz-470)<220;if(nb!==HH.nearB&&HH.hb){HH.nearB=nb;HH.hb.visible=nb;}
+  if(!HH.near)return;const t=HH.t;
+  if(HH.crane)HH.crane.rotation.y=Math.sin(t*0.15)*1.2;if(HH.magnet)HH.magnet.position.x=1028+Math.sin(t*0.6)*8;
+  if(HH.amb){const on=Math.floor(t*4)%2;HH.amb.l.visible=!!on;HH.amb.r.visible=!on;}
+  for(const c of HH.crowd){const s=Math.sin(t*4+c.ph);c.P.armL.rotation.x=-2.3+s*0.4;c.P.armR.rotation.x=-2.3-s*0.4;}
+  hhScreenTick(dt);
+  // nightclub
+  const cb=HH.clubBox;if(cb&&Math.hypot(px-1070,pz-70)<45){HH.clubT-=dt;const bt=Math.floor(t*4);for(let i=0;i<HH.tiles.length;i++)HH.tiles[i].material=sBas([0xff3ad0,0x30e0ff,0xffd24a,0x6a3aff,0x2a1a40][(i+bt+((i*7)%3))%5]);
+    for(const d of HH.dancers){const s=Math.sin(t*6+d.ph);d.P.root.position.y=Math.max(0,s)*0.2;d.P.armL.rotation.x=-2.2+s*0.5;d.P.armR.rotation.x=-2.2-s*0.5;}
+    if(HH.dj){const s=Math.sin(t*5);HH.dj.armL.rotation.x=-1.2+s*0.4;HH.dj.armR.rotation.x=-1.2-s*0.4;}
+    if(bt!==HH.beat){HH.beat=bt;const d=Math.hypot(px-1070,pz-70),v=Math.max(0.02,0.16*(1-d/45));if(bt%2===0)tone(60,0.14,'sine',v*1.4,0,0);else noise(0.05,v*0.5,6000,0);if(bt%8===0)tone(330,0.2,'triangle',v*0.5,0,0);}
+    if(px>cb.x0&&px<cb.x1&&pz>cb.z0&&pz<cb.z1&&!G.car&&!G.paused){HH.dt=(HH.dt||0)+dt;if(HH.dt>=1){HH.dt-=1;Jobs.add('hhclub',1);}}}}
+{const _w=wepTick;wepTick=function(dt){_w(dt);try{hhTick(dt);}catch(e){}};}
 
 // =====================================================================================
 // HOOD MALL TOP FLOOR (Irfan 2026-12-11: "mall upper section why cant enter there please let me enter there").
