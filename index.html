@@ -6951,7 +6951,7 @@ function phonePanel(){if(BR.in||BC.in){panel('PHONE',c=>c.insertAdjacentHTML('be
   if(SAVE.rocco)row(c,'Big Cap Rocco',SAVE.roccoOff?'Chilling at the turf':'Rolling with you',SAVE.roccoOff?'Call him over':'Send him home','b',()=>{SAVE.roccoOff=!SAVE.roccoOff;save();feed(SAVE.roccoOff?'Rocco: "Call me if you need muscle."':'Rocco: "On my way, kid!"','#ffd21f');phonePanel();});
   else row(c,'Big Cap Rocco','Not picking up. ('+(SAVE.roccoWins||0)+'/3 wins against him)','',null,null);
   row(c,'Pizza Palace','Hot pizza brought to you. +50 health','$15','b',()=>{if(G.cash<15){feed('Not enough cash.');return;}cash(-15);closePanels();feed('Pizza Palace: "Hot pizza on the way!"','#f84');setTimeout(()=>{player.hp=Math.min(100,player.hp+50);popText('PIZZA! +50',player.x,3,player.z,'#f84',1);play('coin',0.5);},3500);},JAIL.in||MECH.in);});}
-function taxiPanel(){const list=[['Hideout',W.hideout],['City Park and Zoo',{x:ZOO.X-105,z:ZOO.Z+2}],['Hood Heights',{x:1090,z:-225}],['Hood Harbor',{x:LAKE.x+LAKE.R+4,z:LAKE.z-30}],['Clinic',W.clinic],['Airport',W.airport],['Fun Park',{x:FUN.x+30,z:FUN.z-50}],['Hood Beach',{x:BEACH.x+10,z:BEACH.z}],['Casino',{x:CASINO.x,z:CASINO.z+20}],['Frosty Peak',{x:SKI.x0-4,z:SKI.z+4}],['Hoodville Jail',{x:JAIL.x,z:JAIL.z+JAIL.S+6}]];
+function taxiPanel(){const list=[['Hideout',W.hideout],['City Park and Zoo',{x:ZOO.X-105,z:ZOO.Z+2}],['Hood Heights',{x:1090,z:-225}],['Uptown Hood',{x:0,z:-530}],['Hood Harbor',{x:LAKE.x+LAKE.R+4,z:LAKE.z-30}],['Clinic',W.clinic],['Airport',W.airport],['Fun Park',{x:FUN.x+30,z:FUN.z-50}],['Hood Beach',{x:BEACH.x+10,z:BEACH.z}],['Casino',{x:CASINO.x,z:CASINO.z+20}],['Frosty Peak',{x:SKI.x0-4,z:SKI.z+4}],['Hoodville Jail',{x:JAIL.x,z:JAIL.z+JAIL.S+6}]];
   panel('HOOD TAXI',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Any ride: $50. Hop in!</div>');for(const[n,p]of list)row(c,n,Math.round(Math.hypot(p.x-player.x,p.z-player.z))+' m away','Go','b',()=>{if(G.cash<50){feed('Not enough cash.');return;}cash(-50);closePanels();play('car_start',0.5);fadeDo(()=>{if(G.car)return;player.x=p.x;player.z=p.z+1;player.y=0;const q={x:player.x,z:player.z};collide(q,0.5,0);player.x=q.x;player.z=q.z;feed('Taxi: "Here we are! Have a good one."','#ffd21f');});},G.cash<50);});}
 function phRoadSpot(minD,maxD,cx,cz){cx=cx===undefined?player.x:cx;cz=cz===undefined?player.z:cz;let best=null;for(let i=0;i<60;i++){const along=Math.random()<0.5;const x=along?rnd(-HALF,HALF):RC[rint(0,NB)],z=along?RC[rint(0,NB)]:rnd(-HALF,HALF);const d=Math.hypot(x-cx,z-cz);if(d>=minD&&d<=maxD)return[x,z];if(!best||Math.abs(d-(minD+maxD)/2)<best[2])best=[x,z,Math.abs(d-(minD+maxD)/2)];}return[best[0],best[1]];}
 function phBeam(x,z,col){const o=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,60,12,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.35,side:THREE.DoubleSide,depthWrite:false}));o.position.set(x,30,z);scene.add(o);return o;}
@@ -13190,6 +13190,106 @@ function hhTick(dt){if(!G.started)return;if(!HH.built){HH.built=true;try{hhBuild
     if(bt!==HH.beat){HH.beat=bt;const d=Math.hypot(px-1070,pz-70),v=Math.max(0.02,0.16*(1-d/45));if(bt%2===0)tone(60,0.14,'sine',v*1.4,0,0);else noise(0.05,v*0.5,6000,0);if(bt%8===0)tone(330,0.2,'triangle',v*0.5,0,0);}
     if(px>cb.x0&&px<cb.x1&&pz>cb.z0&&pz<cb.z1&&!G.car&&!G.paused){HH.dt=(HH.dt||0)+dt;if(HH.dt>=1){HH.dt-=1;Jobs.add('hhclub',1);}}}}
 {const _w=wepTick;wepTick=function(dt){_w(dt);try{hhTick(dt);}catch(e){}};}
+
+// =====================================================================================
+// UPTOWN HOOD (Irfan 2026-12-20: "hood city is small, there is still massive forest, bigger city like other games"):
+// a big new downtown north of the old city. 13 x 6 blocks on the same 72 m grid (roads at 36 + 72k, so it lines up with the
+// city), two avenues join it to the old city. Buildings are merged into a few meshes (cheap on weak GPUs), with textured
+// facades from citytex.js. Real walking people (PEDS, so bonk, flee and pickpocket all work), cars driving the streets,
+// parked cars, street lamps, a few parks, and one tall Hood Tower in the middle. Voxel look, cartoon only.
+// =====================================================================================
+const UP={built:false,near:false,g:null,peds:[],cars:[],blocks:[],par:[],t:0,spawnT:0,tower:null,light:null,cx:0,cz:-756,x0:-505,x1:505,z0:-985,z1:-535};
+const UP_PAL=[{base:'#b8a58c',win:'#8fb8d8',lit:'#ffe9a0',awn:'#d83a3a'},{base:'#8f9aa8',win:'#6f9ccc',lit:'#fff0b0',awn:'#2a7ae8'},{base:'#c9857a',win:'#86b0d0',lit:'#ffe0a0',awn:'#f0b020'}];
+function upBucket(sec,key){const B=UP.bk;const k=sec+'|'+key;if(!B[k])B[k]={sec,key,pos:[],nor:[],uv:[],idx:[]};return B[k];}
+// add one box to merged buckets: sideKey for the 4 sides, 'roof' for the top
+function upBox(sec,sideKey,w,hh,d,cx,y0,cz,tileH){const g=new THREE.BoxGeometry(w,hh,d);const P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv;
+  const sc=[[d/8,hh/tileH],[d/8,hh/tileH],[w/8,d/8],[w/8,d/8],[w/8,hh/tileH],[w/8,hh/tileH]];
+  for(const f of[0,1,2,4,5]){const b=upBucket(sec,f===2?'roof':sideKey);const base=b.pos.length/3;
+    for(let v=0;v<4;v++){const i=f*4+v;b.pos.push(P.getX(i)+cx,P.getY(i)+y0+hh/2,P.getZ(i)+cz);b.nor.push(N.getX(i),N.getY(i),N.getZ(i));b.uv.push(U.getX(i)*sc[f][0],U.getY(i)*sc[f][1]);}
+    b.idx.push(base,base+1,base+2,base+2,base+1,base+3);}
+  g.dispose();}
+function upFinish(){const out=[];const mats={};for(let p=0;p<3;p++){const P=UP_PAL[p];mats['shop'+p]=new THREE.MeshLambertMaterial({map:ctShop(P,P.awn)});mats['fac'+p]=new THREE.MeshLambertMaterial({map:ctFacade(P)});}mats.roof=CT_ROOF;
+  for(const k in UP.bk){const b=UP.bk[k];const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.uv,2));g.setIndex(b.idx);g.computeBoundingSphere();
+    const m=new THREE.Mesh(g,mats[b.key]);m.castShadow=false;m.receiveShadow=true;UP.g.add(m);out.push(m);}
+  UP.bk=null;return out;}
+function upFree(cx,cz){for(const s of W.solids){if(s.x1<s.x0)continue;if(s.x1-s.x0<2.5&&s.z1-s.z0<2.5)continue;if(s.x1>cx-34&&s.x0<cx+34&&s.z1>cz-34&&s.z0<cz+34)return false;}
+  for(const d of W.interact)if(d.x>cx-34&&d.x<cx+34&&d.z>cz-34&&d.z<cz+34)return false;return true;}
+function upBuild(){UP.bk={};const g=new THREE.Group();g.name='uptown';UP.g=g;scene.add(g);
+  hHideTrees(UP.x0,UP.z0,UP.x1,UP.z1);hHideTrees(150,-545,210,-245);hHideTrees(-210,-545,-150,-245);
+  // ground + roads
+  const gp=new THREE.Mesh(new THREE.PlaneGeometry(1010,450),new THREE.MeshLambertMaterial({color:new THREE.Color(0x9a9a96).convertSRGBToLinear()}));gp.rotation.x=-Math.PI/2;gp.position.set(0,0.02,-760);gp.receiveShadow=true;g.add(gp);
+  const rt=canvasTex(64,256,(c)=>{c.fillStyle='#34363a';c.fillRect(0,0,64,256);c.fillStyle='#e8c23a';c.fillRect(30,0,4,256);c.fillStyle='#eee';c.fillRect(2,0,2,256);c.fillRect(60,0,2,256);},true);
+  const road=(x,z,len,rot)=>{const t=rt.clone();t.needsUpdate=true;t.repeat.set(1,len/32);const m=new THREE.Mesh(new THREE.PlaneGeometry(14,len),new THREE.MeshLambertMaterial({map:t}));m.rotation.x=-Math.PI/2;m.rotation.z=rot||0;m.position.set(x,0.05,z);m.receiveShadow=true;g.add(m);};
+  for(let m=-7;m<=6;m++)road(72*m+36,-756,450,0);for(let k=0;k<=6;k++)road(0,-540-72*k,1010,Math.PI/2);
+  for(const x of[-180,180])road(x,-396,290,0);
+  // blocks
+  const lamps=[],pTrees=[],cars=[];const CARC=[0xd83a3a,0x2a7ae8,0xf0b020,0x2aa860,0xeeeeee,0x222226,0xff7ac0,0x9a40c8];
+  for(let m=-6;m<=6;m++)for(let j=0;j<6;j++){const cx=72*m,cz=-576-72*j;const sec=Math.min(2,Math.floor((m+6)/4.34));
+    if(!upFree(cx,cz)){UP.blocks.push({cx,cz,skip:true});continue;}
+    const dc=Math.hypot(cx,cz-UP.cz)/330;const park=!(m===0&&j===2)&&Math.random()<0.1;UP.blocks.push({cx,cz,park});
+    for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]])lamps.push([cx+sx*30,cz+sz*30]);
+    // parked cars on the curb
+    for(const s of[-1,1]){if(Math.random()<0.7)cars.push([cx+s*31.5,cz+rnd(-20,20),0,pick(CARC)]);if(Math.random()<0.7)cars.push([cx+rnd(-20,20),cz+s*31.5,Math.PI/2,pick(CARC)]);}
+    if(park){const pl=new THREE.Mesh(new THREE.PlaneGeometry(54,54),new THREE.MeshLambertMaterial({color:new THREE.Color(0x4a9a3a).convertSRGBToLinear()}));pl.rotation.x=-Math.PI/2;pl.position.set(cx,0.06,cz);g.add(pl);
+      const pd=new THREE.Mesh(new THREE.CircleGeometry(8,22),new THREE.MeshLambertMaterial({color:new THREE.Color(0x3a8ad8).convertSRGBToLinear()}));pd.rotation.x=-Math.PI/2;pd.position.set(cx,0.08,cz);g.add(pd);
+      for(let i=0;i<14;i++){const a=rnd(0,6.28),r=rnd(12,24);pTrees.push([cx+Math.cos(a)*r,cz+Math.sin(a)*r,rnd(0.9,1.4)]);}continue;}
+    const pal=Math.floor(Math.random()*3);
+    if(m===0&&j===2){const w=30,d=30,h=125;upBox(sec,'shop'+0,w,4.2,d,cx,0,cz,4);upBox(sec,'fac'+0,w,h-4.2,d,cx,4.2,cz,8);addSolid(cx-w/2,cz-d/2,cx+w/2,cz+d/2,h);UP.tower={x:cx,z:cz,h};continue;}
+    const lots=Math.random()<0.25?[[cx,cz,48,48]]:[[cx-14,cz-14,24,24],[cx+14,cz-14,24,24],[cx-14,cz+14,24,24],[cx+14,cz+14,24,24]];
+    for(const[lx,lz,lw,ld]of lots){const w=lw-rnd(0,5),d=ld-rnd(0,5);const h=Math.max(8,rnd(10,28)+(1-Math.min(1,dc))*rnd(10,65));const p=Math.random()<0.7?pal:Math.floor(Math.random()*3);
+      upBox(sec,'shop'+p,w,4.2,d,lx,0,lz,4);upBox(sec,'fac'+p,w,h-4.2,d,lx,4.2,lz,8);addSolid(lx-w/2,lz-d/2,lx+w/2,lz+d/2,h);
+      if(h>40&&Math.random()<0.5){upBox(sec,'fac'+p,w*0.4,10,d*0.4,lx,h,lz,8);}}}
+  UP.meshes=upFinish();
+  // street lamps
+  {const n=lamps.length;const pg=new THREE.BoxGeometry(0.25,6,0.25),hg=new THREE.BoxGeometry(1,0.3,1);const po=new THREE.InstancedMesh(pg,new THREE.MeshLambertMaterial({color:0x555560}),n),ho=new THREE.InstancedMesh(hg,new THREE.MeshBasicMaterial({color:0xfff2b0}),n);
+    const M=new THREE.Matrix4();lamps.forEach((l,i)=>{M.makeTranslation(l[0],3,l[1]);po.setMatrixAt(i,M);M.makeTranslation(l[0],6.1,l[1]);ho.setMatrixAt(i,M);});g.add(po);g.add(ho);}
+  // park trees
+  if(pTrees.length){const n=pTrees.length;const tr=new THREE.InstancedMesh(new THREE.BoxGeometry(0.6,2.6,0.6),new THREE.MeshLambertMaterial({color:new THREE.Color(0x6b4a2b).convertSRGBToLinear()}),n),lv=new THREE.InstancedMesh(new THREE.ConeGeometry(2.2,5,7),new THREE.MeshLambertMaterial({color:new THREE.Color(0x2f7a35).convertSRGBToLinear()}),n);
+    const M=new THREE.Matrix4(),S=new THREE.Matrix4();pTrees.forEach((t,i)=>{S.makeScale(t[2],t[2],t[2]);M.makeTranslation(t[0],1.3*t[2],t[1]).multiply(S);tr.setMatrixAt(i,M);M.makeTranslation(t[0],4.8*t[2],t[1]).multiply(S);lv.setMatrixAt(i,M);addSolid(t[0]-0.4,t[1]-0.4,t[0]+0.4,t[1]+0.4,6);});g.add(tr);g.add(lv);}
+  // parked cars (one merged mesh with vertex colors)
+  {const pos=[],nor=[],col=[],idx=[];const add=(w,h,d,x,y,z,ry,c)=>{const bg=new THREE.BoxGeometry(w,h,d);const P=bg.attributes.position,N=bg.attributes.normal,base=pos.length/3;const cs=Math.cos(ry),sn=Math.sin(ry);const C=new THREE.Color(c).convertSRGBToLinear();
+      for(let i=0;i<P.count;i++){const px=P.getX(i),pz=P.getZ(i);pos.push(x+px*cs+pz*sn,y+P.getY(i),z-px*sn+pz*cs);const nx=N.getX(i),nz=N.getZ(i);nor.push(nx*cs+nz*sn,N.getY(i),-nx*sn+nz*cs);col.push(C.r,C.g,C.b);}
+      const ix=bg.index;for(let i=0;i<ix.count;i++)idx.push(ix.getX(i)+base);bg.dispose();};
+    for(const[x,z,ry,c]of cars){add(2.0,0.7,4.2,x,0.65,z,ry,c);add(1.7,0.6,2.2,x,1.25,z,ry,c);add(1.72,0.35,1.2,x,1.28,z,ry,0x9fd4ee);addSolid(x-(ry?2.2:1.1),z-(ry?1.1:2.2),x+(ry?2.2:1.1),z+(ry?1.1:2.2),1.8);}
+    const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));bg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));bg.setIndex(idx);bg.computeBoundingSphere();
+    g.add(new THREE.Mesh(bg,new THREE.MeshLambertMaterial({vertexColors:true})));}
+  // tower: antenna + blinking light + sign
+  if(UP.tower){const t=UP.tower;const a=box(0.8,22,0.8,0x888890,t.x,t.h+11,t.z,g);UP.light=box(1.8,1.8,1.8,sBas(0xff2020),t.x,t.h+23,t.z,g);
+    const s=makeSign('HOOD TOWER','#17324f','#ffd24a',16,3);scene.remove(s);s.position.set(t.x,t.h-6,t.z+15.2);g.add(s);}
+  const sg=makeSign('UPTOWN HOOD ->','#17324f','#ffd24a',8,1.6);scene.remove(sg);sg.position.set(0,3.8,-262);g.add(sg);box(0.3,3.8,0.3,0x666666,0,1.9,-262,g);
+  UP.built=true;}
+// ---- life: people and cars, only while you are in or near Uptown ----
+function upInside(x,z,pad){return x>UP.x0-pad&&x<UP.x1+pad&&z>UP.z0-pad&&z<UP.z1+pad;}
+function upSpawnPed(){const pl=player;const okb=UP.blocks.filter(b=>!b.skip&&!b.park&&Math.hypot(b.cx-pl.x,b.cz-pl.z)<150&&Math.hypot(b.cx-pl.x,b.cz-pl.z)>35);if(!okb.length)return null;const b=pick(okb);
+  const bi=Math.round((b.cx+216)/72),bj=Math.round((b.cz+216)/72);const p=spawnPed('ped',undefined,undefined,{bi,bj,s:rnd(0,212)});p.up=true;return p;}
+const UP_X=[],UP_Z=[];for(let m=-7;m<=6;m++)UP_X.push(72*m+36);for(let k=0;k<=6;k++)UP_Z.push(-540-72*k);
+function upSpawnCar(){const pl=player;let tries=0;while(tries++<12){const a=rint(1,UP_X.length-2),b=rint(1,UP_Z.length-2);const x=UP_X[a],z=UP_Z[b];if(Math.hypot(x-pl.x,z-pl.z)<50||Math.hypot(x-pl.x,z-pl.z)>220)continue;
+    const v=makeVehicle(pick(['sedan','sedan','van','taxi','sedan']),x,z,0,pick([0xd83a3a,0x2a7ae8,0xf0b020,0x2aa860,0xeeeeee,0x222226]));v.ai='event';v.up={a,b,da:pick([1,-1]),db:0,ta:a,tb:b};
+    if(Math.random()<0.5){v.up.da=0;v.up.db=pick([1,-1]);}
+    v.up.ta=clamp(a+v.up.da,0,UP_X.length-1);v.up.tb=clamp(b+v.up.db,0,UP_Z.length-1);if(v.up.ta===a&&v.up.tb===b)v.up.da*=-1;v.h=Math.atan2(v.up.da,v.up.db);return v;}return null;}
+function upDrive(v,dt){const u=v.up;const tx=UP_X[u.ta],tz=UP_Z[u.tb];const dx=u.ta-u.a,dz=u.tb-u.b;const rx=-dz*3.6,rz=dx*3.6;const gx=tx+rx,gz=tz+rz;
+  if(dist2(v.x,v.z,tx,tz)<12*12){const opts=[[1,0],[-1,0],[0,1],[0,-1]].filter(([p,q])=>!(p===-dx&&q===-dz)&&u.ta+p>=0&&u.ta+p<UP_X.length&&u.tb+q>=0&&u.tb+q<UP_Z.length);const[p,q]=pick(opts.length?opts:[[-dx,-dz]]);u.a=u.ta;u.b=u.tb;u.ta+=p;u.tb+=q;}
+  const th=Math.atan2(gx-v.x,gz-v.z);const df=angDiff(v.h,th);let thr=Math.abs(df)>0.5?0.3:0.55;
+  // stop for the player or another car right ahead
+  const f=vFwd(v);for(const o of V){if(o===v)continue;const ox=o.x-v.x,oz=o.z-v.z;const ah=ox*f.x+oz*f.z;if(ah>0&&ah<9&&Math.abs(ox*f.z-oz*f.x)<2.6){thr=-0.4;break;}}
+  driveVehicle(v,thr,clamp(df*2.5,-1,1),thr<0,dt);}
+function upTick(dt){if(!G.started)return;if(!UP.built){if(UP.tryT===undefined)UP.tryT=0;UP.tryT+=dt;if(UP.tryT<1.5||typeof HH==='undefined'||!HH.built)return;UP.built=true;try{upBuild();for(const j of UP_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);}catch(e){console.warn('uptown',e);}return;}
+  if(!UP.g)return;UP.t+=dt;const pl=G.car||player;const inD=upInside(pl.x,pl.z,0),nearD=upInside(pl.x,pl.z,260);
+  if(nearD!==UP.near){UP.near=nearD;UP.g.visible=nearD;}
+  if(UP.light)UP.light.visible=(Math.floor(UP.t*1.5)%2)===0;
+  if(inD)Jobs.add('upvisit',1);
+  if(!nearD){if(UP.peds.length||UP.cars.length)upClear();return;}
+  UP.spawnT-=dt;
+  if(UP.spawnT<=0){UP.spawnT=0.25;UP.peds=UP.peds.filter(p=>PEDS.includes(p));
+    if(UP.peds.length<30){const p=upSpawnPed();if(p)UP.peds.push(p);}
+    for(const p of UP.peds){if(p.state==='walk'&&Math.hypot(p.x-pl.x,p.z-pl.z)>190){const q=upSpawnPed();if(q){removePed(p);UP.peds[UP.peds.indexOf(p)]=q;}}}
+    UP.cars=UP.cars.filter(v=>V.includes(v));if(UP.cars.length<9){const v=upSpawnCar();if(v)UP.cars.push(v);}
+    for(const v of UP.cars){if(Math.hypot(v.x-pl.x,v.z-pl.z)>300&&v!==G.car){removeVehicleSafe(v);}}}
+  for(const v of UP.cars)if(v.up&&v!==G.car&&!v.broken)upDrive(v,dt);}
+function removeVehicleSafe(v){try{scene.remove(v.o);const i=V.indexOf(v);if(i>=0)V.splice(i,1);}catch(e){}}
+function upClear(){for(const p of UP.peds)if(PEDS.includes(p))removePed(p);UP.peds=[];for(const v of UP.cars)if(v!==G.car)removeVehicleSafe(v);UP.cars=[];}
+const UP_JOBS=[{id:'upvisit',name:'Big City Visitor',desc:'Visit Uptown Hood, the big new downtown.',goal:1,reward:150}];
+{const _w=wepTick;wepTick=function(dt){_w(dt);try{upTick(dt);}catch(e){}};}
 
 // =====================================================================================
 // HOOD MALL TOP FLOOR (Irfan 2026-12-11: "mall upper section why cant enter there please let me enter there").
