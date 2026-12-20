@@ -4990,7 +4990,10 @@ function makeVehicle(type,x,z,h,col){const s=VSPEC[type];const v={type,spec:s,o:
     addWheel(v,-1.1,0.95,-1.1,0.95,0.6,false);addWheel(v,1.1,0.95,-1.1,0.95,0.6,false);addWheel(v,-0.85,0.5,1.4,0.5,0.35,true);addWheel(v,0.85,0.5,1.4,0.5,0.35,true);}
   else{const wr=s.wr;const lift=type==='monster'?1.4:type==='buggy'?0.35:0;const by=wr+0.25+lift;
     if(type==='buggy'){box(Wd*0.7,0.4,L*0.9,bm,0,by,0,v.body);for(const sx of[-0.6,0.6]){box(0.1,1.1,0.1,0x222222,sx,by+0.7,-0.3,v.body);box(0.1,0.1,1.6,0x222222,sx,by+1.25,0.2,v.body);}box(1.3,0.1,0.1,0x222222,0,by+1.25,-0.3,v.body);box(0.8,0.5,0.6,0x222222,0,by+0.45,-0.4,v.body);}
-    else if(type==='van'){box(Wd,1.9,L,bm,0,by+0.95,0,v.body);box(Wd*0.96,0.7,0.1,glassMat,0,by+1.4,L/2+0.01,v.body);box(Wd+0.02,0.5,L*0.3,glassMat,0,by+1.45,L*0.25,v.body);}
+    else if(type==='van'){box(Wd,1.9,L,bm,0,by+0.95,0,v.body);box(Wd*0.96,0.7,0.1,glassMat,0,by+1.4,L/2+0.01,v.body);box(Wd+0.02,0.5,L*0.3,glassMat,0,by+1.45,L*0.25,v.body);
+      for(const s of[-1,1]){box(0.04,0.22,L*0.9,0x2a6ad8,s*(Wd/2+0.01),by+0.7,0,v.body);box(0.04,1.2,0.05,0x222222,s*(Wd/2+0.01),by+0.95,L*0.02,v.body);box(0.22,0.28,0.12,0x222222,s*(Wd/2+0.2),by+1.35,L/2-0.5,v.body);}
+      box(0.05,1.4,0.04,0x222222,0,by+0.95,-L/2-0.01,v.body);box(Wd*0.95,0.28,0.2,0x2a2a2a,0,by+0.3,-L/2-0.05,v.body);box(Wd*0.95,0.28,0.2,0x2a2a2a,0,by+0.3,L/2+0.05,v.body);
+      box(Wd*0.8,0.08,0.1,0x555555,0,by+1.98,-L*0.3,v.body);box(Wd*0.8,0.08,0.1,0x555555,0,by+1.98,L*0.05,v.body);box(0.6,0.14,0.6,0xdddddd,0,by+1.99,-L*0.1,v.body);}
     else if(type==='pickup'||type==='monster'){box(Wd,0.75,L,bm,0,by+0.4,0,v.body);box(Wd*0.92,0.75,L*0.36,bm,0,by+1.15,L*0.08,v.body);box(Wd*0.88,0.6,0.1,glassMat,0,by+1.15,L*0.26+0.01,v.body);box(Wd*0.93,0.55,L*0.3,glassMat,0,by+1.15,L*0.08,v.body);box(Wd*0.9,0.4,L*0.38,0x222222,0,by+0.6,-L*0.28,v.body);
       if(type==='monster'){for(const sx of[-1,1])box(0.2,1.2,0.2,0x888888,sx*0.9,by-0.5,0,v.body);}}
     else{const low=type==='sports'?0.75:1;box(Wd,0.65*low,L,bm,0,by+0.32*low,0,v.body);const ch=0.6*low,cl=type==='sports'?L*0.4:L*0.5;box(Wd*0.88,ch,cl,bm,0,by+0.65*low+ch/2,-L*0.04,v.body);box(Wd*0.9,ch*0.8,cl*1.01,glassMat,0,by+0.65*low+ch/2,-L*0.04,v.body);box(Wd*0.8,ch*0.8,0.1,glassMat,0,by+0.65*low+ch/2,-L*0.04+cl/2,v.body);
@@ -8308,7 +8311,7 @@ const TV_FILL=['Local pigeon refuses to move for traffic. Again.','Mayor Goldman
   'Bigfoot seen wearing a hoodie. Experts: "it suits him".','Red Caps say their caps are "better than hoodies". Nobody agrees.','Hood Lake jet ski races are back this weekend.','City Hall says nothing is hidden behind City Hall. Hmm.',
   'Missing: one golden token. Last seen on a roof.','Dog Buddy wins "Goodest Boy" award for 3rd year.','Snowboarders say Snow Mountain has "the best snow in town".','Taxi drivers ask hoodie kid to please stop borrowing taxis.'];
 function tvNews(s){TV.q.push(s);if(TV.q.length>6)TV.q.shift();}
-function tvTick(dt){if(!G.started)return;if(!TV.el){const e=document.createElement('div');e.id='hoodtv';e.style.cssText='position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:4;max-width:min(720px,92vw);display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.6);color:#fff;font:700 13px Arial;padding:5px 10px 5px 5px;border-radius:8px;pointer-events:none;transition:opacity .5s;opacity:0';
+function tvTick(dt){if(!G.started)return;if(!TV.el){const e=document.createElement('div');e.id='hoodtv';e.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:4;max-width:min(520px,44vw);display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.6);color:#fff;font:700 13px Arial;padding:5px 10px 5px 5px;border-radius:8px;pointer-events:none;transition:opacity .5s;opacity:0';
     e.innerHTML='<span style="background:#d02020;color:#fff;font:900 12px Arial;padding:3px 6px;border-radius:5px;white-space:nowrap">HOOD TV</span><span id="hoodtvT"></span>';document.body.appendChild(e);TV.el=e;}
   const hidden=BR.in||BC.in||rccIn()||SUB.in;TV.t-=dt;if(TV.t<=0){if(TV.cur){TV.cur=null;TV.el.style.opacity=0;TV.t=1;}else if(TV.q.length&&!hidden){TV.cur=TV.q.shift();$('hoodtvT').textContent=TV.cur;TV.el.style.opacity=1;TV.t=9;}}
   TV.fill-=dt;if(TV.fill<=0){TV.fill=rnd(50,80);if(!TV.q.length){const s=SEASON.cur;tvNews(Math.random()<0.25?['Spring is here. Flowers are blooming.','Summer heat! The Beach Party is ON at Hood Beach.','Autumn: pumpkins are popping up all over the city.','Winter: snow covers Hood City. Bundle up in a hoodie!'][s]:pick(TV_FILL));}}}
@@ -10699,11 +10702,11 @@ function stWorn(id){const a=stAcc(),it=ITEMS[id];return !!(it&&it.acc&&a[it.acc]
 function stWear(id){const a=stAcc(),it=ITEMS[id];if(!it||!it.acc)return;if(a[it.acc]===id){delete a[it.acc];feed('Took off the '+it.name+'.','#aaa');}else{a[it.acc]=id;feed('Wearing the '+it.name+'!','#7dff7d');play('cloth',0.5);}save();accVisual();}
 function stAccCheck(){const a=stAcc();for(const k in a)if(invCount(a[k])<1)delete a[k];}
 function accVisual(){const P=player.P;if(!P)return;for(const o of STF.accG)if(o.parent)o.parent.remove(o);STF.accG=[];stAccCheck();const a=stAcc();const add=(par,fn)=>{const g=new THREE.Group();par.add(g);fn(g);STF.accG.push(g);};
-  if(a.face==='glasses8')add(P.head,g=>{const Z=0.228,px=0.019,py=0.037,N=33;
+  if(a.face==='glasses8')add(P.head,g=>{const Z=0.228,px=0.024,py=0.024,N=33,OX=-0.058;
     // exact pixel pattern from the Deal With It SVG (Rones). # black, W white
     const G=['..#############################..','##......##W#W#########W#W######..','.........##W#W#####..##W#W####...','..........##W#W###....#######....','...........######................'];
-    for(let r=0;r<G.length;r++){let c=0;const y=0.36-r*py;while(c<N){const ch=G[r][c];if(ch==='#'||ch==='W'){let e=c;while(e<N&&(G[r][e]==='#'||G[r][e]==='W'))e++;box((e-c)*px,py,0.05,0x000000,((c+e)/2-N/2)*px,y,Z,g);c=e;}else c++;}
-      for(let c=0;c<N;c++)if(G[r][c]==='W')box(px,py,0.012,0xffffff,(c+0.5-N/2)*px,y,Z+0.032,g);}});
+    for(let r=0;r<G.length;r++){let c=0;const y=0.272-r*py;while(c<N){const ch=G[r][c];if(ch==='#'||ch==='W'){let e=c;while(e<N&&(G[r][e]==='#'||G[r][e]==='W'))e++;box((e-c)*px,py,0.05,0x000000,((c+e)/2-N/2)*px+OX,y,Z,g);c=e;}else c++;}
+      for(let c=0;c<N;c++)if(G[r][c]==='W')box(px,py,0.012,0xffffff,(c+0.5-N/2)*px+OX,y,Z+0.032,g);}});
   else if(a.face)add(P.head,g=>{box(0.42,0.04,0.03,0x111111,0,0.3,0.215,g);for(const s of[-1,1]){box(0.15,0.1,0.03,0x101018,s*0.1,0.26,0.225,g);box(0.05,0.03,0.01,0x6a8aff,s*0.12,0.28,0.242,g);}});
   if(a.head)add(P.head,g=>{box(0.5,0.06,0.1,0x222222,0,0.57,0,g);for(const s of[-1,1]){box(0.06,0.24,0.1,0x222222,s*0.27,0.42,0,g);box(0.08,0.2,0.2,0xff5ab0,s*0.29,0.25,0,g);}});
   if(a.neck)add(P.body,g=>{const gm=new THREE.MeshLambertMaterial({color:0xffc000,emissive:0x553300});for(let i=0;i<7;i++){const t=(i-3)/3;const l=box(0.07,0.05,0.04,gm,t*0.15,1.52-(1-t*t)*0.16,0.2,g);}const pd=box(0.12,0.14,0.04,gm,0,1.32,0.21,g);});
