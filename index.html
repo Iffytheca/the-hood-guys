@@ -13110,10 +13110,11 @@ function bmBankBuild(){if(BM.bankBuilt)return;BM.bankBuilt=true;const X=BM.BX,Z=
   zoneAdopt('bm',n0);}
 function bmBankReset(){BM.open=false;BM.alarm=false;BM.at=0;BM.taken=0;if(BM.vdoor)BM.vdoor.rotation.y=0;if(BM.vsol&&BM.sav){BM.vsol.x0=BM.sav[0];BM.vsol.z0=BM.sav[1];BM.vsol.x1=BM.sav[2];BM.vsol.z1=BM.sav[3];}
   for(const c of BM.coins){c.on=true;c.g.visible=true;c.p.r=1.5;}for(const g of BM.guards){g.down=0;g.hp=8;g.x=BM.BX+g.hx;g.z=BM.BZ+g.hz;g.P.root.position.set(g.x,0,g.z);g.P.body.position.y=0;g.P.body.rotation.x=0;}}
-function bmBankEnter(d){if(G.wanted>=1){feed('Not with cops chasing you! Lose them first.','#ff9');return;}if(d.cool>0)return;closePanels();BM.bd=d;
-  fadeDo(()=>{bmBankBuild();bmBankReset();b3Enter(BM,BM.BX,BM.BZ+10,Math.PI,'CITY BANK');Cam.yaw=Math.PI;feed('Walk to the vault door at the back (the big steel one) and hold E to drill it. Guards will come!','#ffd21f');});}
+function bmBankEnter(d){if(d.cool>0)return;closePanels();BM.bd=d;const hotIn=G.wanted>=1;
+  fadeDo(()=>{bmBankBuild();bmBankReset();if(hotIn){BM.at=45;BM.alarm=true;feed('The cops saw you go in! Be quick, they are outside.','#ff8080');}b3Enter(BM,BM.BX,BM.BZ+10,Math.PI,'CITY BANK');Cam.yaw=Math.PI;feed('Walk to the vault door at the back (the big steel one) and hold E to drill it. Guards will come!','#ffd21f');});}
 function bmBankLeave(forced){const d=BM.bd||W.interact.find(q=>q.kind==='bank')||{x:0,z:0};const hot=BM.alarm||BM.taken>0;holdAct=null;try{$('bar').classList.add('hide');}catch(e){}
-  fadeDo(()=>{BM.in=false;b3Leave(d.x,d.z+4,0);if(hot)setWantedAtLeast(4,forced?'The police were waiting outside!':'The bank alarm is ringing!');if(BM.taken>0){d.cool=240;feed('Take the money bag to your HIDEOUT (H on the map).','#ffe9a8');}});}
+  fadeDo(()=>{BM.in=false;b3Leave(d.x,d.z+4,0);if(hot){setWantedAtLeast(4,forced?'The police were waiting outside!':'The bank alarm is ringing!');bmCopsAtDoor(d);}if(BM.taken>0){d.cool=240;feed('Take the money bag to your HIDEOUT (H on the map).','#ffe9a8');}});}
+function bmCopsAtDoor(d){try{for(const[ox,oz]of[[-9,16],[9,18],[0,26]]){const x=d.x+ox,z=d.z+oz;const v=makeVehicle('police',x,z,Math.atan2(d.x-x,d.z-z),0x15151a);v.ai='police';v.driver=true;v.spec=Object.assign({},VSPEC.police,{max:VSPEC.police.max+G.wanted*2.5});COPS.push(v);}}catch(e){}}
 function bmHasVex(){return crewSv().some(m=>m.type==='dealer');}
 function bmDrillDone(){BM.open=true;BM.vdoor&&(BM.vdoor.rotation.y=1.45);if(BM.vsol){BM.vsol.x1=BM.vsol.x0-1;BM.vsol.z1=BM.vsol.z0-1;}showMsg('THE VAULT IS OPEN!',2.5);SFX.win();feed('Grab the gold coins! Hurry, the alarm is ringing.','#ffd21f');}
 {const _h=heistDone;heistDone=function(k,d){if(k==='vaultdrill'){bmDrillDone();return;}return _h.apply(this,arguments);};}
