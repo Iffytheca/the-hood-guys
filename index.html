@@ -15287,8 +15287,8 @@ function alVanModel(col,brand){const g=new THREE.Group();alBox(2.1,1.9,3.3,0xf4f
   for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(3.0,1.1),new THREE.MeshBasicMaterial({map:t}));p.position.set(s*1.07,1.6,-0.6);p.rotation.y=s*Math.PI/2;g.add(p);}
   g.userData.hz=[];for(const[x,z]of[[-0.9,-2.3],[0.9,-2.3]]){g.userData.hz.push(alBox(0.2,0.2,0.1,new THREE.MeshBasicMaterial({color:0xff8a00}),x,0.9,z,g));}return g;}
 function alBuildVans(){const brands=[['HOOD EXPRESS',0xd8332a],['FRESH DROP',0x2fa84f],['QUICK BOX',0x2a6ad0],['PIZZA RUN',0xe8a020]];
-  for(let k=0;k<10;k++){const i=Math.floor(Math.random()*NB),j=Math.floor(Math.random()*NB),side=k%4,u=rnd(-12,12);const[x,z,fa]=bzSide(bcx(i),bcx(j),side,u,28.2);const br=brands[k%4];const g=alVanModel(br[1],br[0]);g.position.set(x,0,z);g.rotation.y=fa+Math.PI/2*(side<2?1:-1)+(side===1||side===3?Math.PI:0);g.visible=false;scene.add(g);
-    const along=side<2;addSolid(x-(along?2.4:1.1),z-(along?1.1:2.4),x+(along?2.4:1.1),z+(along?1.1:2.4),2.2,'van');
+  for(let k=0;k<10;k++){const i=Math.floor(Math.random()*NB),j=Math.floor(Math.random()*NB),side=k%4,u=rnd(-12,12);const[x,z,fa]=bzSide(bcx(i),bcx(j),side,u,28.2);const br=brands[k%4];let g=alVanModel(br[1],br[0]);g.position.set(x,0,z);g.rotation.y=fa+Math.PI/2*(side<2?1:-1)+(side===1||side===3?Math.PI:0);let g2=g;try{const rv=makeVehicle('van',x,z,g.rotation.y,br[1]);rv.ai=null;rv.keep=true;rv.pin=[x,z,g.rotation.y];(window.HHPIN=window.HHPIN||[]).push(rv);g2=new THREE.Group();g2.position.set(x,0,z);g2.rotation.y=g.rotation.y;g2.userData.hz=[];}catch(e){g2=null;}
+    if(g2){g=g2;}else{g.visible=false;scene.add(g);const along=side<2;addSolid(x-(along?2.4:1.1),z-(along?1.1:2.4),x+(along?2.4:1.1),z+(along?1.1:2.4),2.2,'van');}
     // delivery person + box
     const P=makePerson({shirt:br[1],pants:0x333a44,cap:br[1]});P.root.visible=false;scene.add(P.root);const box=alBox(0.5,0.4,0.5,0xb8884a,0,1.1,0.4,P.root);
     const nx=Math.sin(fa),nz=Math.cos(fa);// toward road; building is opposite
