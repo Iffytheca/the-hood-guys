@@ -13185,7 +13185,7 @@ function tgSplat(x,z,col,r){const m=new THREE.Mesh(new THREE.CircleGeometry(r,10
 function tgBall(col,sp){const m=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:col}));m.scale.setScalar(0.45);m.position.set(TG.x,TG.y+2.4,TG.z);scene.add(m);const dx=player.x-TG.x,dz=player.z-TG.z,d=Math.hypot(dx,dz)||1;TG.balls.push({m,vx:dx/d*sp,vz:dz/d*sp,t:4,col});}
 function tgStart(){
   if(TG.on)return;TG.on=true;TG.hp=TG.max;TG.st='fight';TG.t=0;TG.tele=3;TG.trick=3;TG.x=TG.bx;TG.z=TG.bz+2.5;TG.y=0;TG.P.root.visible=true;TG.P.dizzy.visible=false;TG.box.visible=false;
-  puff(TG.bx,1.5,TG.bz,0xffffff,2,1.2,2,0.8);feed('TEMU GOJO: "Behold, the strongest sorcerer, from a different website."','#b080ff');showMsg('TEMU GOJO',2);
+  puff(TG.bx,1.5,TG.bz,0xffffff,2,1.2,2,0.8);feed('TEMU GOJO: "Throughout heaven and earth, I alone am the honored one. Shipping takes 3 to 5 weeks."','#b080ff');showMsg('TEMU GOJO',2);
 }
 function tgHit(n){if(!TG.on||TG.st==='down')return;TG.hp-=n;popText(pick(['OW!','NOT THE HAIR!','MY WARRANTY!','THAT WAS A TRICK!']),TG.x,5,TG.z,'#c8a0ff',0.8);dinoBarSet('TEMU GOJO',Math.max(0,TG.hp/TG.max));
   if(TG.hp<=0){TG.st='down';TG.t=0;TG.orbs&&(TG.orbs.visible=false);
@@ -13220,7 +13220,11 @@ function tgTick(dt){
     if(TG.trick<=0){TG.trick=rnd(2.2,3.4);const r=Math.random();
       if(r<0.4){tgBall(0xff2040,9);popText('RED!',TG.x,5,TG.z,'#ff4060',0.8);}
       else if(r<0.75){tgBall(0x2060ff,9);popText('BLUE!',TG.x,5,TG.z,'#4080ff',0.8);}
-      else{for(let i=0;i<14;i++)puff(TG.x+rnd(-1.5,1.5),rnd(2,4),TG.z+rnd(-1.5,1.5),pick([0xff3050,0x3060ff,0xffe030,0x40d060,0xff80d0]),0.35,1.8,-1,0.9);popText(pick(['CONFETTI!','A COIN BEHIND YOUR EAR!','PICK A CARD!','FAKE FLOWERS!']),TG.x,5,TG.z,'#ffe030',0.9);
+      else if(r<0.82){popText('NAH, I\'D WIN.',TG.x,5,TG.z,'#fff',1.1);TG.P.armR.rotation.x=-2.6;for(let i=0;i<8;i++)puff(TG.x+rnd(-1,1),rnd(1,3),TG.z+rnd(-1,1),0xffffff,0.5,1.2,1.5,0.7);}
+      else if(r<0.88){popText('INFINITY! (a hula hoop)',TG.x,5,TG.z,'#8cf',1.1);const h=new THREE.Mesh(new THREE.TorusGeometry(1.6,0.12,6,16),new THREE.MeshBasicMaterial({color:0x66ccff}));h.rotation.x=Math.PI/2;h.position.set(TG.x,TG.y+1.4,TG.z);scene.add(h);setTimeout(()=>scene.remove(h),1500);}
+      else if(r<0.94){popText('DOMAIN EXPANSION: CARDBOARD BOX',TG.x,5.5,TG.z,'#e8c080',1.2);const bx=new THREE.Mesh(new THREE.BoxGeometry(7,4,7),new THREE.MeshBasicMaterial({color:0xb98a50,transparent:true,opacity:0.35,side:THREE.DoubleSide}));bx.position.set(TG.x,2,TG.z);scene.add(bx);setTimeout(()=>scene.remove(bx),1800);if(d<6&&!G.car){player.hp-=2;}}
+      else{popText(pick(['I AM THE STRONGEST (rated 3 stars)','LIMITLESS (battery at 4%)','BLINDFOLD OFF... still blind','THIS IS MY FREE TRIAL FORM']),TG.x,5,TG.z,'#ffe0ff',1.0);
+      for(let i=0;i<14;i++)puff(TG.x+rnd(-1.5,1.5),rnd(2,4),TG.z+rnd(-1.5,1.5),pick([0xff3050,0x3060ff,0xffe030,0x40d060,0xff80d0]),0.35,1.8,-1,0.9);popText(pick(['CONFETTI!','A COIN BEHIND YOUR EAR!','PICK A CARD!','FAKE FLOWERS!']),TG.x,5,TG.z,'#ffe030',0.9);
         if(d<6&&!G.car){player.hp-=3;knockPlayer(0.2,TG.x,TG.z);}}}
     if(TG.cool<=0&&TG.t>8&&Math.random()<dt*0.25){TG.st='purple';TG.t=0;TG.cool=14;TG.px=player.x;TG.pz=player.z;
       if(!TG.orbs){const g=new THREE.Group();const a=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:0x2060ff}));const b=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:0xff2040}));g.add(a);g.add(b);TG.orbs=g;TG.oa=a;TG.ob=b;scene.add(g);
