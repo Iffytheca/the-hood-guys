@@ -13160,6 +13160,7 @@ function bmInit(){bmWrap();for(const j of[{id:'bmchop',name:'Chop Shop',desc:'Se
   if(!ZONES.some(z=>z.id==='bm'))ZONES.push({id:'bm',hit:(c)=>Math.abs(c.x-BM.BX)<45&&Math.abs(c.z-BM.BZ)<45,on:()=>BM.in});}
 
 // Temu Gojo: secret boss hiding in a cardboard box. Cheap magic tricks, paint "Hollow Purple".
+const TG_TRACK=true; // temporary tracker, set false (or delete tgTrack) to remove
 const TG={box:null,bx:0,bz:0,on:false,P:null,x:0,z:0,y:0,h:0,hp:40,max:40,st:'idle',t:0,cool:0,balls:[],orbs:null,splats:[],built:false,hide:0,tele:3,trick:4};
 XT.push({get on(){return TG.on&&TG.st!=='down';},get x(){return TG.x;},get y(){return TG.y+1.8;},get z(){return TG.z;},r:1.2,hh:2.4,hit(n){tgHit(n);}});
 function tgSv(){return SAVE.seen;}
@@ -13245,11 +13246,19 @@ function tgTick(dt){
   TG.x=Math.max(-900,Math.min(900,TG.x));
   P.root.position.set(TG.x,TG.y,TG.z);P.root.rotation.y=TG.h;
 }
+function tgTrack(dt){
+  if(!TG_TRACK||tgSv().tempugonjo||!TG.box||!TG.box.visible||TG.on){if(TG.beam)TG.beam.visible=false;if(TG.hud)TG.hud.style.display='none';return;}
+  const pl=G.car||player;
+  if(!TG.beam){const m=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,90,8,1,true),new THREE.MeshBasicMaterial({color:0xb060ff,transparent:true,opacity:0.35,depthWrite:false,fog:false}));m.position.set(TG.bx,45,TG.bz);scene.add(m);TG.beam=m;
+    const h=document.createElement('div');h.style.cssText='position:absolute;left:50%;top:64px;transform:translateX(-50%);font:900 15px Impact,Arial Black,sans-serif;color:#d8b0ff;text-shadow:0 2px 0 #000;pointer-events:none;z-index:5';$('hud').appendChild(h);TG.hud=h;}
+  TG.beam.visible=true;TG.beam.material.opacity=0.25+Math.sin(G.t*3)*0.1;
+  const d=Math.round(Math.hypot(pl.x-TG.bx,pl.z-TG.bz));TG.hud.style.display=d<6?'none':'block';TG.hud.textContent='TEMU GOJO BOX: '+d+' steps';
+}
 function tgInit(){
   if(!JOBS.some(x=>x.id==='tempugonjo'))JOBS.push({id:'tempugonjo',name:'Knockoff Sorcerer',desc:'Find the secret box in the city and beat Temu Gojo.',goal:1,reward:600});
   const _p=extraPlace3;extraPlace3=function(d){if(d&&d.kind==='tg_box'){tgStart();return true;}return _p(d);};
   const _l=extraLabel3;extraLabel3=function(d){if(d&&d.kind==='tg_box')return TG.box&&TG.box.visible?'Open the suspicious box':null;return _l(d);};
-  const _w=wepTick;wepTick=function(dt){_w(dt);try{if(!G.started)return;tgTick(dt);}catch(e){if(!TG.err){TG.err=1;console.warn('tg',e);}}};
+  const _w=wepTick;wepTick=function(dt){_w(dt);try{if(!G.started)return;tgTick(dt);tgTrack(dt);}catch(e){if(!TG.err){TG.err=1;console.warn('tg',e);}}};
 }
 
 // VERSION 2.0 "THE BLACK MARKET UPDATE" (v185, Irfan 2026-12-20: "make the version a big huge update"). One list, shown once on first launch and any time from the menu.
