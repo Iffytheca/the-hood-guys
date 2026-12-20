@@ -13247,7 +13247,7 @@ function hRoom(x0,z0,x1,z1,h,col,roof,door,floor){const t=0.8;const segs=[];
     const win=(px,pz,ry)=>{const f=hB(ry?0.2:2.2,1.9,ry?2.2:0.2,0x30343c,px,0,pz);return f;};
     const sides=[['N',x0,z0,x1,z0],['S',x0,z1,x1,z1],['W',x0,z0,x0,z1],['E',x1,z0,x1,z1]];
     for(const[sd,ax,az,bx,bz]of sides){const horiz=(sd==='N'||sd==='S');const L=horiz?bx-ax:bz-az;const n=Math.floor((L-3)/4);const dc=door&&door.side===sd?door.c:null;
-      for(let k=0;k<n;k++){const u=(horiz?ax:az)+2+(L-4)*(n>1?k/(n-1):0.5);if(dc!==null&&Math.abs(u-dc)<(door.w/2+4.5))continue;
+      for(let k=0;k<n;k++){const u=(horiz?ax:az)+2+(L-4)*(n>1?k/(n-1):0.5);if(dc!==null&&Math.abs(u-dc)<(door.w/2+3.4))continue;
         for(const y of rows){const gx=horiz?u:ax+(sd==='W'?-0.05:0.05),gz=horiz?az+(sd==='N'?-0.05:0.05):u;
           const fr=hB(horiz?2.2:0.2,1.9,horiz?0.2:2.2,0x30343c,gx,y,gz);const gl=hBas(horiz?1.8:0.12,1.5,horiz?0.12:1.8,0x9fd4ee,gx+(horiz?0:(sd==='W'?-0.06:0.06)),y,gz+(horiz?(sd==='N'?-0.06:0.06):0));}}}
   }catch(e){}}
@@ -13373,7 +13373,7 @@ function hhBuild(){const x0=1125,x1=1225,z0=-20,z1=70;hFence(x0,z0,x1,z1,'W',25,
   hSign('HARD HATS ONLY','#ffd24a','#222',6,1.2,1118,3.4,25,-Math.PI/2);hSpot(1131,25,'hh_build','Foreman Fred',3);}
 // ---------------- museum ----------------
 function hhMuseum(){const x0=1116,x1=1152,z0=100,z1=140;hRoom(x0,z0,x1,z1,11,0xe8e0cc,0x9a8e72,{side:'W',c:120,w:6},0xb8a888);
-  for(let i=0;i<5;i++)hCyl(0.9,1,10,0xf0ead8,x0-1.6,5,z0+4+i*8,HH.g,12);hB(3,2,42,0xd8cfb4,x0-1.6,10.8,120);hSign('HOOD MUSEUM','#3a2a1a','#ffd24a',11,2,x0-0.3,9,120,-Math.PI/2);
+  for(let i=0;i<5;i++)hCyl(0.9,1,10,0xf0ead8,x0-1.6,5,z0+4+i*8,HH.g,12);hB(3,2,42,0xd8cfb4,x0-1.6,10.8,120);hSign('HOOD MUSEUM','#3a2a1a','#ffd24a',11,2,x0-1.6,12.6,120,-Math.PI/2);hB(0.4,1.2,0.4,0x555a66,x0-1.7,11.8,114);hB(0.4,1.2,0.4,0x555a66,x0-1.7,11.8,126);
   // dino skeleton
   const bx=1138,bz=120;for(let i=0;i<12;i++){hB(0.6,0.6,0.6,0xf4efe0,bx-9+i*1.2,3.2+Math.sin(i/2)*0.4,bz);if(i>1&&i<9)for(const s of[-1,1])hB(0.2,1.8,0.2,0xf4efe0,bx-9+i*1.2,2.2,bz+s*0.9);}
   hB(2.2,1.4,1.4,0xf4efe0,bx+3,4.2,bz);hB(1.2,0.8,1.2,0xf4efe0,bx+4.4,4.0,bz);for(const s of[-1,1])hB(0.5,3,0.6,0xf4efe0,bx-3,1.5,bz+s*1.0);hB(0.3,0.3,0.3,0x222222,bx+3.2,4.6,bz+0.7);
