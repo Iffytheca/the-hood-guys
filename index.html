@@ -12947,6 +12947,93 @@ function flTick(dt){if(!G.started)return;
 }
 {const _w=wepTick;wepTick=function(dt){_w(dt);try{flTick(dt);}catch(e){if(!FL.err){FL.err=1;console.warn('flame',e);}}};}
 
+// HOOD COURT (Irfan 2026-12-20): a courthouse with a funny judge, next to Hoodville Jail. After a bust you can ask for a trial
+// (fine, community service, or back to the cell), or visit any time for jury duty and silly trials. Cartoon only.
+const CRT={built:false,x:0,z:0,s:1,used:0,trial:0,judge:null,W:28,D:20,bangT:0,tried:0};
+function ctW(lx,lz){return[CRT.x+CRT.s*lx,CRT.z+CRT.s*lz];}
+function ctSolid(x0,z0,x1,z1,h){const a=ctW(x0,z0),b=ctW(x1,z1);addSolid(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1]),h,'wall');}
+function ctSite(){const W=CRT.W+6,D=CRT.D+10;const jx=JAIL.x,jz=JAIL.z;let best=null,bd=1e9;
+  for(let x=jx-170;x<=jx+170;x+=6)for(let z=jz-60;z<=jz+130;z+=6){const d=Math.hypot(x-jx,z-jz);if(d<JAIL.S+30||d>=bd)continue;
+    if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.R+40)continue;let ok=true;
+    for(let a=-W/2;a<=W/2&&ok;a+=4)for(let b=-D/2;b<=D/2;b+=4){const px=x+a,pz=z+b;if(solidHeightAt(px,pz)>0.3||Math.abs(heightAt(px,pz))>0.6||onRoad(px,pz)){ok=false;break;}}
+    if(ok){best={x,z};bd=d;}}
+  return best;}
+function ctBuild(){const st=ctSite();if(!st){CRT.built=true;CRT.fail=1;return;}CRT.x=st.x;CRT.z=st.z;CRT.s=JAIL.z>=st.z?1:-1;if(Math.abs(JAIL.z-st.z)<20)CRT.s=JAIL.x<st.x?-1:1;
+  const W=CRT.W,D=CRT.D;const g=new THREE.Group();g.position.set(CRT.x,0,CRT.z);g.rotation.y=CRT.s>0?0:Math.PI;scene.add(g);CRT.g=g;
+  const stone=0xe8e2d0,wood=0x6a4020,dark=0x4a2a14,gold=0xd4a020;
+  box(W+4,0.12,D+8,0xb8b4a8,0,0.06,2,g);                                   // plaza
+  box(W-1,0.06,D-1,0x9a7a52,0,0.15,0,g);box(3,0.07,D-6,0xa02828,0,0.2,1.5,g);  // floor + red aisle
+  box(W,7,0.6,stone,0,3.5,-D/2,g);ctSolid(-W/2,-D/2-0.3,W/2,-D/2+0.3,7);
+  for(const sx of[-1,1]){box(0.6,7,D,stone,sx*W/2,3.5,0,g);ctSolid(sx*W/2-0.3,-D/2,sx*W/2+0.3,D/2,7);
+    for(let k=0;k<3;k++)box(0.12,2.2,2.2,0x274a78,sx*(W/2-0.34),3.4,-5+k*5,g);}
+  box(W+2,0.8,D+2,0xd8d2c0,0,7.4,0,g);
+  for(let i=0;i<4;i++)box((W+2)*(1-i*0.22),0.9,1.4,0xd8d2c0,0,8.2+i*0.9,D/2+0.5,g);   // blocky pediment
+  box(W,0.9,1.5,stone,0,6.85,D/2+0.3,g);
+  const sg=makeSign('HOOD COURT','#2a2a40','#ffd24a',9,1.5);try{scene.remove(sg);}catch(e){}sg.position.set(0,6.85,D/2+1.12);g.add(sg);
+  for(let i=0;i<6;i++){const x=-11+i*4.4,z=D/2+0.4;box(1.0,6.0,1.0,0xf6f2e6,x,3.15,z,g);box(1.5,0.4,1.5,stone,x,0.35,z,g);box(1.5,0.4,1.5,stone,x,6.2,z,g);ctSolid(x-0.55,z-0.55,x+0.55,z+0.55,7);}
+  // judge's bench, witness stand, gallery, jury box
+  box(10,1.0,3.2,dark,0,0.65,-D/2+2.0,g);box(10,1.7,1.2,wood,0,1.0,-D/2+3.9,g);ctSolid(-5,-D/2+0.5,5,-D/2+4.5,2);
+  box(0.6,0.12,0.12,0x5a3a1a,1.8,1.9,-D/2+3.7,g);box(0.3,0.16,0.3,dark,2.3,1.9,-D/2+3.7,g);
+  box(2.4,1.4,2,wood,-8,0.85,-D/2+5.5,g);ctSolid(-9.2,-D/2+4.5,-6.8,-D/2+6.5,2);
+  for(let r=0;r<3;r++)for(const sx of[-1,1]){const x=sx*5,z=-1+r*3.4;box(6,0.5,0.9,wood,x,0.45,z,g);box(6,0.9,0.15,wood,x,1.0,z-0.4,g);ctSolid(x-3,z-0.5,x+3,z+0.5,1.2);}
+  box(0.3,1.0,5.6,wood,W/2-4.2,0.65,-1,g);ctSolid(W/2-4.4,-3.8,W/2-4.0,1.8,1.5);
+  for(let i=0;i<4;i++){const P=makePerson({shirt:pick([0xd05a5a,0x5a8ad0,0x5ad08a,0xd0b05a]),pants:0x2a3a5a});P.body.position.y=-0.42;P.legL.rotation.x=P.legR.rotation.x=-1.45;P.root.position.set(W/2-2.2,0.2,-3.3+i*1.8);P.root.rotation.y=-Math.PI/2;g.add(P.root);}
+  // scales of justice
+  box(0.25,3.2,0.25,gold,0,5.2,-D/2+0.5,g);box(4,0.2,0.2,gold,0,6.8,-D/2+0.5,g);for(const sx of[-1,1]){box(0.05,1.0,0.05,gold,sx*1.9,6.3,-D/2+0.5,g);box(1.3,0.12,0.7,gold,sx*1.9,5.8,-D/2+0.5,g);}
+  for(const sx of[-1,1]){const l=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:0xfff2c0}));l.scale.set(0.8,0.3,0.8);l.position.set(sx*6,6.7,0);g.add(l);}
+  // the judge
+  const J=makePerson({shirt:0x111118,pants:0x111118,skin:0xe0b08a});J.root.position.set(0,1.15,-D/2+1.8);g.add(J.root);box(0.56,0.2,0.56,0xf6f6f6,0,0.5,0,J.head);for(const sx of[-1,1])box(0.14,0.34,0.5,0xf6f6f6,sx*0.3,0.28,0,J.head);
+  const tg=textSprite('Judge Gavelston','#ffd060',0.4);tg.position.y=2.5;J.root.add(tg);CRT.judge=J;
+  const[ix,iz]=ctW(0,-D/2+6.5);W_interact_court(ix,iz);
+  CRT.built=true;}
+function W_interact_court(x,z){W.interact.push({x,z,r:4.5,kind:'court',name:'Judge Gavelston',cool:0});}
+function ctFront(){return ctW(0,CRT.D/2+4);}
+// ---------- the judge ----------
+const CT_CHARGES=['Being Way Too Hooded in a Public Place','Honking at a Pigeon','Suspicious Amounts of Zooming','Fighting a Bush (the bush won)','Unlicensed Dancing','Wearing Socks With Sandals Within City Limits','Borrowing a Car Without Saying Please','Yelling "Cowabunga" Near a Library'];
+const CT_CASES=[['The Case of the Missing Sandwich','Who ate Garry\'s sandwich? There are crumbs. And a very full pigeon.',['The pigeon did it','Garry ate it and forgot','It was never a sandwich']],
+ ['Man in Tiny Hat vs. The Wind','The wind keeps stealing his tiny hat. He wants the wind arrested.',['Arrest the wind','Buy a bigger hat','Hat is guilty']],
+ ['Who Stole Garry\'s Left Sock?','Garry has one sock and many questions.',['The dryer','A sock gremlin','Garry']],
+ ['The Hot Dog Question','Is a hot dog a sandwich? Both lawyers brought snacks.',['Yes, sandwich','No, hot dog is hot dog','Court needs lunch']],
+ ['Mr. Bob vs. His Own Reflection','Mr. Bob says the guy in the mirror is rude.',['Reflection is guilty','Bob is guilty','Mirror is cracked, case closed']]];
+function ctSv(){sv();if(!SAVE.court||typeof SAVE.court!=='object')SAVE.court={day:0,n:0,trials:0};return SAVE.court;}
+function ctBang(){try{const J=CRT.judge;if(J){J.armR.rotation.x=-2.2;CRT.bangT=0.5;}tone(180,0.1,'square',0.12,60);popText('ORDER!',player.x,2.9,player.z,'#ffd060',0.9);}catch(e){}}
+function ctFree(msg){closePanels();CRT.trial=0;if(msg)feed(msg,'#7dff7d');}
+function ctPanel(){const S=ctSv();
+  panel('HOOD COURT',c=>{
+    if(CRT.trial){ctTrialPanel(c);return;}
+    c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px;line-height:1.5">Judge Gavelston adjusts a very big wig. "Welcome to Hood Court. Please do not feed the lawyers."</div>');
+    row(c,'Jury duty','Hear a silly case. Earn $40 once per game day.',S.day===G.day?'Done today':'Serve',S.day===G.day?'d':'g',()=>{ctJury();},S.day===G.day);
+    row(c,'Silly trial','Get tried for something ridiculous. Might cost a little.','Take the stand','b',()=>{CRT.trial=2;ctPanel();});
+    row(c,'Clear my record','Pay the clerk to clear your wanted stars ($150 per star)',G.wanted>0?('$'+150*G.wanted):'No stars',G.wanted>0?'g':'d',()=>{const f=150*G.wanted;if(G.cash<f){feed('Not enough cash.','#f88');return;}cash(-f);G.wanted=0;G.maxWant=0;try{lostChase();}catch(e){}ctBang();feed('The clerk stamps your record. Wanted level cleared.','#7dff7d');closePanels();},G.wanted===0);});}
+function ctJury(){const S=ctSv();const k=CT_CASES[Math.floor(Math.random()*CT_CASES.length)];
+  panel('JURY DUTY',c=>{c.insertAdjacentHTML('beforeend','<div style="line-height:1.5;margin-bottom:8px"><b>'+k[0]+'</b><br>'+k[1]+'<br><i>How do you vote?</i></div>');
+    k[2].forEach(o=>row(c,o,'','Vote','g',()=>{if(S.day!==G.day){S.day=G.day;S.n++;cash(40);play('coin',0.4);save();}ctBang();closePanels();feed('The jury says: "'+o+'". Judge Gavelston: "Wise... enough. Here is your $40."','#ffe38a');}));});}
+function ctTrialPanel(c){const S=ctSv();const mode=CRT.trial; // 1 = after a bust, 2 = silly trial
+  if(!CRT.charge)CRT.charge=CT_CHARGES[Math.floor(Math.random()*CT_CHARGES.length)];
+  c.insertAdjacentHTML('beforeend','<div style="line-height:1.5;margin-bottom:8px">"You are charged with: <b>'+CRT.charge+'</b>. How do you plead?"</div>');
+  const verdict=(plea)=>{const r=Math.random();let out;CRT.charge=null;S.trials++;
+    if(plea==='guilty')out=r<0.55?'fine':'service';else if(plea==='notguilty')out=r<0.3?'free':r<0.7?'fine2':(mode===1?'jail':'fine2');else out=r<0.5?'free':'service';
+    ctBang();
+    if(out==='free'){ctFree('NOT GUILTY! Case dismissed. The judge pretends he knew all along.');return;}
+    if(out==='fine'||out==='fine2'){const f=out==='fine'?60:120;if(G.cash<f){out='service';}else{cash(-f);ctFree('Fined $'+f+'. You are free to go.');return;}}
+    if(out==='service'){ctService();return;}
+    if(out==='jail'){closePanels();CRT.trial=0;CRT.used=1;feed('The judge: "One night in the cell. Think about what you did."','#ffb070');if(mode===1)jailIn();else ctFree();}};
+  row(c,'Plead guilty','Honest. Smaller punishment.','Guilty','g',()=>verdict('guilty'));
+  row(c,'Plead not guilty','Gamble: dismissed, a bigger fine'+(mode===1?', or a night in jail':'')+'.','Not guilty','b',()=>verdict('notguilty'));
+  row(c,'Plead "hoodie"','The judge will not know what to do.','Hoodie','b',()=>verdict('hoodie'));}
+function ctService(){closePanels();CRT.trial=0;panel('COMMUNITY SERVICE',c=>{c.insertAdjacentHTML('beforeend','<div style="line-height:1.5;margin-bottom:8px">"You will sweep the courtroom floor." Judge Gavelston hands you a broom bigger than you are.<div style="background:#333;height:16px;border-radius:8px;margin-top:10px;overflow:hidden"><div id="ctBar" style="height:100%;width:0;background:#7dff7d"></div></div></div>');
+    let t=0;const iv=setInterval(()=>{if(!$('ctBar')){clearInterval(iv);return;}t+=0.2;$('ctBar').style.width=Math.min(100,t/8*100)+'%';if(t>=8){clearInterval(iv);try{play('levelup',0.4);}catch(e){}closePanels();feed('Community service done. The floor is very shiny. You are free.','#7dff7d');}},200);});}
+// ---------- from the jail ----------
+function ctGoCourt(){if(!CRT.built||CRT.fail){feed('The courthouse is closed today.','#f88');return;}closePanels();JAIL.in=false;CRT.used=1;CRT.trial=1;CRT.charge=null;
+  const[x,z]=ctW(0,-CRT.D/2+8);player.x=x;player.z=z;player.y=0;player.h=CRT.s>0?Math.PI:0;feed('Officer Pete walks you to Hood Court. The judge is already angry about lunch.','#ffe9a8');setTimeout(()=>{if(!G.paused)ctPanel();},400);}
+function ctInit(){
+  {const _l=extraLabel3;extraLabel3=function(d){if(d.kind==='court')return CRT.trial?'Press E: Face the judge':'Press E: Talk to Judge Gavelston';return _l(d);};}
+  {const _p=extraPlace3;extraPlace3=function(d){if(d.kind==='court'){ctPanel();return true;}return _p(d);};}
+  {const _i=extraIcons3;extraIcons3=function(l){_i(l);if(CRT.built&&!CRT.fail)l.push([CRT.x,CRT.z,'CT','#d8c8ff']);};}
+  {const _b=bailPanel;bailPanel=function(){_b.apply(this,arguments);try{if(CRT.built&&!CRT.fail&&!CRT.used){const c=document.querySelector('#pnl .box > div');if(c)row(c,'Ask for a trial','Go to Hood Court. Could be a fine, community service, or worse.','Court','b',()=>ctGoCourt());}}catch(e){}};}
+  {const _w=wepTick;wepTick=function(dt){_w(dt);try{if(!G.started)return;if(!CRT.built&&!CRT.tried&&G.t>3){CRT.tried=1;ctBuild();}if(CRT.bangT>0){CRT.bangT-=dt;if(CRT.bangT<=0&&CRT.judge)CRT.judge.armR.rotation.x=0;}}catch(e){if(!CRT.err){CRT.err=1;console.warn('court',e);}}};}
+}
+
 // 40 MORE REAL GUNS (v176, Irfan 2026-12-18 "hundreds of real guns, realistic models"). Models: Quaternius "Guns Pack 50" CC0 (guns/g50_*.glb, embedded by build.py).
 // Names are the real gun each model is shaped like. Stats follow the gun type. Models load through realguns.js (RG_FIT).
 const G50=[
@@ -16558,8 +16645,8 @@ function wantedTick(dt){G.bust=G.bustNear?G.bust+dt:Math.max(0,G.bust-dt*1.5);
     if(G.escapeT>need){if(G.maxWant>=3)Jobs.add('escape',1);if(MODE.id==='story'){sv();SAVE.stEsc=1;}G.wanted=0;G.maxWant=0;showMsg('YOU LOST THE COPS!',2.5);SFX.win();}}
   else $('stars').classList.remove('flash');}
 function lostChase(){for(const p of PEDS.slice())if(p.kind==='cop')removePed(p);}
-function busted(){G.bust=0;endRagdoll(player.P);player.state='foot';player.P.dizzy.visible=false;Stats.busted++;const lose=Math.floor(G.cash*0.25);SFX.busted();if(G.car)exitVehicle(true);G.cash-=lose;const bag=G.bag;G.bag=0;G.wanted=0;G.maxWant=0;lostChase();
-  cutscene('BUSTED!','The cops caught you. You paid a $'+lose+' fine'+(bag?' and they took the money bag':'')+'. They locked you up in <b>Hoodville Jail</b> (JL on the map).<br><br>Pay bail at the booth, sleep it off... or find a way out.',()=>{jailIn();});}
+function busted(){try{CRT.used=0;CRT.trial=0;}catch(e){}G.bust=0;endRagdoll(player.P);player.state='foot';player.P.dizzy.visible=false;Stats.busted++;const lose=Math.floor(G.cash*0.25);SFX.busted();if(G.car)exitVehicle(true);G.cash-=lose;const bag=G.bag;G.bag=0;G.wanted=0;G.maxWant=0;lostChase();
+  cutscene('BUSTED!','The cops caught you. You paid a $'+lose+' fine'+(bag?' and they took the money bag':'')+'. They locked you up in <b>Hoodville Jail</b> (JL on the map).<br><br>Pay bail at the booth, ask for a trial at Hood Court, sleep it off... or find a way out.',()=>{jailIn();});}
 function dinoReset(){if(DINO.state!=='sleep'&&DINO.state!=='gone'){DINO.state='sleep';DINO.P.root.visible=false;DINO.egg.visible=true;dinoBar(false);}}
 function knockedOut(){if(MECH.in)mechLeave(false);if(RB.on)rbLeave();if(RIDE.on)rideExit();dinoReset();const bag=G.bag;G.bag=0;G.wanted=0;G.maxWant=0;lostChase();if(G.car)exitVehicle(true);const lose=Math.min(G.cash,100);G.cash-=lose;
   cutscene('KNOCKED OUT','You saw too many stars and woke up at the Clinic. The bill was $'+lose+(bag?'. The money bag got lost.':'.'),()=>{player.x=W.clinic.x;player.z=W.clinic.z+1;player.y=0;player.hp=100;endRagdoll(player.P);player.state='foot';player.P.body.rotation.x=0;player.P.body.position.set(0,0,0);player.P.dizzy.visible=false;});}
@@ -16767,7 +16854,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){try{magInit();}catch(e){console.warn('mag',e);}try{bluPre();grnPre();tuPre();hcPre();}catch(e){console.warn('bluPre',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}try{hg23Init();}catch(e){console.warn('hg23',e);}try{fdInit();}catch(e){console.warn('fd',e);}try{bmInit();}catch(e){console.warn('bm',e);}try{c2Init();}catch(e){console.warn('c2',e);}try{mpInit();}catch(e){console.warn('mp',e);}try{offInit();}catch(e){console.warn('off',e);}try{rmInit();kbInit();alInit();cx2Init();bluInit();grnInit();tuInit();msInit();hcSetup();}catch(e){console.warn('rm',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){try{magInit();}catch(e){console.warn('mag',e);}try{bluPre();grnPre();tuPre();hcPre();}catch(e){console.warn('bluPre',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}try{hg23Init();}catch(e){console.warn('hg23',e);}try{fdInit();}catch(e){console.warn('fd',e);}try{bmInit();}catch(e){console.warn('bm',e);}try{c2Init();}catch(e){console.warn('c2',e);}try{mpInit();}catch(e){console.warn('mp',e);}try{ctInit();}catch(e){console.warn('court',e);}try{offInit();}catch(e){console.warn('off',e);}try{rmInit();kbInit();alInit();cx2Init();bluInit();grnInit();tuInit();msInit();hcSetup();}catch(e){console.warn('rm',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
