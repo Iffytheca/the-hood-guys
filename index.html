@@ -7711,7 +7711,7 @@ function gRead(){try{const K0=gK();const xx=localStorage.getItem(K0+'x');if(xx){
 function gTamperNote(){if(GUARD.tampered){GUARD.tampered=false;setTimeout(()=>gCaught('Your save was changed outside the game.'),2500);}}
 // keep values sane every 2 seconds
 function gCheck(){if(!G.started)return;
-  if(gDev()){if(SAVE.cheater||gCxOn())gPardon();G.cash=99999999;GUARD.cash=G.cash;}
+  if(gDev()){if(SAVE.cheater||gCxOn())gPardon();if(!SAVE.devCap2){SAVE.devCap2=1;G.cash=50000;}else if(G.cash<50000)G.cash=50000;GUARD.cash=G.cash;}
   else if(isFinite(G.cash)&&G.cash>9999999&&G.cash<=99999999)G.cash=9999999;
   if(!isFinite(G.cash)||G.cash>99999999||G.cash<-1e6)gCaught('Your cash was changed to an impossible number.');
   for(const k of['crates','hcrates']){if(SAVE[k]!=null&&(!isFinite(+SAVE[k])||+SAVE[k]>99))gCaught('You got a crazy number of crates.');}
@@ -13176,9 +13176,12 @@ function mpMake(){const R={};R.P=makePerson({shirt:0x3ad0c8,pants:0x2a3a5a,cap:n
   const g=new THREE.Group();const m=c=>new THREE.MeshLambertMaterial({color:c});const b=new THREE.Mesh(new THREE.BoxGeometry(2,0.8,4),m(0x3ad0c8));b.position.y=0.8;g.add(b);const t=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.7,2),m(0x2a8a86));t.position.set(0,1.45,-0.2);g.add(t);for(const sx of[-1,1])for(const sz of[-1.3,1.3]){const w=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.7,0.7),m(0x111111));w.position.set(sx*1.05,0.35,sz);g.add(w);}
   R.car=g;R.P.root.visible=false;g.visible=false;scene.add(R.P.root);scene.add(g);R.x=0;R.z=0;R.tx=0;R.tz=0;R.h=0;R.th=0;R.y=0;R.ty=0;return R;}
 function mpHideRemote(){const R=MP.remote;if(R){R.P.root.visible=false;R.car.visible=false;}}
+// friend is a shootable target (guns, bats, bombs); damage is applied on THEIR side so their health bar drops
+XT.push({get on(){return !!(MP.on&&MP.remote&&MP.remote.first);},get x(){return MP.remote.x;},get y(){return MP.remote.y+1.2;},get z(){return MP.remote.z;},r:0.8,hh:1.3,hit(n){const d=Math.round(Math.max(3,Math.min(45,n*5)));mpSend({t:'dmg',n:d});try{popText(pick(['POW!','BONK!','GOT YOU!']),MP.remote.x,3,MP.remote.z,'#ff8040',0.9);}catch(e){}}});
 function mpGot(m){if(!MP.remote)MP.remote=mp_make_safe();const R=MP.remote;
   if(m.t==='hi'){if(m.n&&R.tagName!==m.n){R.tagName=m.n;R.P.root.remove(R.tag);R.tag=textSprite(String(m.n).slice(0,14),'#9cf',0.55);R.tag.position.y=2.25;R.P.root.add(R.tag);}}
   else if(m.t==='s'){R.tx=m.x;R.ty=m.y;R.tz=m.z;R.th=m.h;R.car_=m.c;R.first||(R.x=m.x,R.z=m.z,R.y=m.y,R.h=m.h,R.first=1);R.seen=G.t;}
+  else if(m.t==='dmg'){const d=Math.max(1,Math.min(45,+m.n||0));if(G.car){G.car.hp-=d*0.5;try{shake(0.2);}catch(e){}}else{player.hp-=d;try{knockPlayer(0.3,R.x,R.z);shake(0.15);SFX.bonk&&SFX.bonk();}catch(e){}}try{popText('-'+d,player.x,2.8,player.z,'#ff4040',0.9);feed((R.tagName||'Your friend')+' hit you!','#ff8040');}catch(e){}}
   else if(m.t==='say'){popText(String(m.x).slice(0,40),R.x,3.2,R.z,'#9cf',0.9);}}
 function mp_make_safe(){return mpMake();}
 function mpTick(dt){const pl=G.car||player;
