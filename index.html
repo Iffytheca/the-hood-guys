@@ -13196,37 +13196,65 @@ function bmInit(){bmWrap();for(const j of[{id:'bmchop',name:'Chop Shop',desc:'Se
   if(!ZONES.some(z=>z.id==='bm'))ZONES.push({id:'bm',hit:(c)=>Math.abs(c.x-BM.BX)<45&&Math.abs(c.z-BM.BZ)<45,on:()=>BM.in});}
 
 // Multiplayer v1: peer-to-peer co-op (WebRTC data channel), no server. Pair with copy/paste codes.
-const MP={pc:null,ch:null,on:false,role:'',peers:{},sendT:0,name:'Player'+Math.floor(Math.random()*90+10),code:'',status:'Not connected',remote:null,last:null,ph:0};
+const MP_MAX=20;
+const MP={pc:null,ch:null,peers:[],rem:{},remList:[],myId:0,hostT:0,on:false,role:'',sendT:0,name:'Player'+Math.floor(Math.random()*90+10),code:'',status:'Not connected',remote:null,last:null,ph:0};
 const MP_ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}],iceCandidatePoolSize:2};
 function mpPack(d){return btoa(unescape(encodeURIComponent(JSON.stringify(d))));}
 function mpUnpack(s){return JSON.parse(decodeURIComponent(escape(atob(s.replace(/\s+/g,'')))));}
 function mpWaitIce(pc){return new Promise(res=>{if(pc.iceGatheringState==='complete')return res();const f=()=>{if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',f);res();}};pc.addEventListener('icegatheringstatechange',f);setTimeout(res,7000);});}
-function mpNew(){mpClose();const pc=new RTCPeerConnection(MP_ICE);MP.pc=pc;pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==='failed'&&!MP.on)MP.status='Could not connect (network blocked). Try again, or use a different network.';};pc.onconnectionstatechange=()=>{MP.status=pc.connectionState==='connected'?'Connected':pc.connectionState;if(['failed','disconnected','closed'].includes(pc.connectionState)&&MP.on){MP.on=false;mpHideRemote();try{feed('Your friend left the game.','#9cf');}catch(e){}}};return pc;}
-function mpChan(ch){MP.ch=ch;ch.onopen=()=>{MP.on=true;MP.status='Connected';try{showMsg('FRIEND CONNECTED!',2.5);feed('Multiplayer: your friend is in your city. Look for the name tag.','#9cf');}catch(e){}mpSend({t:'hi',n:MP.name});};ch.onclose=()=>{MP.on=false;mpHideRemote();};ch.onmessage=e=>{try{mpGot(JSON.parse(e.data));}catch(err){}};}
-function mpSend(o){try{if(MP.ch&&MP.ch.readyState==='open')MP.ch.send(JSON.stringify(o));}catch(e){}}
+function mpNew(){mpClose();const pc=new RTCPeerConnection(MP_ICE);MP.pc=pc;pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==='failed'&&!MP.on)MP.status='Could not connect (network blocked). Try again, or use a different network.';};pc.onconnectionstatechange=()=>{if(!MP.on)MP.status=pc.connectionState==='connected'?'Connected':pc.connectionState;};return pc;}
+function mpSendTo(p,o){try{if(p.ch&&p.ch.readyState==='open')p.ch.send(JSON.stringify(o));}catch(e){}}
+function mpSend(o){if(MP.role==='host'){for(const p of MP.peers)mpSendTo(p,o);}else if(MP.peers[0])mpSendTo(MP.peers[0],o);}
+function mpUpdOn(){MP.on=MP.peers.some(p=>p.open);if(MP.on)MP.status=MP.role==='host'?('Connected: '+(MP.peers.filter(p=>p.open).length+1)+' of '+MP_MAX+' players'):'Connected';}
+function mpChan(ch){const p={ch,id:null,name:'Player',st:null,open:false,R:null};MP.ch=ch;MP.peers.push(p);
+  ch.onopen=()=>{p.open=true;if(MP.role==='host'){let id=1;while(MP.peers.some(q=>q!==p&&q.id===id))id++;if(id>=MP_MAX){try{mpSendTo(p,{t:'full'});ch.close();}catch(e){}MP.peers.splice(MP.peers.indexOf(p),1);return;}p.id=id;mpSendTo(p,{t:'welcome',id,n:MP.name});}else{p.id=0;mpSend({t:'hi',n:MP.name});}
+    mpUpdOn();try{showMsg(MP.role==='host'?'A PLAYER JOINED!':'CONNECTED!',2);feed('Multiplayer: '+(MP.role==='host'?(MP.peers.filter(q=>q.open).length+1)+' players in your city.':'you are in the host\'s city.')+' Look for name tags.','#9cf');}catch(e){}};
+  ch.onclose=()=>{const wasOpen=p.open;p.open=false;const i=MP.peers.indexOf(p);if(i>=0)MP.peers.splice(i,1);if(p.id!=null&&p.id>0)mpDropRemote(p.id);if(MP.role!=='host')mpDropAll();mpUpdOn();if(wasOpen)try{feed(MP.role==='host'?((p.name||'A player')+' left.'):'The host left the game.','#9cf');}catch(e){}if(!MP.on)MP.status=MP.role==='host'&&MP.short?'Waiting for players. Code: '+MP.short:'Not connected';};
+  ch.onmessage=e=>{try{mpGot(JSON.parse(e.data),p);}catch(err){}};}
 async function mpHost(){const pc=mpNew();MP.role='host';mpChan(pc.createDataChannel('hg'));await pc.setLocalDescription(await pc.createOffer());await mpWaitIce(pc);MP.code=mpPack({d:pc.localDescription});return MP.code;}
 async function mpJoin(code){const pc=mpNew();MP.role='join';pc.ondatachannel=e=>mpChan(e.channel);const o=mpUnpack(code);await pc.setRemoteDescription(o.d);await pc.setLocalDescription(await pc.createAnswer());await mpWaitIce(pc);MP.code=mpPack({d:pc.localDescription});return MP.code;}
 async function mpFinish(code){const o=mpUnpack(code);await MP.pc.setRemoteDescription(o.d);}
-function mpClose(){try{if(MP.peer)MP.peer.destroy();}catch(e){}MP.peer=null;MP.short='';MP.moved=0;MP.remote&&(MP.remote.first=0);try{if(MP.ch)MP.ch.close();}catch(e){}try{if(MP.pc)MP.pc.close();}catch(e){}MP.pc=null;MP.ch=null;MP.on=false;MP.code='';MP.status='Not connected';mpHideRemote();}
+function mpClose(){try{if(MP.peer)MP.peer.destroy();}catch(e){}MP.peer=null;MP.short='';MP.moved=0;for(const p of MP.peers.slice()){try{p.ch.onclose=null;p.ch.close();}catch(e){}}MP.peers=[];try{if(MP.pc)MP.pc.close();}catch(e){}MP.pc=null;MP.ch=null;MP.on=false;MP.code='';MP.myId=0;MP.status='Not connected';mpDropAll();}
 function mpMake(){const R={};R.P=makePerson({shirt:0x3ad0c8,pants:0x2a3a5a,cap:null});R.P.root.scale.setScalar(1);const tg=textSprite('Friend','#9cf',0.38);tg.position.y=2.25;R.P.root.add(tg);R.tag=tg;
   const g=new THREE.Group();const m=c=>new THREE.MeshLambertMaterial({color:c});const b=new THREE.Mesh(new THREE.BoxGeometry(2,0.8,4),m(0x3ad0c8));b.position.y=0.8;g.add(b);const t=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.7,2),m(0x2a8a86));t.position.set(0,1.45,-0.2);g.add(t);for(const sx of[-1,1])for(const sz of[-1.3,1.3]){const w=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.7,0.7),m(0x111111));w.position.set(sx*1.05,0.35,sz);g.add(w);}
   R.car=g;R.P.root.visible=false;g.visible=false;scene.add(R.P.root);scene.add(g);R.x=0;R.z=0;R.tx=0;R.tz=0;R.h=0;R.th=0;R.y=0;R.ty=0;return R;}
-function mpHideRemote(){const R=MP.remote;if(R){R.P.root.visible=false;R.car.visible=false;}}
-// friend is a shootable target (guns, bats, bombs); damage is applied on THEIR side so their health bar drops
-XT.push({get on(){return !!(MP.on&&MP.remote&&MP.remote.first);},get x(){return MP.remote.x;},get y(){return MP.remote.y+1.2;},get z(){return MP.remote.z;},r:0.8,hh:1.3,hit(n){const d=Math.round(Math.max(3,Math.min(45,n*5)));mpSend({t:'dmg',n:d});try{popText(pick(['POW!','BONK!','GOT YOU!']),MP.remote.x,3,MP.remote.z,'#ff8040',0.9);}catch(e){}}});
-function mpGot(m){if(!MP.remote)MP.remote=mp_make_safe();const R=MP.remote;
-  if(m.t==='hi'){if(m.n&&R.tagName!==m.n){R.tagName=m.n;R.P.root.remove(R.tag);R.tag=textSprite(String(m.n).slice(0,14),'#9cf',0.38);R.tag.position.y=2.25;R.P.root.add(R.tag);}}
-  else if(m.t==='s'){R.tx=m.x;R.ty=m.y;R.tz=m.z;R.th=m.h;R.car_=m.c;if(!R.first){R.x=m.x;R.z=m.z;R.y=m.y;R.h=m.h;R.first=1;if(MP.role==='join'&&!G.car&&!MP.moved){MP.moved=1;player.x=m.x+3;player.z=m.z+3;}}R.seen=G.t;}
-  else if(m.t==='dmg'){const d=Math.max(1,Math.min(45,+m.n||0));if(G.car){G.car.hp-=d*0.5;try{shake(0.2);}catch(e){}}else{player.hp-=d;try{knockPlayer(0.3,R.x,R.z);shake(0.15);SFX.bonk&&SFX.bonk();}catch(e){}}try{popText('-'+d,player.x,2.8,player.z,'#ff4040',0.9);feed((R.tagName||'Your friend')+' hit you!','#ff8040');}catch(e){}}
-  else if(m.t==='say'){popText(String(m.x).slice(0,40),R.x,3.2,R.z,'#9cf',0.9);}}
-function mp_make_safe(){return mpMake();}
+function mpHideRemote(){for(const k in MP.rem){const R=MP.rem[k];R.P.root.visible=false;R.car.visible=false;}}
+function mpRemList(){MP.remList=Object.keys(MP.rem).map(Number).sort((a,b)=>a-b).map(k=>MP.rem[k]);}
+function mpDropRemote(id){const R=MP.rem[id];if(!R)return;try{scene.remove(R.P.root);scene.remove(R.car);}catch(e){}delete MP.rem[id];mpRemList();}
+function mpDropAll(){for(const k of Object.keys(MP.rem))mpDropRemote(k);}
+function mpGetRemote(id,name){let R=MP.rem[id];if(!R){R=mpMake();R.id=id;MP.rem[id]=R;mpRemList();}if(name&&R.tagName!==name){R.tagName=name;R.P.root.remove(R.tag);R.tag=textSprite(String(name).slice(0,14),'#9cf',0.38);R.tag.position.y=2.25;R.P.root.add(R.tag);}return R;}
+// every other player is a shootable target (guns, bats, bombs); damage is applied on THEIR side so their health bar drops
+for(let i=0;i<MP_MAX-1;i++)XT.push({get on(){const R=MP.remList[i];return !!(MP.on&&R&&R.first);},get x(){return MP.remList[i].x;},get y(){return MP.remList[i].y+1.2;},get z(){return MP.remList[i].z;},r:0.8,hh:1.3,hit(n){const R=MP.remList[i];if(!R)return;const d=Math.round(Math.max(3,Math.min(45,n*5)));mpSend({t:'dmg',to:R.id,n:d,f:MP.name});try{popText(pick(['POW!','BONK!','GOT YOU!']),R.x,3,R.z,'#ff8040',0.9);}catch(e){}}});
+function mpHurt(d,from){d=Math.max(1,Math.min(45,+d||0));const R=MP.remList[0]||{x:player.x,z:player.z};if(G.car){G.car.hp-=d*0.5;try{shake(0.2);}catch(e){}}else{player.hp-=d;try{knockPlayer(0.3,R.x,R.z);shake(0.15);SFX.bonk&&SFX.bonk();}catch(e){}}try{popText('-'+d,player.x,2.8,player.z,'#ff4040',0.9);feed((from||'Another player')+' hit you!','#ff8040');}catch(e){}}
+function mpSet(R,x,y,z,h,c){R.tx=x;R.ty=y;R.tz=z;R.th=h;R.car_=c;if(!R.first){R.x=x;R.z=z;R.y=y;R.h=h;R.first=1;}R.seen=G.t;}
+function mpGot(m,p){
+  if(MP.role==='host'){
+    if(m.t==='hi'){p.name=String(m.n||'Player').slice(0,14);}
+    else if(m.t==='s'){p.st=m;p.seen=G.t;}
+    else if(m.t==='dmg'){const to=+m.to;if(to===0)mpHurt(m.n,p.name);else{const q=MP.peers.find(z=>z.id===to);if(q)mpSendTo(q,{t:'dmg',n:m.n,f:p.name});}}
+    else if(m.t==='say'){try{const R=MP.rem[p.id];if(R)popText(String(m.x).slice(0,40),R.x,3.2,R.z,'#9cf',0.9);}catch(e){}for(const q of MP.peers)if(q!==p)mpSendTo(q,{t:'say',id:p.id,x:String(m.x).slice(0,40)});}
+  }else{
+    if(m.t==='welcome'){MP.myId=m.id;MP.hostName=m.n;}
+    else if(m.t==='full'){MP.status='That game is full (20 players).';try{feed('That game is full (20 players).','#ff8040');}catch(e){}}
+    else if(m.t==='all'){const seen={};for(const e of m.p){const id=e[0];if(id===MP.myId)continue;seen[id]=1;const R=mpGetRemote(id,e[1]);const first=!R.first;mpSet(R,e[2],e[3],e[4],e[5],e[6]);if(id===0&&first&&!G.car&&!MP.moved){MP.moved=1;player.x=e[2]+3;player.z=e[4]+3;}}
+      for(const k of Object.keys(MP.rem))if(!seen[k])mpDropRemote(k);}
+    else if(m.t==='dmg'){mpHurt(m.n,m.f);}
+    else if(m.t==='say'){try{const R=MP.rem[m.id];if(R)popText(String(m.x).slice(0,40),R.x,3.2,R.z,'#9cf',0.9);}catch(e){}}
+  }}
 function mpTick(dt){const pl=G.car||player;
-  if(MP.on){MP.sendT-=dt;if(MP.sendT<=0){MP.sendT=0.08;mpSend({t:'s',x:+pl.x.toFixed(2),y:+(pl.y||0).toFixed(2),z:+pl.z.toFixed(2),h:+(pl.h||0).toFixed(3),c:G.car?1:0});}}
-  const R=MP.remote;if(!R||!MP.on||!R.first){mpHideRemote();return;}
-  const k=Math.min(1,dt*10);const px=R.x,pz=R.z;R.x+=(R.tx-R.x)*k;R.z+=(R.tz-R.z)*k;R.y+=(R.ty-R.y)*k;R.h+=angDiff(R.h,R.th)*k;
-  const sp=Math.hypot(R.x-px,R.z-pz)/Math.max(dt,0.001);
-  if(R.car_){R.car.visible=true;R.P.root.visible=false;R.car.position.set(R.x,R.y,R.z);R.car.rotation.y=R.h;}
-  else{R.car.visible=false;R.P.root.visible=true;R.P.root.position.set(R.x,R.y,R.z);R.P.root.rotation.y=R.h;MP.ph+=dt*Math.min(sp,9)*1.3;try{animPerson(R.P,MP.ph,sp>0.5?(sp>5?0.9:0.5):0,dt,sp>5);}catch(e){}}
+  if(MP.on){MP.sendT-=dt;
+    if(MP.role==='host'){if(MP.sendT<=0){MP.sendT=0.1;
+      const arr=[[0,MP.name,+pl.x.toFixed(1),+(pl.y||0).toFixed(1),+pl.z.toFixed(1),+(pl.h||0).toFixed(2),G.car?1:0]];
+      for(const p of MP.peers){if(!p.open||!p.st)continue;if(G.t-(p.seen||0)>8)continue;arr.push([p.id,p.name,+p.st.x.toFixed(1),+p.st.y.toFixed(1),+p.st.z.toFixed(1),+p.st.h.toFixed(2),p.st.c]);}
+      mpSend({t:'all',p:arr});}
+      for(const p of MP.peers){if(!p.open||!p.st)continue;const R=mpGetRemote(p.id,p.name);mpSet(R,p.st.x,p.st.y,p.st.z,p.st.h,p.st.c);}
+    }else if(MP.sendT<=0){MP.sendT=0.08;mpSend({t:'s',x:+pl.x.toFixed(2),y:+(pl.y||0).toFixed(2),z:+pl.z.toFixed(2),h:+(pl.h||0).toFixed(3),c:G.car?1:0});}}
+  if(!MP.on){mpHideRemote();return;}
+  const k=Math.min(1,dt*10);
+  for(const R of MP.remList){if(!R.first){R.P.root.visible=false;R.car.visible=false;continue;}const px=R.x,pz=R.z;R.x+=(R.tx-R.x)*k;R.z+=(R.tz-R.z)*k;R.y+=(R.ty-R.y)*k;R.h+=angDiff(R.h,R.th)*k;
+    const sp=Math.hypot(R.x-px,R.z-pz)/Math.max(dt,0.001);
+    if(R.car_){R.car.visible=true;R.P.root.visible=false;R.car.position.set(R.x,R.y,R.z);R.car.rotation.y=R.h;}
+    else{R.car.visible=false;R.P.root.visible=true;R.P.root.position.set(R.x,R.y,R.z);R.P.root.rotation.y=R.h;R.ph=(R.ph||0)+dt*Math.min(sp,9)*1.3;try{animPerson(R.P,R.ph,sp>0.5?(sp>5?0.9:0.5):0,dt,sp>5);}catch(e){}}}
 }
 function mpCopy(id,btn){const el=$(id);el.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}try{if(navigator.clipboard)navigator.clipboard.writeText(el.value);ok=true;}catch(e){}if(btn)btn.textContent=ok?'Copied!':'Select and copy it';}
 function mpPoll(){const iv=setInterval(()=>{const st=$('mpSt');if(!st||!$('pnl')){clearInterval(iv);return;}st.textContent=MP.status;if(MP.on){clearInterval(iv);setTimeout(()=>{try{closePanels();}catch(e){}},900);}},500);}
@@ -13242,7 +13270,7 @@ function mpShortHost(cb){mpClose();if(typeof Peer==='undefined'){MP.status='Quic
   const tryId=(n)=>{let code='';for(let i=0;i<4;i++)code+=MP_ABC[Math.floor(Math.random()*MP_ABC.length)];
     const p=new Peer('hoodguys-'+code,Object.assign({config:MP_ICE,debug:0},window.__hgPeer||{}));MP.peer=p;MP.role='host';MP.status='Making your code...';
     p.on('open',()=>{MP.short=code;MP.status='Waiting for your friend. Tell them the code: '+code;cb&&cb(code);});
-    p.on('connection',conn=>{if(MP.ch&&MP.on){try{conn.close();}catch(e){}return;}mpChan(mpShortAdapt(conn));});
+    p.on('connection',conn=>{if(MP.peers.length>=MP_MAX-1){try{conn.on('open',()=>{conn.send(JSON.stringify({t:'full'}));setTimeout(()=>conn.close(),300);});}catch(e){}return;}mpChan(mpShortAdapt(conn));});
     p.on('error',e=>{if(e&&e.type==='unavailable-id'&&n<5){try{p.destroy();}catch(x){}tryId(n+1);}else{MP.status='Could not reach the matching service ('+(e&&e.type||'error')+'). Check your internet, or use the long codes below.';cb&&cb('');}});};
   tryId(0);}
 function mpShortJoin(code,cb){mpClose();code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==4){MP.status='The code has 4 letters or numbers.';return;}
@@ -13251,9 +13279,11 @@ function mpShortJoin(code,cb){mpClose();code=String(code||'').toUpperCase().repl
   p.on('open',()=>{const conn=p.connect('hoodguys-'+code,{serialization:'json',reliable:true});mpChan(mpShortAdapt(conn));to=setTimeout(()=>{if(!MP.on)MP.status='No answer. Check the code, and ask your friend to keep their Multiplayer window open.';},15000);});
   p.on('error',e=>{MP.status=(e&&e.type==='peer-unavailable')?'No game with the code '+code+'. Check the code, and make sure your friend pressed Host.':'Could not reach the matching service ('+(e&&e.type||'error')+'). Try the long codes below.';});}
 function mpPanel(){mpPoll();panel('MULTIPLAYER',c=>{
-  c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px;line-height:1.4">Play together in the same city (2 players). No server needed. One player is the <b>Host</b>, the other <b>Joins</b>. You trade two codes (send them to each other in chat). Status: <b id="mpSt">'+MP.status+'</b></div>');
-  if(MP.on){row(c,'Teleport to friend','Jump next to your friend','Go','g',()=>{const R=MP.remote;if(R&&R.first){player.x=R.x+2;player.z=R.z+2;if(G.car){G.car.x=R.x+4;G.car.z=R.z+4;}closePanels();}});
-    row(c,'Say hi','Shows a text above your friend','Wave','b',()=>{mpSend({t:'say',x:'Hi from '+MP.name+'!'});});
+  c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px;line-height:1.4">Play together in one city, up to 20 players. One player is the <b>Host</b>, everyone else <b>Joins</b> with the host code. If the host leaves, the game ends. Status: <b id="mpSt">'+MP.status+'</b></div>');
+  if(MP.on){const names=[MP.name+' (you)'].concat(MP.remList.map(R=>R.tagName||'Player'));
+    c.insertAdjacentHTML('beforeend','<div style="margin:6px 0;line-height:1.5"><b>'+(MP.role==='host'?'Your code: <span style="font:900 26px Impact,sans-serif;letter-spacing:4px">'+(MP.short||'(long codes)')+'</span>':'Connected')+'</b><br>Players ('+names.length+' of '+MP_MAX+'): '+names.join(', ')+'</div>');
+    row(c,'Teleport to a player','Jump next to the nearest player','Go','g',()=>{let best=null,bd=1e9;for(const R of MP.remList){if(!R.first)continue;const d=Math.hypot(R.x-player.x,R.z-player.z);if(d<bd){bd=d;best=R;}}if(best){player.x=best.x+2;player.z=best.z+2;if(G.car){G.car.x=best.x+4;G.car.z=best.z+4;}closePanels();}});
+    row(c,'Say hi','Shows a text above you for everyone','Wave','b',()=>{mpSend({t:'say',x:'Hi from '+MP.name+'!'});try{popText('Hi!',player.x,3.2,player.z,'#9cf',0.9);}catch(e){}});
     row(c,'Leave multiplayer','Disconnect','Leave','d',()=>{mpClose();closePanels();});return;}
   row(c,'QUICK HOST (easiest)','Get a 4 letter code and tell your friend','Host','g',()=>{const b=$('mpBox');b.innerHTML='Making your code...';mpShortHost(code=>{if(code)b.innerHTML='<div style="font:900 44px Impact,sans-serif;letter-spacing:8px;text-align:center;margin:8px 0">'+code+'</div><div style="text-align:center">Tell your friend this code. They press Multiplayer, type it and press Join. Keep this game open.</div>';else b.textContent=MP.status;});});
   row(c,'QUICK JOIN','Type your friend\'s 4 letter code','Join','b',()=>{const b=$('mpBox');b.innerHTML='<input id="mpCode" maxlength="4" placeholder="CODE" style="font:900 30px Impact,sans-serif;letter-spacing:6px;width:140px;text-transform:uppercase;text-align:center"> <button class="btn g" id="mpCodeGo">Join</button>';$('mpCodeGo').onclick=()=>{mpShortJoin($('mpCode').value);$('mpCodeGo').textContent='Joining...';};$('mpCode').focus();});
@@ -13267,7 +13297,7 @@ function mpInit(){
   setInterval(()=>{try{if(!G.started)return;const set=(id,t)=>{const b=$(id);if(b&&b.textContent!==t)b.textContent=t;};
     const cr=crewSv();set('bCrew',cr&&cr.length?'Crew ('+cr.length+')':'Crew');
     if(typeof BABY!=='undefined'&&BABY&&typeof petLv==='function')set('bPet','Pet (Lv '+petLv()+')');
-    const m=$('bMulti');if(m){set('bMulti',MP.on?'Multiplayer (ON)':'Multiplayer');m.classList.toggle('g',!!MP.on);}}catch(e){}},1500);
+    const m=$('bMulti');if(m){set('bMulti',MP.on?'Multiplayer ('+(MP.remList.length+1)+')':'Multiplayer');m.classList.toggle('g',!!MP.on);}}catch(e){}},1500);
   const _w=wepTick;wepTick=function(dt){_w(dt);try{if(G.started){mpTick(dt);}}catch(e){if(!MP.err){MP.err=1;console.warn('mp',e);}}};
 }
 
