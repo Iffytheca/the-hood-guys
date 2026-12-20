@@ -5663,8 +5663,8 @@ const FLAME_M=()=>new THREE.MeshBasicMaterial({color:0xffd040,transparent:true,o
 function flameEmit(yaw,tgt){const pl=player,fx=Math.sin(yaw),fz=Math.cos(yaw);const ox=pl.x+fx*1.3+Math.cos(yaw)*0.3,oz=pl.z+fz*1.3-Math.sin(yaw)*0.3,oy=pl.y+1.35;let dy=0;if(tgt){const d=Math.hypot(tgt.x-ox,tgt.z-oz)||1;dy=clamp((tgt.y-oy)/d,-0.5,0.5);}
   for(let k=0;k<2;k++){const m=new THREE.Mesh(SPH,FLAME_M());m.position.set(ox,oy,oz);m.scale.setScalar(0.3);scene.add(m);const sp=rnd(15,20);WFX.push({o:m,life:0.6,max:0.6,kind:'flame',vx:fx*sp+rnd(-2,2),vy:dy*sp+rnd(-0.5,1.5),vz:fz*sp+rnd(-2,2)});}}
 function flameHit(f,dt){const x=f.o.position.x,y=f.o.position.y,z=f.o.position.z;if(f.life<0.15)return;
-  if(solidHeightAt(x,z)>y){f.vx*=-0.2;f.vz*=-0.2;}
-  for(const p of PEDS){if(p.state==='down'||p.state==='fly')continue;if(Math.abs(p.x-x)<1.1&&Math.abs(p.z-z)<1.1&&y<p.y+2.3){if(!(p.hotT>G.t)){p.hotT=G.t+2.5;popText(pick(['HOT HOT HOT!','YOWCH!','TOASTY!','OW OW OW!']),p.x,2.8,p.z,'#ff8040',0.8);}knockPed(p,f.vx*0.3,4,f.vz*0.3);if(p.kind==='ped'&&G.t>(WS.witT||0)){WS.witT=G.t+4;witness(1,'Flamethrower!');}if(p.kind==='farmer')p.angry=20;}}
+  if(solidHeightAt(x,z)>y){f.vx*=-0.2;f.vz*=-0.2;if(typeof flIgnite==='function'&&f.life>0.1&&(f.o.position.y>0.2)){try{flIgnite(x,z,player.x,player.z);flWanted();}catch(e){}}}
+  for(const p of PEDS){if(p.state==='down'||p.state==='fly')continue;if(Math.abs(p.x-x)<1.1&&Math.abs(p.z-z)<1.1&&y<p.y+2.3){if(!(p.hotT>G.t)){p.hotT=G.t+2.5;popText(pick(['HOT HOT HOT!','YOWCH!','TOASTY!','OW OW OW!']),p.x,2.8,p.z,'#ff8040',0.8);}try{flPanic(p);}catch(e){}if(p.kind==='ped'&&G.t>(WS.witT||0)){WS.witT=G.t+4;witness(1,'Flamethrower!');}if(p.kind==='farmer')p.angry=20;}}
   for(const e of DEER){if(e.state!=='fly'&&e.state!=='down'&&Math.abs(e.x-x)<1.2&&Math.abs(e.z-z)<1.2)knockDeer(e,f.vx*0.3,5,f.vz*0.3,'HOT HOT!','#ff8040');}
   for(const c of W.cows){const cp=c.o.position;if(!(c.stun>0)&&Math.abs(cp.x-x)<1.4&&Math.abs(cp.z-z)<1.4){c.stun=4;c.vx=f.vx*0.3;c.vz=f.vz*0.3;c.vy=5;SFX.moo();popText('HOT MOO!',cp.x,3,cp.z,'#ff8040',0.8);}}
   for(const v of V){if(v===G.car)continue;if(dist2(v.x,v.z,x,z)<v.r*v.r&&y<v.y+2.6){v.hp-=dt*12;if(v.hp<=0&&!v.broken){breakVehicle(v);if(v.type!=='plane')explode(v.x,1,v.z,6,0.6,true);}if(v.ai==='police'&&!(v.hotT>G.t)){v.hotT=G.t+3;addWanted(1,'You torched a cop car!',true);}}}
@@ -12916,6 +12916,36 @@ function ngUdderGun(){const g=new THREE.Group(),M=RG2M;
     else if(h.kind==='xt')h.obj.hit(0.2,h);
     return;}
   return _i.apply(this,arguments);};}
+
+// FLAMETHROWER upgrade (Irfan 2026-12-20; the weapon itself is in weapons.js, type 'flame'): sets buildings on fire (they burn for a while, then recover) and people run away.
+// Cartoon only: nobody is ever hurt, injured or knocked down. Blocky voxel flames, bloodless.
+const FL={pr:[],patches:[],last:0,warnT:0,mats:null};
+function flMats(){if(!FL.mats){const L=c=>new THREE.Color(c).convertSRGBToLinear();const m=c=>new THREE.MeshBasicMaterial({color:L(c),transparent:true,opacity:0.95,depthWrite:false});FL.mats={red:m(0xd01808),orange:m(0xff6a00),yellow:m(0xffc000),smoke:new THREE.MeshBasicMaterial({color:L(0x444444),transparent:true,opacity:0.5,depthWrite:false})};}return FL.mats;}
+// a patch of fire on a wall: lives a while, flickers, then burns out (the building itself is never changed)
+function flIgnite(x,z,fromx,fromz,gen){gen=gen||0;const M=flMats();
+  for(const p of FL.patches)if(Math.hypot(p.x-x,p.z-z)<2.6){p.life=Math.max(p.life,p.age+14);p.big=Math.min(1.5,p.big+0.12);return false;}
+  if(FL.patches.length>=18){const o=FL.patches.shift();scene.remove(o.g);}
+  const d=Math.hypot(fromx-x,fromz-z)||1;const px=x+(fromx-x)/d*0.7,pz=z+(fromz-z)/d*0.7;
+  const g=new THREE.Group();g.position.set(px,Math.max(heightAt(px,pz),0),pz);scene.add(g);const cubes=[];
+  for(let i=0;i<9;i++){const m=new THREE.Mesh(BOX,[M.red,M.orange,M.orange,M.yellow][i%4]);m.userData={ox:rnd(-1.1,1.1),oy:rnd(0.2,3.2),oz:rnd(-1.1,1.1),ph:rnd(0,6.3),sp:rnd(3,6),sz:rnd(0.4,0.85)};g.add(m);cubes.push(m);}
+  for(let i=0;i<3;i++){const m=new THREE.Mesh(BOX,M.smoke);m.userData={ox:rnd(-0.5,0.5),oy:3.2,oz:rnd(-0.5,0.5),ph:rnd(0,6.3),sp:1.2,sz:0.9,smoke:1};g.add(m);cubes.push(m);}
+  FL.patches.push({g,cubes,x:px,z:pz,age:0,life:gen?rnd(10,16):rnd(22,30),big:1,kids:0,gen});return true;}
+function flPanic(p){if(!p||p.state==='fly'||p.state==='down'||p.state==='up'||(p.P&&p.P.rd))return;
+  const was=p.fl>0;p.fl=3;p.state='flee';p.flee=7;p.fx=player.x;p.fz=player.z;
+  if(!was&&Math.random()<0.5)popText(pick(['HOT HOT HOT!','AAAH!','RUN!','MY HOODIE!','NOT COOL!']),p.x,2.7,p.z,'#ffb030',0.8);}
+function flWanted(){if(G.t-FL.warnT<6)return;FL.warnT=G.t;if(G.wanted<2){try{addWanted(1,'ARSON!');}catch(e){}}}
+function flTick(dt){if(!G.started)return;
+  for(let i=FL.patches.length-1;i>=0;i--){const pt=FL.patches[i];pt.age+=dt;const left=pt.life-pt.age;const k=left<4?Math.max(0,left/4):1;
+    if(left<=0){scene.remove(pt.g);FL.patches.splice(i,1);continue;}
+    for(const c of pt.cubes){const u=c.userData;const f=Math.sin(G.t*u.sp+u.ph);
+      if(u.smoke){const rise=((G.t*0.7+u.ph)%1);c.position.set(u.ox+f*0.2,3.0+rise*2.5*pt.big,u.oz);const s=0.6+rise*1.2;c.scale.setScalar(s*k);}
+      else{c.position.set(u.ox*pt.big,u.oy*(0.7+0.3*f)*pt.big,u.oz*pt.big);c.scale.set(u.sz*k*(0.8+0.3*f),u.sz*k*(1.1+0.5*f),u.sz*k*(0.8+0.3*f));}}
+    if(Math.random()<dt*0.18&&pt.kids<2&&pt.gen<1&&left>8&&FL.patches.length<16){const a=Math.random()*6.28;const nx=pt.x+Math.cos(a)*3.2,nz=pt.z+Math.sin(a)*3.2;
+      const ix=nx-Math.cos(a)*1.2,iz=nz-Math.sin(a)*1.2;
+      if(solidHeightAt(nx,nz)<1&&solidHeightAt(nx+Math.cos(a)*1.2,nz+Math.sin(a)*1.2)>2){pt.kids++;flIgnite(nx+Math.cos(a)*1.2,nz+Math.sin(a)*1.2,nx,nz,1);}}}
+  for(const q of PEDS){if(q.fl>0){q.fl-=dt;if(Math.random()<dt*10)ngSpark(q.x+rnd(-0.2,0.2),(q.y||0)+2.0,q.z+rnd(-0.2,0.2),pick([0xff8a1a,0xffd83a]),rnd(-0.5,0.5),rnd(1,2.5),rnd(-0.5,0.5),0.45,0.12,-1,true);}}
+}
+{const _w=wepTick;wepTick=function(dt){_w(dt);try{flTick(dt);}catch(e){if(!FL.err){FL.err=1;console.warn('flame',e);}}};}
 
 // 40 MORE REAL GUNS (v176, Irfan 2026-12-18 "hundreds of real guns, realistic models"). Models: Quaternius "Guns Pack 50" CC0 (guns/g50_*.glb, embedded by build.py).
 // Names are the real gun each model is shaped like. Stats follow the gun type. Models load through realguns.js (RG_FIT).
