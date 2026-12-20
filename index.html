@@ -13276,8 +13276,7 @@ function hhRoads(){const g=new THREE.Group();HH.rd=g;scene.add(g);
   hHideTrees(250,-254,1112,-226);}
 // ---------------- hospital ----------------
 function hhHospital(){const x0=1052,x1=1084,z0=-200,z1=-160;hRoom(x0,z0,x1,z1,9,0xf4f4f4,0x8a8d94,{side:'E',c:-180,w:5.5},0xdfe8ee);
-  hB(1.2,7,6,0xd8332a,x1+0.15,6.2,-180);hB(1.2,2.2,7,0xd8332a,x1+0.15,6.2,-180);hSign('HOOD GENERAL HOSPITAL','#ffffff','#d8332a',12,1.8,x1+0.2,8.0,-180,Math.PI/2);
-  for(const zz of[-195,-165])hWin(x1+0.1,4,zz,3,2,Math.PI/2);
+  hB(0.5,4.6,1.6,0xd8332a,x1+0.15,5.6,-180);hB(0.5,1.6,4.6,0xd8332a,x1+0.15,5.6,-180);hB(0.3,2.4,1.2,0xffffff,x1+0.3,5.6,-180);hSign('HOOD GENERAL HOSPITAL','#ffffff','#d8332a',12,1.8,x1+0.3,10.4,-180,Math.PI/2);hB(0.3,1.4,0.3,0x555a66,x1+0.1,9.7,-185);hB(0.3,1.4,0.3,0x555a66,x1+0.1,9.7,-175);
   hB(8,0.2,8,0x333a44,1068,9.6,-180);hB(0.6,0.1,5,0xffffff,1066.5,9.72,-180);hB(0.6,0.1,5,0xffffff,1069.5,9.72,-180);hB(3.6,0.1,0.6,0xffffff,1068,9.72,-180);
   hB(5,1.1,1.2,0x6a8aaa,1074,0.6,-180);hB(4.4,0.2,0.9,0xffffff,1074,1.25,-180);
   for(let i=0;i<3;i++){const z=-196+i*5;hB(2,0.6,4,0xffffff,1058,0.5,z);hB(2.2,0.3,3.2,0x6ab0e8,1058,0.85,z+0.2);hB(2,0.7,0.5,0xe8e8e8,1058,1.1,z-1.8);}
@@ -13295,11 +13294,31 @@ function hhGrave(){hFence(1000,-130,1046,-70,'E',-100,6);hPlane(46,60,0x4a7a3a,1
 function hhCinema(){const x0=1058,x1=1084,z0=-55,z1=-25;hRoom(x0,z0,x1,z1,10,0x3a4a6a,0x22283a,{side:'E',c:-40,w:5},0x3a1a22);
   hSign('HOOD CINEMA','#1a1a2a','#ffd24a',10,2,x1+0.2,8.2,-40,Math.PI/2);for(let i=0;i<8;i++)hBas(0.3,0.3,0.3,i%2?0xffd24a:0xff4040,x1+0.35,6.7,-44+i*1.15);
   hB(3,1.1,1.4,0x7a2a2a,x1-3,0.6,-34);hSign('TICKETS','#7a2a2a','#fff',2.2,0.6,x1-3,1.5,-33.2,0);
-  HH.screen=hB(0.2,6,16,sBas(0x223344),x0+1.2,4.2,-40);const cv=document.createElement('canvas');cv.width=128;cv.height=64;HH.scCv=cv;HH.scTx=new THREE.CanvasTexture(cv);HH.scTx.encoding=THREE.sRGBEncoding;HH.screen.material=new THREE.MeshBasicMaterial({map:HH.scTx});
-  for(let r=0;r<4;r++)for(let c=0;c<5;c++){const x=x0+8+r*3.6,z=-50+c*2.6+ (c>2?1.2:0);hB(1.0,0.9,1.6,0xb02a30,x,0.55,z);hB(0.25,1.2,1.6,0xb02a30,x+0.55,1.1,z);}
+  HH.screen=hB(0.2,6,16,sBas(0x223344),x0+1.2,4.2,-40);const cv=document.createElement('canvas');cv.width=192;cv.height=96;HH.scCv=cv;HH.scTx=new THREE.CanvasTexture(cv);HH.scTx.magFilter=THREE.NearestFilter;HH.scTx.encoding=THREE.sRGBEncoding;HH.screen.material=new THREE.MeshBasicMaterial({map:HH.scTx});
+  // lit-free interior so it is never pitch black: carpet, wall lining, ceiling strips, aisle lights
+  hBas(x1-x0-1.8,0.06,z1-z0-1.8,0x3a1a2a,(x0+x1)/2,0.08,(z0+z1)/2);
+  hBas(0.1,8,z1-z0-1.8,0x1c2440,x0+0.95,4.5,(z0+z1)/2);hBas(x1-x0-1.8,8,0.1,0x1c2440,(x0+x1)/2,4.5,z0+0.95);hBas(x1-x0-1.8,8,0.1,0x1c2440,(x0+x1)/2,4.5,z1-0.95);
+  hBas(x1-x0-1.8,0.1,z1-z0-1.8,0x2a3050,(x0+x1)/2,9.3,(z0+z1)/2);
+  for(let i=0;i<4;i++)hBas(1.2,0.1,z1-z0-5,0xfff0c0,x0+6+i*5.5,9.2,(z0+z1)/2);
+  for(let r=0;r<4;r++){hBas(0.2,0.12,22,0xffb040,x0+7.2+r*3.6,0.16,-40);}
+  hBas(0.4,8,0.3,0xffb040,x0+1.1,4,z0+1.2);hBas(0.4,8,0.3,0xffb040,x0+1.1,4,z1-1.2);
+  const seats=[];
+  for(let r=0;r<4;r++)for(let c=0;c<5;c++){const x=x0+8+r*3.6,z=-50+c*2.6+(c>2?1.2:0);hBas(1.0,0.9,1.6,0xc03a40,x,0.55,z);hBas(0.25,1.3,1.6,0xa02a30,x+0.55,1.15,z);seats.push([x,z]);}
+  // audience (sitting, facing the screen)
+  seats.forEach(([x,z],i)=>{if(i%3===1||i===6)return;const P=hPerson(x,z,-Math.PI/2,{shirt:pick([0xd8332a,0x2a7ae8,0x2aa860,0xf0b020,0xc060d0,0xeeeeee]),pants:pick([0x2a3550,0x1a1a1e,0x5a3a2a]),cap:i%4===0?pick([0xd8332a,0x2a5ad8]):undefined});
+    P.root.position.y=0.45;try{P.legL.rotation.x=-1.5;P.legR.rotation.x=-1.5;P.armL.rotation.x=-0.5;P.armR.rotation.x=-0.5;}catch(e){}});
   hSpot(x1-3,-36,'hh_cinema','Hood Cinema',3);}
-function hhScreenTick(dt){HH.scT-=dt;if(HH.scT>0||!HH.scCv)return;HH.scT=0.2;const g=HH.scCv.getContext('2d'),t=HH.t;g.fillStyle='#2a3a6a';g.fillRect(0,0,128,64);g.fillStyle='#6aa84a';g.fillRect(0,44,128,20);
-  g.fillStyle='#ffd24a';g.beginPath();g.arc(20+(t*10)%90,14,7,0,6.3);g.fill();g.fillStyle='#e8403a';g.fillRect(30+Math.sin(t*2)*20,30,16,16);g.fillStyle='#fff';g.fillRect(80+Math.cos(t*3)*10,26+Math.abs(Math.sin(t*4))*-6,10,20);HH.scTx.needsUpdate=true;}
+function hhScreenTick(dt){HH.scT-=dt;if(HH.scT>0||!HH.scCv)return;HH.scT=0.12;const g=HH.scCv.getContext('2d'),t=HH.t,W=192,H=96;const k=Math.floor(t/12)%3,u=(t%12);
+  const T=['BONK: THE MOVIE','REX GOES SHOPPING','THE GREAT DONUT HEIST'][k];
+  g.fillStyle=k===0?'#3a5ab0':k===1?'#e8a060':'#2a2a50';g.fillRect(0,0,W,H);g.fillStyle=k===2?'#3a3a60':'#5aa84a';g.fillRect(0,66,W,30);
+  const px=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w|0,h|0);};
+  if(k===0){const gx=20+(u*10)%120;px('#222',gx,46,10,20);px('#f0c8a0',gx,38,10,10);px('#7a2a8a',gx,48,10,10);px('#8a5a2a',gx+10,40+Math.sin(t*10)*6,18,4);
+    const fx=gx+40+(u*25)%60,fy=40-Math.abs(Math.sin(u*3))*30;px('#e8a020',fx,fy,14,6);px('#d8332a',fx+2,fy+1,4,4);px('#e8a020',fx+30,fy-6,10,4);px('#fff',150,20,4,4);}
+  if(k===1){const gx=(u*14)%200-20;px('#4a7a3a',gx,34,38,24);px('#4a7a3a',gx+30,24,16,14);px('#fff',gx+38,28,3,3);px('#3a6a2a',gx+4,58,8,12);px('#3a6a2a',gx+22,58,8,12);px('#7a2a8a',gx+10,36,16,12);
+    for(let i=0;i<4;i++)px(['#d8332a','#2a7ae8','#f0b020','#2aa860'][i],10+i*44,56,30,12);px('#444',0,70,W,4);}
+  if(k===2){for(let i=0;i<3;i++){const bx=20+i*50+Math.sin(t*3+i)*6,by=30+Math.cos(t*4+i)*5;px('#999',bx,by,14,10);px('#ddd',bx+10,by-4,8,8);px('#ff8a00',bx+16,by-1,4,3);px('#555',bx+2,by+10,2,6);px('#555',bx+9,by+10,2,6);}
+    px('#e8a0c0',150+Math.sin(u*2)*4,52,22,10);px('#fff',152+Math.sin(u*2)*4,54,8,4);px('#c8a060',0,80,W,16);}
+  px('#000',0,H-14,W,14);g.fillStyle='#ffd24a';g.font='bold 10px sans-serif';g.textAlign='center';g.fillText('NOW SHOWING: '+T,W/2,H-4);HH.scTx.needsUpdate=true;}
 // ---------------- salon ----------------
 function hhSalon(){const x0=1066,x1=1084,z0=2,z1=20;hRoom(x0,z0,x1,z1,6,0xe0709a,0x7a2a4a,{side:'E',c:11,w:3.6},0xf4e0e8);
   hSign('HOOD HAIR AND INK','#ffffff','#c03a7a',9,1.4,x1+0.2,5,11,Math.PI/2);
