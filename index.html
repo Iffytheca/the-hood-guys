@@ -10672,6 +10672,7 @@ Object.assign(ITEMS,{
   sunglasses:{name:'Cool Sunglasses',desc:'Wear them. Look cool.',col:'#ffd21f',stack:1,price:150,acc:'face'},
   headphones:{name:'Headphones',desc:'Wear them over your hood',col:'#ff5ab0',stack:1,price:400,acc:'head'},
   watch:{name:'Gold Watch',desc:'Wear it. Tells the real game time.',col:'#ffd21f',stack:1,price:800,acc:'wrist'},
+  glasses8:{name:'8-Bit Glasses',desc:'Wear them. Pixel cool. Deal with it.',col:'#00e5ff',stack:1,price:300,acc:'face'},
   chain:{name:'Gold Chain',desc:'Wear it. BLING.',col:'#ffd21f',stack:1,price:2500,acc:'neck'},
   yoyo:{name:'Yo-Yo',desc:'Use it to do yo-yo tricks',col:'#e83030',stack:1,price:15,toy:1},
   bubbles:{name:'Bubble Wand',desc:'Use it to blow bubbles',col:'#8ad8ff',stack:1,price:10,toy:1},
@@ -10685,7 +10686,7 @@ Object.assign(ITEMS,{
   plush_alien:{name:'Alien Plushie',desc:'Hug it, or show it off at home',col:'#7dff7d',stack:3,price:30,toy:1,deco:1},
   goldrex:{name:'Golden T-Rex Plushie',desc:'STOLEN from the Hood Mall. Show it off at home!',col:'#ffb000',stack:5,price:500,toy:1,deco:1},
   firegem:{name:'Fire Gem',desc:'From the top of Volcano Island. Still warm.',col:'#ff4020',stack:1,price:500,toy:1,deco:1}});
-const ACC_IDS=['keychain','sunglasses','headphones','watch','chain'];
+const ACC_IDS=['keychain','sunglasses','glasses8','headphones','watch','chain'];
 const PLUSH=[['plush_cow','COW'],['plush_rex','REX'],['plush_bob','BOB'],['plush_cheese','CHEESE'],['plush_shark','SHARK'],['plush_alien','ALIEN']];
 const STF={yoyo:0,yoyoO:null,bub:0,shine:0,accG:[]};
 function stHome(){sv();if(!SAVE.home)SAVE.home={furn:{},spots:[],store:[],fridge:-1};const h=SAVE.home;if(!h.furn)h.furn={};if(!h.spots)h.spots=[];if(!h.store)h.store=[];return h;}
@@ -10698,7 +10699,12 @@ function stWorn(id){const a=stAcc(),it=ITEMS[id];return !!(it&&it.acc&&a[it.acc]
 function stWear(id){const a=stAcc(),it=ITEMS[id];if(!it||!it.acc)return;if(a[it.acc]===id){delete a[it.acc];feed('Took off the '+it.name+'.','#aaa');}else{a[it.acc]=id;feed('Wearing the '+it.name+'!','#7dff7d');play('cloth',0.5);}save();accVisual();}
 function stAccCheck(){const a=stAcc();for(const k in a)if(invCount(a[k])<1)delete a[k];}
 function accVisual(){const P=player.P;if(!P)return;for(const o of STF.accG)if(o.parent)o.parent.remove(o);STF.accG=[];stAccCheck();const a=stAcc();const add=(par,fn)=>{const g=new THREE.Group();par.add(g);fn(g);STF.accG.push(g);};
-  if(a.face)add(P.head,g=>{box(0.42,0.04,0.03,0x111111,0,0.3,0.215,g);for(const s of[-1,1]){box(0.15,0.1,0.03,0x101018,s*0.1,0.26,0.225,g);box(0.05,0.03,0.01,0x6a8aff,s*0.12,0.28,0.242,g);}});
+  if(a.face==='glasses8')add(P.head,g=>{const Z=0.228;
+    box(0.5,0.05,0.04,0x0a0a12,0,0.33,Z,g);
+    for(const s of[-1,1]){box(0.2,0.05,0.04,0x0a0a12,s*0.115,0.28,Z,g);box(0.2,0.05,0.04,0x0a0a12,s*0.115,0.235,Z,g);box(0.12,0.05,0.04,0x0a0a12,s*0.115,0.19,Z,g);box(0.04,0.06,0.2,0x0a0a12,s*0.25,0.31,0.12,g);
+      box(0.04,0.04,0.012,0xffffff,s*0.17,0.285,Z+0.025,g);box(0.04,0.04,0.012,0x00e5ff,s*0.12,0.24,Z+0.025,g);box(0.04,0.04,0.012,0xff40c0,s*0.08,0.195,Z+0.025,g);}
+    box(0.06,0.05,0.04,0x0a0a12,0,0.28,Z,g);});
+  else if(a.face)add(P.head,g=>{box(0.42,0.04,0.03,0x111111,0,0.3,0.215,g);for(const s of[-1,1]){box(0.15,0.1,0.03,0x101018,s*0.1,0.26,0.225,g);box(0.05,0.03,0.01,0x6a8aff,s*0.12,0.28,0.242,g);}});
   if(a.head)add(P.head,g=>{box(0.5,0.06,0.1,0x222222,0,0.57,0,g);for(const s of[-1,1]){box(0.06,0.24,0.1,0x222222,s*0.27,0.42,0,g);box(0.08,0.2,0.2,0xff5ab0,s*0.29,0.25,0,g);}});
   if(a.neck)add(P.body,g=>{const gm=new THREE.MeshLambertMaterial({color:0xffc000,emissive:0x553300});for(let i=0;i<7;i++){const t=(i-3)/3;const l=box(0.07,0.05,0.04,gm,t*0.15,1.52-(1-t*t)*0.16,0.2,g);}const pd=box(0.12,0.14,0.04,gm,0,1.32,0.21,g);});
   if(a.wrist)add(P.armL,g=>{box(0.2,0.07,0.22,0x222222,0,-0.53,0,g);box(0.1,0.08,0.08,0xffc000,0,-0.53,0.11,g);});
@@ -10732,7 +10738,7 @@ invPanel=function(){invInit();stAccCheck();panel('BACKPACK',c=>{const B=BAGS[SAV
 // ---------- the mall shops now give you real stuff ----------
 function stBuy(c,id,price,re,label){const it=ITEMS[id];const own=invCount(id);row(c,label||it.name,it.desc+' - $'+price+(own?' (you have '+own+')':''),'Buy','g',()=>{if(cxOn&&cxOn()){cheatNo();return;}if(G.cash<price){feed('Not enough cash.');play('ui_err',0.5);return;}
   if(it.acc&&invCount(id)>0){feed('You already have one.','#aaa');return;}cash(-price);mallSpend(price);stGive(id,1);play('coin',0.4);re();});}
-function stMallAcc(c){c.insertAdjacentHTML('beforeend','<h3 style="margin:12px 0 4px">Accessories (wear them from your bag)</h3>');for(const[id,p]of[['sunglasses',150],['headphones',400],['watch',800],['chain',2500]])stBuy(c,id,p,()=>mallPanel('mallhood'));}
+function stMallAcc(c){c.insertAdjacentHTML('beforeend','<h3 style="margin:12px 0 4px">Accessories (wear them from your bag)</h3>');for(const[id,p]of[['sunglasses',150],['glasses8',300],['headphones',400],['watch',800],['chain',2500]])stBuy(c,id,p,()=>mallPanel('mallhood'));}
 function stClaw(){const s=b3Sv();panel('CLAW MACHINE',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Grab a plushie! $5 a try. Plushies won: <b>'+s.plush+'</b>. Plushies go in your bag.</div>');
   row(c,'Try the claw','The claw is... a little weak','Try $5','g',()=>{if(G.cash<5){feed('Not enough cash.');return;}cash(-5);mallSpend(5);play('servo1',0.5);
     if(Math.random()<0.22){s.plush++;save();Jobs.add('claw',1);play('levelup',0.5);const p=pick(PLUSH);showMsg('YOU WON A '+p[1]+' PLUSHIE!',2.5);stGive(p[0],1);}else showMsg(pick(['SO CLOSE!','It slipped!','The claw said no.']),1.6);stClaw();});});}
