@@ -13487,7 +13487,7 @@ function hhGolf(){const T={x:1200,z:310},G={x:1385,z:95};HH.golf=T;hPlane(270,32
   for(let i=0;i<26;i++){hTree(1170+rnd(-4,4),50+i*12,rnd(0.8,1.2));hTree(1440+rnd(-4,4),40+i*12,rnd(0.8,1.2));}
   hPerson(T.x-3,T.z,1.3,{shirt:0xf0f0f0,pants:0x3a8a4a,cap:0xf0f0f0});hSpot(T.x,T.z,'hh_golf','Golf tee',3.5);}
 // ---------------- harbor (east shore of the lake) ----------------
-function hhHarbor(){const g=new THREE.Group();HH.hb=g;scene.add(g);const P=(x,z)=>({x:LAKE.x+LAKE.R+x,z:LAKE.z+z});const o=P(0,0);const ox=o.x,oz=o.z;
+function hhHarbor(){const g=new THREE.Group();HH.hb=g;scene.add(g);const HDZ=62;const o={x:LAKE.x+Math.sqrt(LAKE.R*LAKE.R-HDZ*HDZ),z:LAKE.z+HDZ};const ox=o.x,oz=o.z;
   hB(34,0.5,50,0x8a6a44,ox+10,0.25,oz,g);HH.pier={x0:ox-52,x1:ox+4,z0:oz-2.2,z1:oz+2.2};hB(56,0.4,4.4,0x7a5a36,ox-24,0.34,oz,g);for(let i=0;i<14;i++)for(const s of[-1,1])hB(0.4,1.2,0.4,0x5a4226,ox-50+i*4,0.1,oz+s*2.3,g);
   const cols=[0xd8332a,0x2a5ad8,0x2ecc71,0xf1c40f,0xe08a1a];for(let i=0;i<6;i++){const c=cols[i%5];hB(6.1,2.6,2.4,c,ox+8+(i%3)*6.4,1.3+Math.floor(i/3)*2.6,oz-14+(i>2?3:0),g);}hSolid(ox+4,oz-16,ox+24,oz-10,5);
   for(let i=0;i<5;i++)hB(1.3,1.3,1.3,0x9a6a3a,ox+6+i*1.4,0.65,oz+13,g);hSolid(ox+5,oz+12,ox+13,oz+14.4,1.4);
@@ -13551,7 +13551,7 @@ function hhGolfPanel(){panel('HOOD GOLF  HOLE 1  PAR 4',c=>{let g=HH.gs;if(!g){c
     else{if(Math.random()<haz){g.st++;msg='Splash! Into the water. +1 stroke.';}else{const sh=Math.max(2,dist+(Math.random()+Math.random()-1)*sd*1.7);g.rem=Math.abs(g.rem-sh);msg='Nice shot!';}}
     feed(msg,'#cfe8cf');if(g.st>=8){hhGolfEnd(false);return;}hhGolfPanel();}));row(c,'Give up','','Quit','',()=>{HH.gs=null;closePanels();});});}
 function hhGolfEnd(holed){const g=HH.gs;HH.gs=null;closePanels();const st=g.st;const pay=holed?(st<=2?120:st===3?50:st===4?25:st<=6?10:0):0;if(pay)cash(pay,player.x,player.z);Jobs.add('hhgolf',1);play('levelup',0.5);cutscene(holed?'IN THE HOLE!':'Out of strokes',(holed?'You finished in '+st+' strokes. ':'Eight strokes and still not in. ')+(pay?'You win $'+pay+'.':'No prize this time.'));}
-function hhHarborPanel(){panel('HOOD HARBOR',c=>{row(c,'Rent a speed boat','$25, appears at the pier','Rent','g',()=>{if(!hhNeed(25))return;cash(-25);const p=HH.pier;const v=makeVehicle('boat',p.x0+6,LAKE.z,Math.PI/2);v.keep=true;feed('Your boat is at the end of the pier.','#7dff7d');Jobs.add('hhharbor',2);closePanels();});row(c,'Go fishing','$5 per cast, sell what you catch','Fish','b',()=>{hhFish();});row(c,'Close','','Close','',closePanels);});}
+function hhHarborPanel(){panel('HOOD HARBOR',c=>{row(c,'Rent a speed boat','$25, appears at the pier','Rent','g',()=>{if(!hhNeed(25))return;cash(-25);const p=HH.pier;const v=makeVehicle('boat',p.x0+6,(p.z0+p.z1)/2,Math.PI/2);v.keep=true;feed('Your boat is at the end of the pier.','#7dff7d');Jobs.add('hhharbor',2);closePanels();});row(c,'Go fishing','$5 per cast, sell what you catch','Fish','b',()=>{hhFish();});row(c,'Close','','Close','',closePanels);});}
 function hhFish(){if(!hhNeed(5))return;cash(-5);const r=Math.random();let t,n=0;if(r<0.3){t='an old boot';}else if(r<0.6){t='a small fish';n=rint(5,9);}else if(r<0.85){t='a big fish';n=rint(10,16);}else if(r<0.97){t='a golden fish';n=rint(25,40);}else{t='a pirate hat';n=50;}
   if(n)cash(n,player.x,player.z);feed('You caught '+t+(n?' ($'+n+').':'.'),'#cfe8ff');Jobs.add('hhharbor',1);play('can',0.4,1.4);}
 // ======================= build =======================
