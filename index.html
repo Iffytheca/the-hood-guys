@@ -13182,16 +13182,16 @@ function mpSend(o){try{if(MP.ch&&MP.ch.readyState==='open')MP.ch.send(JSON.strin
 async function mpHost(){const pc=mpNew();MP.role='host';mpChan(pc.createDataChannel('hg'));await pc.setLocalDescription(await pc.createOffer());await mpWaitIce(pc);MP.code=mpPack({d:pc.localDescription});return MP.code;}
 async function mpJoin(code){const pc=mpNew();MP.role='join';pc.ondatachannel=e=>mpChan(e.channel);const o=mpUnpack(code);await pc.setRemoteDescription(o.d);await pc.setLocalDescription(await pc.createAnswer());await mpWaitIce(pc);MP.code=mpPack({d:pc.localDescription});return MP.code;}
 async function mpFinish(code){const o=mpUnpack(code);await MP.pc.setRemoteDescription(o.d);}
-function mpClose(){try{if(MP.ch)MP.ch.close();}catch(e){}try{if(MP.pc)MP.pc.close();}catch(e){}MP.pc=null;MP.ch=null;MP.on=false;MP.code='';MP.status='Not connected';mpHideRemote();}
-function mpMake(){const R={};R.P=makePerson({shirt:0x3ad0c8,pants:0x2a3a5a,cap:null});R.P.root.scale.setScalar(1);const tg=textSprite('Friend','#9cf',0.55);tg.position.y=2.25;R.P.root.add(tg);R.tag=tg;
+function mpClose(){MP.moved=0;MP.remote&&(MP.remote.first=0);try{if(MP.ch)MP.ch.close();}catch(e){}try{if(MP.pc)MP.pc.close();}catch(e){}MP.pc=null;MP.ch=null;MP.on=false;MP.code='';MP.status='Not connected';mpHideRemote();}
+function mpMake(){const R={};R.P=makePerson({shirt:0x3ad0c8,pants:0x2a3a5a,cap:null});R.P.root.scale.setScalar(1);const tg=textSprite('Friend','#9cf',0.38);tg.position.y=2.25;R.P.root.add(tg);R.tag=tg;
   const g=new THREE.Group();const m=c=>new THREE.MeshLambertMaterial({color:c});const b=new THREE.Mesh(new THREE.BoxGeometry(2,0.8,4),m(0x3ad0c8));b.position.y=0.8;g.add(b);const t=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.7,2),m(0x2a8a86));t.position.set(0,1.45,-0.2);g.add(t);for(const sx of[-1,1])for(const sz of[-1.3,1.3]){const w=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.7,0.7),m(0x111111));w.position.set(sx*1.05,0.35,sz);g.add(w);}
   R.car=g;R.P.root.visible=false;g.visible=false;scene.add(R.P.root);scene.add(g);R.x=0;R.z=0;R.tx=0;R.tz=0;R.h=0;R.th=0;R.y=0;R.ty=0;return R;}
 function mpHideRemote(){const R=MP.remote;if(R){R.P.root.visible=false;R.car.visible=false;}}
 // friend is a shootable target (guns, bats, bombs); damage is applied on THEIR side so their health bar drops
 XT.push({get on(){return !!(MP.on&&MP.remote&&MP.remote.first);},get x(){return MP.remote.x;},get y(){return MP.remote.y+1.2;},get z(){return MP.remote.z;},r:0.8,hh:1.3,hit(n){const d=Math.round(Math.max(3,Math.min(45,n*5)));mpSend({t:'dmg',n:d});try{popText(pick(['POW!','BONK!','GOT YOU!']),MP.remote.x,3,MP.remote.z,'#ff8040',0.9);}catch(e){}}});
 function mpGot(m){if(!MP.remote)MP.remote=mp_make_safe();const R=MP.remote;
-  if(m.t==='hi'){if(m.n&&R.tagName!==m.n){R.tagName=m.n;R.P.root.remove(R.tag);R.tag=textSprite(String(m.n).slice(0,14),'#9cf',0.55);R.tag.position.y=2.25;R.P.root.add(R.tag);}}
-  else if(m.t==='s'){R.tx=m.x;R.ty=m.y;R.tz=m.z;R.th=m.h;R.car_=m.c;R.first||(R.x=m.x,R.z=m.z,R.y=m.y,R.h=m.h,R.first=1);R.seen=G.t;}
+  if(m.t==='hi'){if(m.n&&R.tagName!==m.n){R.tagName=m.n;R.P.root.remove(R.tag);R.tag=textSprite(String(m.n).slice(0,14),'#9cf',0.38);R.tag.position.y=2.25;R.P.root.add(R.tag);}}
+  else if(m.t==='s'){R.tx=m.x;R.ty=m.y;R.tz=m.z;R.th=m.h;R.car_=m.c;if(!R.first){R.x=m.x;R.z=m.z;R.y=m.y;R.h=m.h;R.first=1;if(MP.role==='join'&&!G.car&&!MP.moved){MP.moved=1;player.x=m.x+3;player.z=m.z+3;}}R.seen=G.t;}
   else if(m.t==='dmg'){const d=Math.max(1,Math.min(45,+m.n||0));if(G.car){G.car.hp-=d*0.5;try{shake(0.2);}catch(e){}}else{player.hp-=d;try{knockPlayer(0.3,R.x,R.z);shake(0.15);SFX.bonk&&SFX.bonk();}catch(e){}}try{popText('-'+d,player.x,2.8,player.z,'#ff4040',0.9);feed((R.tagName||'Your friend')+' hit you!','#ff8040');}catch(e){}}
   else if(m.t==='say'){popText(String(m.x).slice(0,40),R.x,3.2,R.z,'#9cf',0.9);}}
 function mp_make_safe(){return mpMake();}
@@ -13209,7 +13209,7 @@ function mpPoll(){const iv=setInterval(()=>{const st=$('mpSt');if(!st||!$('pnl')
 // ---- TEST BOTS (temporary: delete this block, the bots row in mpPanel and the mpBotTick call to remove) ----
 const MP_BOTS={on:false,list:[]};
 function mpBotOn(){if(MP_BOTS.on)return;MP_BOTS.on=true;const names=['Bot Ann','Bot Ben','Bot Cy'];
-  MP_BOTS.list=names.map((n,i)=>{const R=mpMake();R.P.root.remove(R.tag);R.tag=textSprite(n,'#ffd060',0.55);R.tag.position.y=2.25;R.P.root.add(R.tag);R.first=1;R.bot=i;R.x=player.x+6+i*3;R.z=player.z+6;R.y=0;R.h=0;R.tx=R.x;R.tz=R.z;R.ph=0;R.car_=0;R.wait=0;return R;});
+  MP_BOTS.list=names.map((n,i)=>{const R=mpMake();R.P.root.remove(R.tag);R.tag=textSprite(n,'#ffd060',0.38);R.tag.position.y=2.25;R.P.root.add(R.tag);R.first=1;R.bot=i;R.x=player.x+6+i*3;R.z=player.z+6;R.y=0;R.h=0;R.tx=R.x;R.tz=R.z;R.ph=0;R.car_=0;R.wait=0;return R;});
   try{feed('Practice bots joined: Bot Ann follows you, Bot Ben wanders, Bot Cy drives a car.','#ffd060');}catch(e){}}
 function mpBotOff(){MP_BOTS.on=false;for(const R of MP_BOTS.list){R.P.root.visible=false;R.car.visible=false;scene.remove(R.P.root);scene.remove(R.car);}MP_BOTS.list=[];}
 function mpBotTick(dt){if(!MP_BOTS.on)return;const pl=G.car||player;
