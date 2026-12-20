@@ -4689,7 +4689,7 @@ const STYLES=[['#c9c2b4','#7fa9c9','#6d665a'],['#9b4a36','#89aac4','#5a2a1e'],['
 const FACADES=STYLES.map(s=>{const lit=facadeTex('#000','#000','#000',true);const m=new THREE.MeshLambertMaterial({map:facadeTex(s[0],s[1],s[2]),emissiveMap:lit,emissive:0xffffff,emissiveIntensity:0});return m;});
 const roofMat=new THREE.MeshLambertMaterial({map:canvasTex(64,64,(g)=>{g.fillStyle='#55575c';g.fillRect(0,0,64,64);for(let i=0;i<300;i++){g.fillStyle=Math.random()<0.5?'#4a4c50':'#606268';g.fillRect(Math.random()*64,Math.random()*64,2,2);}},true)});
 const LIT_MATS=FACADES.slice();
-function makeSign(text,bg,fg,w,h){const t=canvasTex(512,128,(g,W2,H)=>{g.fillStyle=bg;g.fillRect(0,0,W2,H);g.strokeStyle=fg;g.lineWidth=8;g.strokeRect(6,6,W2-12,H-12);g.fillStyle=fg;g.font='900 72px Impact,Arial Black,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,W2/2,H/2+4,W2-30);});const m=new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide});const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);scene.add(o);return o;}
+function makeSign(text,bg,fg,w,h){const t=canvasTex(512,128,(g,W2,H)=>{g.fillStyle=bg;g.fillRect(0,0,W2,H);g.strokeStyle=fg;g.lineWidth=8;g.strokeRect(6,6,W2-12,H-12);g.fillStyle=fg;g.font='900 72px Impact,Arial Black,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,W2/2,H/2+4,W2-30);});const m=new THREE.MeshBasicMaterial({map:t});const pg=new THREE.PlaneGeometry(w,h);const o=new THREE.Mesh(pg,m);const bk=new THREE.Mesh(pg,m);bk.rotation.y=Math.PI;bk.position.z=-0.02;o.add(bk);scene.add(o);return o;}
 
 // ---- ground ----
 function buildGround(){
@@ -6265,7 +6265,7 @@ function buildExtras2(){
   {const B=BEACH;flatMesh(new THREE.PlaneGeometry(34,70),plainMat(0xe8d49a),B.x,0.016,B.z);const cols=[0xd83030,0x2f6fd0,0xe0a020,0x3a9a4a];
     for(let k=0;k<5;k++){const x=B.x+rnd(-8,10),z=B.z-28+k*13;const p=new THREE.Mesh(CYL,mat(0xeeeeee));p.scale.set(0.08,3,0.08);p.position.set(x,1.5,z);scene.add(p);const u=new THREE.Mesh(new THREE.ConeGeometry(2,0.8,8),mat(cols[k%4]));u.position.set(x,3.1,z);scene.add(u);box(1.2,0.04,2,cols[(k+1)%4],x+1.6,0.04,z);}
     box(5,3,4,0x4ac0c0,B.x+12,1.5,B.z+30);box(5.6,0.3,4.6,0xffffff,B.x+12,3.15,B.z+30);addSolid(B.x+9.5,B.z+28,B.x+14.5,B.z+32,3,'shack');
-    const sg=makeSign('HOOD BEACH','#4ac0c0','#fff',8,1.8);sg.position.set(B.x+15,4.5,B.z);sg.rotation.y=-Math.PI/2;scene.add(sg);
+    const sg=makeSign('HOOD BEACH','#4ac0c0','#fff',8,1.8);sg.position.set(B.x+15,4.5,B.z);sg.rotation.y=-Math.PI/2;scene.add(sg);{const sg2=makeSign('HOOD BEACH','#4ac0c0','#fff',8,1.8);sg2.position.set(B.x+15.1,4.5,B.z);sg2.rotation.y=Math.PI/2;scene.add(sg2);}
     W.parked.push({type:'surf',x:LAKE.x+LAKE.R-6,z:LAKE.z+8,h:-Math.PI/2,col:0xe04090},{type:'surf',x:LAKE.x+LAKE.R-6,z:LAKE.z-8,h:-Math.PI/2,col:0x30c0e0});
     for(let k=0;k<8;k++){const c={x:B.x+rnd(-6,10),z:B.z-30+k*8,hp:1,on:true,o:null,t:0};c.o=makeCastle();c.o.position.set(c.x,0,c.z);CASTLES.push(c);XT.push({get on(){return c.on;},get x(){return c.x;},y:0.8,get z(){return c.z;},r:1.1,hh:1,hit(){castleHit(c);}});}}
   // arcade
