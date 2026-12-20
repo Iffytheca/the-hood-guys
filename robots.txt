@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://iffytheca.github.io/the-hood-guys/sitemap.xml
