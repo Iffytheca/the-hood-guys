@@ -13479,7 +13479,7 @@ function upBox(sec,sideKey,w,hh,d,cx,y0,cz,tileH){const g=new THREE.BoxGeometry(
   const sc=[[d/8,hh/tileH],[d/8,hh/tileH],[w/8,d/8],[w/8,d/8],[w/8,hh/tileH],[w/8,hh/tileH]];
   for(const f of[0,1,2,4,5]){const b=upBucket(sec,f===2?'roof':sideKey);const base=b.pos.length/3;
     for(let v=0;v<4;v++){const i=f*4+v;b.pos.push(P.getX(i)+cx,P.getY(i)+y0+hh/2,P.getZ(i)+cz);b.nor.push(N.getX(i),N.getY(i),N.getZ(i));b.uv.push(U.getX(i)*sc[f][0],U.getY(i)*sc[f][1]);}
-    b.idx.push(base,base+1,base+2,base+2,base+1,base+3);}
+    b.idx.push(base,base+2,base+1,base+2,base+3,base+1);}
   g.dispose();}
 function upFinish(){const out=[];const mats={};for(let p=0;p<3;p++){const P=UP_PAL[p];mats['shop'+p]=new THREE.MeshLambertMaterial({map:ctShop(P,P.awn)});mats['fac'+p]=new THREE.MeshLambertMaterial({map:ctFacade(P)});}mats.roof=CT_ROOF;
   for(const k in UP.bk){const b=UP.bk[k];const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.uv,2));g.setIndex(b.idx);g.computeBoundingSphere();
@@ -13523,9 +13523,9 @@ function upBuild(){UP.bk={};const g=new THREE.Group();g.name='uptown';UP.g=g;sce
   {const pos=[],nor=[],col=[],idx=[];const add=(w,h,d,x,y,z,ry,c)=>{const bg=new THREE.BoxGeometry(w,h,d);const P=bg.attributes.position,N=bg.attributes.normal,base=pos.length/3;const cs=Math.cos(ry),sn=Math.sin(ry);const C=new THREE.Color(c).convertSRGBToLinear();
       for(let i=0;i<P.count;i++){const px=P.getX(i),pz=P.getZ(i);pos.push(x+px*cs+pz*sn,y+P.getY(i),z-px*sn+pz*cs);const nx=N.getX(i),nz=N.getZ(i);nor.push(nx*cs+nz*sn,N.getY(i),-nx*sn+nz*cs);col.push(C.r,C.g,C.b);}
       const ix=bg.index;for(let i=0;i<ix.count;i++)idx.push(ix.getX(i)+base);bg.dispose();};
-    for(const[x,z,ry,c]of cars){add(2.0,0.7,4.2,x,0.65,z,ry,c);add(1.7,0.6,2.2,x,1.25,z,ry,c);add(1.72,0.35,1.2,x,1.28,z,ry,0x9fd4ee);addSolid(x-(ry?2.2:1.1),z-(ry?1.1:2.2),x+(ry?2.2:1.1),z+(ry?1.1:2.2),1.8);}
+    UP.pk=cars.map(c=>({x:c[0],z:c[1],ry:c[2],c:c[3],v:null,gone:false}));
     const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));bg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));bg.setIndex(idx);bg.computeBoundingSphere();
-    g.add(new THREE.Mesh(bg,new THREE.MeshLambertMaterial({vertexColors:true})));}
+    if(pos.length)g.add(new THREE.Mesh(bg,new THREE.MeshLambertMaterial({vertexColors:true})));}
   // tower: antenna + blinking light + sign
   if(UP.tower){const t=UP.tower;const a=box(0.8,22,0.8,0x888890,t.x,t.h+11,t.z,g);UP.light=box(1.8,1.8,1.8,sBas(0xff2020),t.x,t.h+23,t.z,g);
     const s=makeSign('HOOD TOWER','#17324f','#ffd24a',16,3);scene.remove(s);s.position.set(t.x,t.h-6,t.z+15.2);g.add(s);}
@@ -13558,6 +13558,10 @@ function upTick(dt){if(!G.started)return;if(!UP.built){if(UP.tryT===undefined)UP
     for(const p of UP.peds){if(p.state==='walk'&&Math.hypot(p.x-pl.x,p.z-pl.z)>190){const q=upSpawnPed();if(q){removePed(p);UP.peds[UP.peds.indexOf(p)]=q;}}}
     UP.cars=UP.cars.filter(v=>V.includes(v));if(UP.cars.length<9){const v=upSpawnCar();if(v)UP.cars.push(v);}
     for(const v of UP.cars){if(Math.hypot(v.x-pl.x,v.z-pl.z)>300&&v!==G.car){removeVehicleSafe(v);}}}
+  UP.pkT=(UP.pkT||0)-dt;if(UP.pkT<=0&&UP.pk){UP.pkT=0.4;let n=0;if(window.HHPIN)window.HHPIN=window.HHPIN.filter(v=>V.includes(v));
+    for(const e of UP.pk){if(e.gone)continue;const d=Math.hypot(e.x-pl.x,e.z-pl.z);
+      if(e.v){if(e.v===G.car||!V.includes(e.v)||!e.v.pin){e.gone=true;e.v=null;continue;}if(d>170){removeVehicleSafe(e.v);e.v=null;}}
+      else if(d<120&&n<3){try{const t=pick(['sedan','sedan','taxi','van','pickup','sedan']);const v=makeVehicle(t,e.x,e.z,e.ry,e.c);v.ai=null;v.keep=true;v.pin=[e.x,e.z,e.ry];(window.HHPIN=window.HHPIN||[]).push(v);e.v=v;n++;}catch(err){e.gone=true;}}}}
   for(const v of UP.cars)if(v.up&&v!==G.car&&!v.broken)upDrive(v,dt);}
 function removeVehicleSafe(v){try{scene.remove(v.o);const i=V.indexOf(v);if(i>=0)V.splice(i,1);}catch(e){}}
 function upClear(){for(const p of UP.peds)if(PEDS.includes(p))removePed(p);UP.peds=[];for(const v of UP.cars)if(v!==G.car)removeVehicleSafe(v);UP.cars=[];}
