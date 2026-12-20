@@ -13017,8 +13017,17 @@ function bmQuestTick(){const s=bmSv();
   else if(s.q===3){const n=Math.min(3,(SAVE.pickN||0)-s.pk0);if(n!==BM.lastP&&n>=0){BM.lastP=n;if(n>0&&n<3)feed('Black Market job: pickpocket '+n+'/3','#d8b0ff');}if(n>=3)bmQuestDone(4,'Vex: "Soft hands. One more job."',800);}
   else if(s.q===5){if(s.hit!==BM.lastH){BM.lastH=s.hit;if(s.hit>0&&s.hit<5)feed('Black Market job: bonk people '+s.hit+'/5','#d8b0ff');}if(s.hit>=5){bmQuestDone(6,'Vex: "You are in. I like how you work."',1000);bmJoin();}}
   else if(s.q===6)bmJoin();}
-{const _k=knockPed;knockPed=function(p){const was=p&&p.state;const r=_k.apply(this,arguments);try{const s=bmSv();if(s.q===5&&!BM.noCount&&p&&was!=='fly'&&p.kind==='ped')s.hit++;}catch(e){}return r;};}
+{const _k=knockPed;knockPed=function(p){const was=p&&p.state;const r=_k.apply(this,arguments);try{const s=bmSv();if(!BM.noCount&&p&&was!=='fly'&&p.kind==='ped'){if(s.q===5)s.hit++;if(s.ct&&s.ct.act&&s.ct.act.t==='bonk')s.ct.prog++;}}catch(e){}return r;};}
 {const _c=crewTick;crewTick=function(){BM.noCount=true;try{return _c.apply(this,arguments);}finally{BM.noCount=false;}};}
+
+// ----------------------------------------------------------------- Vex's daily contracts (repeatable once he is in your crew)
+const BM_CT=[{t:'pick',n:[3,5],txt:n=>'Pickpocket '+n+' people (hold N)'},{t:'bonk',n:[5,9],txt:n=>'Bonk '+n+' people'},{t:'mart',n:[1,2],txt:n=>'Rob '+n+' mini mart'+(n>1?'s':'')},{t:'vault',n:[1,1],txt:n=>'Crack the bank vault again'},{t:'cash',n:[400,900],txt:n=>'Earn $'+n+' in new cash'}];
+function bmCt(){const s=bmSv();if(!s.ct)s.ct={day:-1,list:[],act:null,prog:0,base:0,done:0};const c=s.ct;if(c.day!==G.day){c.day=G.day;c.act=null;c.list=[];for(let i=0;i<3;i++){const d=BM_CT[Math.floor(Math.random()*BM_CT.length)];if(c.list.some(x=>x.t===d.t))continue;const n=d.n[0]+Math.floor(Math.random()*(d.n[1]-d.n[0]+1));c.list.push({t:d.t,n,pay:d.t==='cash'?Math.round(n*0.8/10)*10:200+n*(d.t==='vault'?600:d.t==='mart'?350:d.t==='pick'?120:90)});}}return c;}
+function bmCtProg(){const c=bmCt();if(!c.act)return 0;const a=c.act;if(a.t==='pick')return Math.min(a.n,(SAVE.pickN||0)-c.base);if(a.t==='cash')return Math.min(a.n,Math.max(0,(BM.earn||0)-c.base));return Math.min(a.n,c.prog);}
+function bmCtTick(){const c=bmSv().ct;if(!c||!c.act)return;if(bmCtProg()>=c.act.n){const a=c.act;c.act=null;c.done=(c.done|0)+1;cash(a.pay,player.x,player.z);SFX.win();showMsg('CONTRACT DONE +$'+a.pay,2.5);feed('Vex: "Clean work. That is $'+a.pay+'."','#d8b0ff');save();}}
+function bmWrap(){{const _j=Jobs.add;Jobs.add=function(id,n){try{const c=bmSv().ct;if(c&&c.act){if(id==='shops'&&c.act.t==='mart')c.prog++;}}catch(e){}return _j.apply(this,arguments);};}
+{const _c=cash;cash=function(n,x,z){if(n>0){BM.earn=(BM.earn||0)+n;}return _c.apply(this,arguments);};}
+}
 // ----------------------------------------------------------------- the shop
 function bmPanel(tab){const s=bmSv();tab=tab||'pistol';const mx=bmMax();
   panel('BLACK MARKET',c=>{c.insertAdjacentHTML('beforeend','<div style="opacity:.85;margin-bottom:6px">Cash: $'+G.cash+' | Vex stocks guns up to level '+mx+(mx<60?' (do more jobs for him to unlock more)':' (everything)')+'</div>');
@@ -13028,6 +13037,9 @@ function bmPanel(tab){const s=bmSv();tab=tab||'pistol';const mx=bmMax();
     else if(q===1||q===3||q===5){const t=q===1?'Enter the City Bank, drill the vault and grab the coins.':q===3?'Pickpocket '+Math.min(3,(SAVE.pickN||0)-s.pk0)+'/3.':'Bonk '+s.hit+'/5 people.';row(c,'Job in progress',t,'','',null,true);}
     else if(q===6)row(c,'Vex wants to join','Free a crew slot (6 max), then talk to him again.','Join now','g',()=>{if(!bmJoin())feed('Your crew is full. Dismiss someone first.','#f88');else bmPanel(tab);});
     else c.insertAdjacentHTML('beforeend','<div style="margin:4px 0 8px;color:#d8b0ff">Vex is part of your crew. Every gun is open to you at '+Math.round((1-bmDisc())*100)+'% off.</div>');
+    if(q>=6){const ct=bmCt();c.insertAdjacentHTML('beforeend','<div style="margin:8px 0 2px;color:#d8b0ff;font-weight:800">Vex\'s contracts (new ones every day, '+(ct.done|0)+' done)</div>');
+      if(ct.act)row(c,'Active: '+BM_CT.find(x=>x.t===ct.act.t).txt(ct.act.n),bmCtProg()+'/'+ct.act.n+' - pays $'+ct.act.pay,'Drop it','b',()=>{ct.act=null;bmPanel(tab);});
+      else for(const k of ct.list)row(c,BM_CT.find(x=>x.t===k.t).txt(k.n),'Pays $'+k.pay,'Take it','g',()=>{ct.act=k;ct.prog=0;ct.base=k.t==='pick'?(SAVE.pickN||0):(BM.earn||0);feed('Contract: '+BM_CT.find(x=>x.t===k.t).txt(k.n)+' for $'+k.pay,'#d8b0ff');bmPanel(tab);});}
     row(c,'Ammo refill','Fills every gun you own. $60','Buy','g',()=>{if(G.cash<60){feed('Not enough cash.');return;}cash(-60);for(const w of wepOwned())if(w.mag)WS.ammo[w.id]=w.mag;WS.rel=0;feed('Ammo refilled.','#7dff7d');bmPanel(tab);});
     row(c,'Lose a star','Vex "knows a guy". Wanted level goes down by 1. $250',G.wanted>0?'Buy':'No stars','g',()=>{if(BM.bribeCD>G.t){feed('Vex: "Not so fast. Give it a minute."','#ff9');return;}if(G.cash<250){feed('Not enough cash.');return;}cash(-250);BM.bribeCD=G.t+120;G.wanted=Math.max(0,G.wanted-1);feed('A star disappeared.','#7dff7d');bmPanel(tab);},G.wanted<1);
     // tabs
@@ -13135,16 +13147,17 @@ function bmVexTick(dt){const s=bmSv();if(!s.joined)return;BM.vexT-=dt;if(BM.vexT
   if(k==='bm_bexit'){bmBankLeave(false);return true;}
   if(k==='bm_vault'){if(BM.open)return true;const t=bmHasVex()?5:8;holdAct={kind:'vaultdrill',d,t:0,need:t,label:bmHasVex()?'Vex helps drill the vault...':'Drilling the vault... guards are coming!'};$('bar').classList.remove('hide');SFX.alarm();BM.alarm=true;showMsg('ALARM!',1.5);return true;}
   if(k==='bm_coin'){const c=BM.coins.find(q=>q.p===d);if(!c||!c.on||!BM.open)return true;c.on=false;c.g.visible=false;c.p.r=0;const a=Math.round(rint(250,400)*(bmHasVex()?1.2:1));G.bag=(G.bag||0)+a;G.bagKind='bank';BM.taken++;
-    const s=bmSv();if(!s.vault){s.vault=true;Jobs.add('vaultcrack',1);}SFX.cash();popText('+$'+a+' in the bag',d.x,2.8,d.z,'#ffd21f',0.9);if(BM.taken>=8)feed('That is all the gold! Get out through the front door!','#ffd21f');return true;}
+    const s=bmSv();if(!s.vault){s.vault=true;Jobs.add('vaultcrack',1);}if(BM.taken===1&&s.ct&&s.ct.act&&s.ct.act.t==='vault')s.ct.prog++;SFX.cash();popText('+$'+a+' in the bag',d.x,2.8,d.z,'#ffd21f',0.9);if(BM.taken>=8)feed('That is all the gold! Get out through the front door!','#ffd21f');return true;}
   return _p(d);};}
-{const _w=wepTick;wepTick=function(dt){_w(dt);try{if(!G.started)return;if(!BM.built)bmBuildStall();bmQuestTick();bmGuardTick(dt);bmVexTick(dt);
+{const _w=wepTick;wepTick=function(dt){_w(dt);try{if(!G.started)return;if(!BM.built)bmBuildStall();bmQuestTick();bmCtTick();bmGuardTick(dt);bmVexTick(dt);
   if(BM.vexMesh&&BM.vexMesh.root.visible){BM.vexMesh.root.rotation.y=Math.sin(G.t*0.5)*0.15;BM.vexMesh.body.position.y=Math.sin(G.t*1.6)*0.02;}}catch(e){if(!BM.err){BM.err=1;console.warn('blackmarket',e);}}};}
-function bmInit(){for(const j of[{id:'vaultcrack',name:'Vault Cracker',desc:'Break into the City Bank vault from the inside.',goal:1,reward:400},{id:'bmdealer',name:'Vex Joins The Crew',desc:'Finish all 3 Black Market jobs for Vex.',goal:1,reward:600},{id:'bmbuy',name:'Black Market Regular',desc:'Buy 5 things at the Black Market.',goal:5,reward:300}])if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);
+function bmInit(){bmWrap();for(const j of[{id:'vaultcrack',name:'Vault Cracker',desc:'Break into the City Bank vault from the inside.',goal:1,reward:400},{id:'bmdealer',name:'Vex Joins The Crew',desc:'Finish all 3 Black Market jobs for Vex.',goal:1,reward:600},{id:'bmbuy',name:'Black Market Regular',desc:'Buy 5 things at the Black Market.',goal:5,reward:300}])if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);
   if(!ZONES.some(z=>z.id==='bm'))ZONES.push({id:'bm',hit:(c)=>Math.abs(c.x-BM.BX)<45&&Math.abs(c.z-BM.BZ)<45,on:()=>BM.in});}
 
 // VERSION 2.0 "THE BLACK MARKET UPDATE" (v185, Irfan 2026-12-20: "make the version a big huge update"). One list, shown once on first launch and any time from the menu.
 const HG_VER='2.0';
 const HG_NEWS=[['NEW: THE BLACK MARKET','Find the dark stall on the west edge of the city. Vex sells guns, ammo and "lose a star". Do his 3 jobs (rob the vault, pickpocket 3, bonk 5) and he JOINS YOUR CREW.'],
+ ['NEW: VEX CONTRACTS','Once Vex is in your crew he offers fresh contracts every day (pickpocket, bonk, rob a mini mart, crack the vault again, earn cash) for extra money.'],
  ['NEW: ROB THE BANK FOR REAL','Walk INSIDE the City Bank, drill the steel vault door, dodge the guards and grab the gold coins. Then run for your Hideout.'],
  ['NEW: 380 MORE GUNS AND MELEE WEAPONS','Every gun from Epic Gunmaster 3D with the same models: pistols, SMGs, rifles, shotguns, snipers, machine guns, launchers, energy guns, knives, axes and more. Buy them at the Black Market (higher levels unlock as you work for Vex).'],
  ['NEW: HOOD HEIGHTS AND UPTOWN','A new district east of the city (hospital, stadium, cinema, nightclub, harbor, golf, museum...) and a huge downtown north of the city with a 125 m tower.'],
