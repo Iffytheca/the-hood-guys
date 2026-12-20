@@ -13124,6 +13124,62 @@ function hrInit(){
   {const _w=wepTick;wepTick=function(dt){_w(dt);try{hrTick(dt);}catch(e){if(!HR.err){HR.err=1;console.warn('hoodrep',e);}}};}
 }
 
+// SPRAY PAINT (Irfan 2026-12-20): buy a can, spray pixel-art tags on walls. Walls are fine (people may notice, a cop may not like it),
+// but spraying a shop front, a bank/police building or a parked car is property damage and adds a star. Cartoon only.
+const SP={on:false,tags:[],cd:0,tex:[],err:0,col:0};
+const SP_COLS=['#ff3b8a','#2fd0ff','#ffd21f','#6cff4a','#ff7a1a','#b45cff'];
+const SP_ART=[
+ ['..xxxx..','.x....x.','x.x..x.x','x......x','x.x..x.x','x..xx..x','.x....x.','..xxxx..'],
+ ['...xx...','...xx...','xxxxxxxx','.xxxxxx.','..xxxx..','..xx.xx.','.xx...xx','.x.....x'],
+ ['x......x','xx....xx','xxx..xxx','xxxxxxxx','xxxxxxxx','xxxxxxxx','xxxxxxxx','xxxxxxxx'],
+ ['.x.xx.x.','.x.xx.x.','xxxxxxxx','x.xxxx.x','xxxxxxxx','.xxxxxx.','..x..x..','..x..x..'],
+ ['x..xx..x','xx.xx.xx','.xxxxxx.','..xxxx..','..xxxx..','.xxxxxx.','xx.xx.xx','x..xx..x']];
+function spSv(){sv();if(!SAVE.sp||typeof SAVE.sp!=='object')SAVE.sp={has:0,n:0,bad:0};return SAVE.sp;}
+function spTex(i,ci){const k=i*10+ci;if(SP.tex[k])return SP.tex[k];const c=document.createElement('canvas');c.width=c.height=8;const g=c.getContext('2d');const art=SP_ART[i];g.fillStyle=SP_COLS[ci];
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++)if(art[y][x]==='x'){g.globalAlpha=0.95;g.fillRect(x,y,1,1);}
+  const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;SP.tex[k]=t;return t;}
+function spCrime(x,z){ // what are we spraying on?
+  try{for(const d of FD.doors)if(Math.hypot(d.x-x,d.z-z)<7.5&&d.type!=='apt')return 'a shop front';}catch(e){}
+  for(const d of W.interact){if((d.kind==='bank'||d.kind==='police'||d.kind==='court'||d.kind==='mart'||d.kind==='casino')&&Math.hypot(d.x-x,d.z-z)<11)return 'a '+d.kind+' building';}
+  return null;}
+function spSpray(){const S=spSv();if(SP.cd>0||G.car||player.state!=='foot')return;
+  const f={x:Math.sin(player.h),z:Math.cos(player.h)};let hx=null,hz=null;
+  for(let s=0.8;s<=3.6;s+=0.4){const x=player.x+f.x*s,z=player.z+f.z*s;if(solidHeightAt(x,z)>2.2){hx=x;hz=z;break;}}
+  let car=null;if(hx===null){for(const v of V){if(v===G.car||v.broken)continue;if(Math.hypot(v.x-(player.x+f.x*1.6),v.z-(player.z+f.z*1.6))<v.r+1.4){car=v;break;}}}
+  if(hx===null&&!car){hint('Face a wall (or a car) to spray');return;}
+  SP.cd=1.1;S.n++;SP.col=(SP.col+1)%SP_COLS.length;const ci=SP.col;
+  const ox=car?car.x:hx,oz=car?car.z:hz;
+  for(let i=0;i<10;i++)try{ngSpark(ox-f.x*0.4+rnd(-0.4,0.4),1.4+rnd(-0.5,0.6),oz-f.z*0.4+rnd(-0.4,0.4),new THREE.Color(SP_COLS[ci]).getHex(),rnd(-1,1),rnd(0.3,1.5),rnd(-1,1),0.5,0.14,-1,true);}catch(e){}
+  try{if(typeof play==='function')play('whoosh',0.4);}catch(e){}
+  let crime=null;
+  if(car){crime='a car';popText('SPLAT!',car.x,3,car.z,SP_COLS[ci],1);}
+  else{const a=Math.atan2(player.x-hx,player.z-hz);const m=new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.2),new THREE.MeshBasicMaterial({map:spTex(rint(0,SP_ART.length-1),ci),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
+    m.position.set(hx+Math.sin(a)*0.3,1.9+rnd(-0.2,0.2),hz+Math.cos(a)*0.3);m.rotation.y=a;scene.add(m);SP.tags.push(m);if(SP.tags.length>24){const o=SP.tags.shift();scene.remove(o);}
+    crime=spCrime(hx,hz);}
+  if(crime){S.bad++;try{hrAddHeat(6);}catch(e){}
+    if(G.wanted<2){addWanted(1,'Property damage! You sprayed '+crime+'.',true);}else feed('Property damage on '+crime+'!','#ff9a40');
+    try{if(typeof CRT==='object')CRT.vand=(CRT.vand||0)+1;}catch(e){}return;}
+  // wall tags are fine, but someone may notice
+  let seen=false;for(const p of PEDS){if(p.kind!=='ped'||p.state==='fly'||p.state==='down'||p.state==='up')continue;if(Math.hypot(p.x-player.x,p.z-player.z)<15){seen=true;const r=Math.random();
+      if(r<0.45)popText(pick(['Nice art!','Ooh, colourful!','Is that a pigeon?','Looks great!']),p.x,2.8,p.z,'#9dff9d',0.8);
+      else if(r<0.8)popText(pick(['Hey! My wall!','Eww, paint!','Not on my street!']),p.x,2.8,p.z,'#ffb0a0',0.8);
+      else if(G.wanted===0){popText('Calling the cops!',p.x,2.8,p.z,'#ff8080',0.9);setTimeout(()=>{if(G.wanted===0)addWanted(1,'Someone reported graffiti!',true);},3500);}
+      break;}}
+  try{if(copsNear(28)){addWanted(1,'A cop saw you tagging!',true);}}catch(e){}
+  if(S.n===1)feed('Your first tag! Walls are mostly fine. Shops, banks and cars are NOT.','#ffe9a8');}
+function spTick(dt){if(!G.started)return;if(SP.cd>0)SP.cd-=dt;if(!SP.on)return;
+  if(G.car||player.state!=='foot'||holdAct){return;}
+  hint('Spray can: press E on a wall');
+  if(pressed('KeyE')||Touch.useP){Touch.useP=false;try{spSpray();}catch(e){if(!SP.err){SP.err=1;console.warn('spray',e);}}}}
+function spPanel(){panel('Spray Can',c=>{const S=spSv();
+  c.insertAdjacentHTML('beforeend','<div style="font-size:14px;margin:4px 0 8px">Spray colourful tags on walls. People may like it, or may not. Shop fronts, banks and cars count as property damage.</div>');
+  if(!S.has)row(c,'Buy a spray can','$40','Buy','g',()=>{if(G.cash<40){showMsg('Not enough cash',1.2);return;}cash(-40);S.has=1;save();closePanels();SP.on=true;feed('Spray can ready. Face a wall and press E.','#ffe9a8');},G.cash<40);
+  else row(c,'Spray can: '+(SP.on?'IN HAND':'put away'),'Tags sprayed: '+S.n+'. Property damage: '+S.bad,SP.on?'Put away':'Take out','g',()=>{SP.on=!SP.on;closePanels();});});}
+function spInit(){
+  {const _ph=phonePanel;phonePanel=function(){const r=_ph.apply(this,arguments);const c=document.querySelector('#pnl .box > div');if(c)row(c,'Spray Can','Tag walls. Careful what you spray!','Open','g',()=>spPanel());return r;};}
+  {const _w=wepTick;wepTick=function(dt){_w(dt);try{spTick(dt);}catch(e){if(!SP.err){SP.err=1;console.warn('spray',e);}}};}
+}
+
 // 40 MORE REAL GUNS (v176, Irfan 2026-12-18 "hundreds of real guns, realistic models"). Models: Quaternius "Guns Pack 50" CC0 (guns/g50_*.glb, embedded by build.py).
 // Names are the real gun each model is shaped like. Stats follow the gun type. Models load through realguns.js (RG_FIT).
 const G50=[
@@ -16944,7 +17000,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){try{magInit();}catch(e){console.warn('mag',e);}try{bluPre();grnPre();tuPre();hcPre();}catch(e){console.warn('bluPre',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}try{hg23Init();}catch(e){console.warn('hg23',e);}try{fdInit();}catch(e){console.warn('fd',e);}try{bmInit();}catch(e){console.warn('bm',e);}try{c2Init();}catch(e){console.warn('c2',e);}try{mpInit();}catch(e){console.warn('mp',e);}try{ctInit();}catch(e){console.warn('court',e);}try{hrInit();}catch(e){console.warn('hoodrep',e);}try{offInit();}catch(e){console.warn('off',e);}try{rmInit();kbInit();alInit();cx2Init();bluInit();grnInit();tuInit();msInit();hcSetup();}catch(e){console.warn('rm',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){try{magInit();}catch(e){console.warn('mag',e);}try{bluPre();grnPre();tuPre();hcPre();}catch(e){console.warn('bluPre',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}try{hg23Init();}catch(e){console.warn('hg23',e);}try{fdInit();}catch(e){console.warn('fd',e);}try{bmInit();}catch(e){console.warn('bm',e);}try{c2Init();}catch(e){console.warn('c2',e);}try{mpInit();}catch(e){console.warn('mp',e);}try{ctInit();}catch(e){console.warn('court',e);}try{hrInit();try{spInit();}catch(e){console.warn('sp',e);}}catch(e){console.warn('hoodrep',e);}try{offInit();}catch(e){console.warn('off',e);}try{rmInit();kbInit();alInit();cx2Init();bluInit();grnInit();tuInit();msInit();hcSetup();}catch(e){console.warn('rm',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
