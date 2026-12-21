@@ -13337,12 +13337,13 @@ function hqSv(){sv();if(!SAVE.quest||typeof SAVE.quest!=='object')SAVE.quest={ch
 function hqChapter(n){const bn=HQ_B1[(n-1)%HQ_B1.length]+(n>HQ_B1.length?' '+['Jr.','II','III','the Great'][Math.min(3,Math.floor((n-1)/HQ_B1.length)-1)]:'');
   const boss={name:bn,hp:10+n*3,col:HQ_COL[(n-1)%HQ_COL.length]};const reward=Math.min(4000,700+n*250);let title,steps;
   const kinds=['war','jail','case','heist'];const kind=n<=4?kinds[n-1]:kinds[(n-1)%4];
-  if(kind==='war'){title=n===1?'Crimson Rising':'Crew Trouble '+n;steps=[{k:'goto',at:'door',txt:'Find the Crimson Crew turf (the Q on your map)'},{k:'bonk',n:4+Math.min(n,8),txt:'Bonk Crimson Crew goons'},{k:'boss'}];}
+  if(kind==='war'){title=n===1?'Crimson Rising':'Crew Trouble '+n;steps=[{k:'goto',at:'turf',txt:'Find the Crimson Crew clubhouse (the Q on your map)'},{k:'bonk',n:4+Math.min(n,8),txt:'Bonk Crimson Crew goons'},{k:'boss'}];}
   else if(kind==='jail'){title=n===2?'Jailbreak':'Jail Trouble '+n;steps=[{k:'hold',at:'jailwall',sec:6,txt:'Sneak to the crack in the jail north wall and help your friend out',label:'Helping your friend squeeze out...',wanted:2},{k:'goto',at:'hideout',txt:'Take your friend to the hideout (H)'},{k:'boss'}];}
   else if(kind==='case'){title=n===3?'Case Closed':'Court Drama '+n;steps=[{k:'hold',at:'door',sec:3,txt:'Find evidence 1 of 3',label:'Searching for evidence...'},{k:'hold',at:'door',sec:3,txt:'Find evidence 2 of 3',label:'Searching for evidence...'},{k:'hold',at:'door',sec:3,txt:'Find evidence 3 of 3',label:'Searching for evidence...'},{k:'goto',at:'court',txt:'Bring the evidence to Hood Court'},{k:'boss'}];}
   else{title=n===4?'The Big Heist':'Big Score '+n;steps=[{k:'event',txt:'Pull off any heist (bank, shop, casino, truck, train or a Hood Rep job)'},{k:'goto',at:'hideout',txt:'Hide out at the hideout (H)'},{k:'boss'}];}
   return {n,title,steps,boss,reward};}
 function hqPlace(at){const pl=player;
+  if(at==='turf'){const t=hqTurf();if(t)return {x:t.x,z:t.z,r:7};}
   if(at==='jailwall')return {x:JAIL.x,z:JAIL.z-JAIL.S-1.5,r:2.5};
   if(at==='hideout'||at==='court'){const d=W.interact.find(q=>q.kind===at);if(d)return {x:d.x,z:d.z,r:4};}
   const d=hrPickDoor();if(d)return {x:d.x+(d.face?0:0),z:d.z,r:2.5};return {x:pl.x+70,z:pl.z+40,r:2.5};}
@@ -13408,6 +13409,26 @@ function hqInit(){
   {const _ph=phonePanel;phonePanel=function(){const r=_ph.apply(this,arguments);const c=document.querySelector('#pnl .box > div');if(c)row(c,'Hood Story','The endless main quest','Open','g',()=>hqPanel());return r;};}
   {const _w=wepTick;wepTick=function(dt){_w(dt);try{hqTick(dt);}catch(e){if(!HQ.err){HQ.err=1;console.warn('quest',e);}}};}
 }
+
+// ---- Crimson Crew clubhouse: the REAL turf for chapter 1 (a yard with a shack, fence, flags and a sign), not a random door
+function hqTurf(){if(HQ.turf!==undefined)return HQ.turf;HQ.turf=null;
+  try{const free=(x,z)=>{if(typeof CLK!=='undefined'&&Math.hypot((x-CLK.x)/(CLK.rx+16),(z-CLK.z)/(CLK.rz+16))<1)return false;if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.R+20)return false;if(Math.abs(heightAt(x,z))>0.3)return false;for(const s of W.solids)if(s.x1>x-17&&s.x0<x+17&&s.z1>z-17&&s.z0<z+17)return false;return true;};
+    let best=null;for(let r=285;r<=345&&!best;r+=15)for(let k=0;k<24&&!best;k++){const a=Math.PI*1.1+k*Math.PI*2/24;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(free(x,z))best={x,z};}
+    if(!best)return null;const X=best.x,Z=best.z;try{hHideTrees(X-14,Z-14,X+14,Z+14);}catch(e){}
+    const g=new THREE.Group();g.position.set(X,0,Z);scene.add(g);const L=(h)=>alLin(h);
+    alBox(20,0.12,20,0x4a3a3a,0,0.06,0,g);
+    // fence: back, left, right, front with a gap
+    const fh=1.6;alBox(20,fh,0.4,0x6a2020,0,fh/2,-10,g);alBox(0.4,fh,20,0x6a2020,-10,fh/2,0,g);alBox(0.4,fh,20,0x6a2020,10,fh/2,0,g);alBox(7,fh,0.4,0x6a2020,-6.5,fh/2,10,g);alBox(7,fh,0.4,0x6a2020,6.5,fh/2,10,g);
+    addSolid(X-10,Z-10.3,X+10,Z-9.7,fh,'hq');addSolid(X-10.3,Z-10,X-9.7,Z+10,fh,'hq');addSolid(X+9.7,Z-10,X+10.3,Z+10,fh,'hq');addSolid(X-10,Z+9.7,X-3,Z+10.3,fh,'hq');addSolid(X+3,Z+9.7,X+10,Z+10.3,fh,'hq');
+    // shack with door, roof, window
+    alBox(8,3.6,6,0x8a1a1a,0,1.8,-5,g);alBox(9,0.4,7,0x3a0e0e,0,3.8,-5,g);alBox(1.6,2.4,0.15,0x222222,0,1.2,-1.95,g);alBox(1.6,1.2,0.15,0xffd060,-2.6,2,-1.95,g);alBox(1.6,1.2,0.15,0xffd060,2.6,2,-1.95,g);
+    addSolid(X-4,Z-8,X+4,Z-2,3.6,'hq');
+    // crates, barrel, flags
+    for(const c of[[-7,7],[-5.8,7.6],[6.5,6]]){alBox(1.4,1.4,1.4,0xa06a30,c[0],0.7,c[1],g);addSolid(X+c[0]-0.7,Z+c[1]-0.7,X+c[0]+0.7,Z+c[1]+0.7,1.4,'hq');}
+    for(const fx of[-9.5,9.5]){alBox(0.2,6,0.2,0x555555,fx,3,9.8,g);alBox(2,1.2,0.1,0xc02020,fx+(fx<0?1:-1),5.2,9.8,g);}
+    const sg=textSprite('CRIMSON CREW','#ff4040',1.2);sg.position.set(0,6,8);g.add(sg);
+    HQ.turf={x:X,z:Z};}catch(e){console.warn('turf',e);}
+  return HQ.turf;}
 
 // 40 MORE REAL GUNS (v176, Irfan 2026-12-18 "hundreds of real guns, realistic models"). Models: Quaternius "Guns Pack 50" CC0 (guns/g50_*.glb, embedded by build.py).
 // Names are the real gun each model is shaped like. Stats follow the gun type. Models load through realguns.js (RG_FIT).
