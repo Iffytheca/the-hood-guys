@@ -15004,6 +15004,38 @@ function sepTick(dt){if(!G.started||G.paused)return;dt=Math.min(dt,0.1);const L=
   for(const a of moved){const q={x:a.o.x,z:a.o.z};try{collide(q,a.k==='pet'?0.5:0.4,0);}catch(e){continue;}a.o.x=q.x;a.o.z=q.z;if(a.root&&a.root.position){a.root.position.x=q.x;a.root.position.z=q.z;}}}
 function sepInit(){const _w=wepTick;wepTick=function(dt){_w(dt);try{sepTick(dt);}catch(e){if(!SEP.err){SEP.err=1;console.warn('sep',e);}}};}
 
+// ===== STREET EVENTS (v246, Irfan: "even with the goal why it feels boring"). Surprises while you roam: gang ambush and a runaway thief. Bloodless, funny, short. =====
+const AMBU={t:60,ev:null,n:0};
+function ambuPerson(col,name,x,z){const P=makePerson({shirt:col,pants:0x222222,cap:col});P.root.position.set(x,0,z);scene.add(P.root);const tg=textSprite(name,'#ffd0a0',0.34);tg.position.y=2.3;P.root.add(tg);return P;}
+function ambuMk(o){o.xt={get on(){return !o.gone&&o.down<=0;},get x(){return o.x;},y:1,get z(){return o.z;},r:0.75,hh:1.1,hit(){ambuHit(o);}};XT.push(o.xt);}
+function ambuDrop(o){o.gone=true;const i=XT.indexOf(o.xt);if(i>=0)XT.splice(i,1);try{scene.remove(o.P.root);}catch(e){}}
+function ambuEnd(msg,col){const E=AMBU.ev;if(!E)return;for(const o of E.list)ambuDrop(o);AMBU.ev=null;AMBU.t=rnd(70,110);if(msg)feed(msg,col||'#ffe9a8');}
+function ambuHit(o){if(o.down>0||!AMBU.ev)return;o.down=2.5;o.P.root.rotation.z=1.4;const E=AMBU.ev;
+  popText(pick(E.kind==='thief'?['MY BAG!','OOF!','NOOO!']:['OOF!','BONK!','MY CAP!']),o.x,2.5,o.z,'#ff8040',0.9);
+  if(E.kind==='thief'){cash(90,o.x,o.z);try{hrAddXp(3);}catch(e){}ambuEnd('You got the stolen bag back! +$90','#7dff7d');}
+  else if(E.list.every(g=>g.down>0||g.gone)){cash(70,o.x,o.z);try{hrAddXp(4);}catch(e){}setTimeout(()=>ambuEnd('The Crimson Crew ran home. +$70','#7dff7d'),900);}}
+function ambuStart(){const pl=player;if(G.car)return false;
+  const ambush=Math.random()<0.6,list=[];const a0=Math.random()*6.28;
+  if(ambush){for(let i=0;i<3;i++){const a=a0+i*0.9,d=rnd(16,22);const x=pl.x+Math.cos(a)*d,z=pl.z+Math.sin(a)*d;const P=ambuPerson(0x8a1a1a,'Crimson Crew',x,z);const o={P,x,z,h:0,down:0,cd:1+i*0.5,gone:false};ambuMk(o);list.push(o);}
+    AMBU.ev={kind:'gang',list,age:0};feed('Crimson Crew ambush! Bonk all three.','#ff9070');}
+  else{const d=rnd(20,26);const x=pl.x+Math.cos(a0)*d,z=pl.z+Math.sin(a0)*d;const P=ambuPerson(0x2a2a2a,'Bag Thief',x,z);const bag=box(0.4,0.4,0.25,0xffd21f,0,1.0,-0.3,P.root);const o={P,x,z,h:0,down:0,cd:0,gone:false};ambuMk(o);list.push(o);
+    AMBU.ev={kind:'thief',list,age:0};feed('A thief grabbed a bag and ran! Catch and bonk them.','#ff9070');}
+  return true;}
+function ambuTick(dt){if(!G.started||G.paused)return;const E=AMBU.ev;
+  if(!E){AMBU.t-=dt;const busy=BR.in||(typeof RM!=='undefined'&&RM.in)||(typeof MECH!=='undefined'&&MECH.in)||G.car||player.state!=='foot'||G.wanted>0||(typeof holdAct!=='undefined'&&holdAct)||document.getElementById('pnl');
+    if(AMBU.t<=0){if(busy||inZoneAny())AMBU.t=8;else if(ambuStart())AMBU.n++;else AMBU.t=8;}return;}
+  E.age+=dt;const pl=player;
+  for(const o of E.list){if(o.gone)continue;const d=Math.hypot(pl.x-o.x,pl.z-o.z);
+    if(o.down>0){o.down-=dt;o.P.root.position.set(o.x,Math.max(heightAt(o.x,o.z),0),o.z);if(E.kind==='gang'&&o.down<=0.3&&false)o.gone=true;continue;}
+    let dir;if(E.kind==='thief')dir=Math.atan2(o.x-pl.x,o.z-pl.z);else dir=Math.atan2(pl.x-o.x,pl.z-o.z);
+    const sp=E.kind==='thief'?(d<30?5.6:0):3.3;if(sp>0&&(E.kind==='thief'||d>1.6)){o.h=dir;const q={x:o.x+Math.sin(dir)*sp*dt,z:o.z+Math.cos(dir)*sp*dt};collide(q,0.4,0);o.x=q.x;o.z=q.z;try{animPerson(o.P,G.t*9,0.9,dt,true);}catch(e){}}
+    o.cd-=dt;if(E.kind==='gang'&&d<1.8&&o.cd<=0){o.cd=2.4;player.hp-=3;popText('POKE!',o.x,2.5,o.z,'#ff8040',0.7);}
+    o.P.root.position.set(o.x,Math.max(heightAt(o.x,o.z),0),o.z);o.P.root.rotation.y=o.h;}
+  const far=Math.min(...E.list.filter(o=>!o.gone).map(o=>Math.hypot(pl.x-o.x,pl.z-o.z)),999);
+  if(E.age>(E.kind==='thief'?40:60)||far>70||G.car||G.wanted>=3){ambuEnd(E.kind==='thief'?'The thief got away...':null);}}
+function inZoneAny(){return Math.hypot(player.x,player.z)>1100&&!(player.x>780&&player.x<1520&&Math.abs(player.z)<400);}
+{const _w=wepTick;wepTick=function(dt){_w(dt);try{ambuTick(dt);}catch(e){if(!AMBU.err){AMBU.err=1;console.warn('ambu',e);}}};}
+
 // =====================================================================================
 // BUSY CITY (Irfan 2026-12-11: "make it busy city").
 // 1. More walkers, and the city keeps them NEAR YOU: walkers and traffic cars that are far away and out of
