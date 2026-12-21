@@ -4931,7 +4931,7 @@ function buildAirport(){const AZ=-420;
   const lp=[];for(let x=-270;x<=270;x+=15)lp.push([x,AZ-19],[x,AZ+19]);const lm=new THREE.InstancedMesh(BOX,new THREE.MeshBasicMaterial({color:0xffe060}),lp.length);lp.forEach(([x,z],k)=>{_p.set(x,0.2,z);_s.set(0.4,0.4,0.4);_m.compose(_p,_q.identity(),_s);lm.setMatrixAt(k,_m);});scene.add(lm);
 }
 // ---- backdrop: mountains, clouds, trees outside ----
-function buildBackdrop(){const mg=new THREE.ConeGeometry(1,1,7);const mm=new THREE.InstancedMesh(mg,new THREE.MeshLambertMaterial({color:0x6d7f8f}),60);for(let k=0;k<60;k++){let a=k/60*Math.PI*2+rnd(-0.03,0.03),r=rnd(1150,1350);const h=rnd(120,320);if(Math.cos(a)*r>700&&Math.abs(Math.sin(a)*r)<700)r=rnd(1700,1800);if(Math.cos(a)*r<-700&&Math.sin(a)*r<1000&&Math.sin(a)*r>-1100)r=rnd(1900,2000);_p.set(Math.cos(a)*r,h/2-5,Math.sin(a)*r);_s.set(rnd(120,220),h,rnd(120,220));_m.compose(_p,_q.identity(),_s);mm.setMatrixAt(k,_m);}scene.add(mm);
+function buildBackdrop(){const mg=new THREE.ConeGeometry(1,1,7);const mm=new THREE.InstancedMesh(mg,new THREE.MeshLambertMaterial({color:0x6d7f8f}),60);for(let k=0;k<60;k++){let a=k/60*Math.PI*2+rnd(-0.03,0.03),r=rnd(1150,1350);const h=rnd(120,320);if(Math.cos(a)*r>700&&Math.abs(Math.sin(a)*r)<700)r=rnd(1700,1800);if(Math.cos(a)*r<-700&&Math.sin(a)*r<1000&&Math.sin(a)*r>-1100)r=rnd(1900,2000);if(Math.sin(a)*r>850&&Math.cos(a)*r>-200&&Math.cos(a)*r<800)r=rnd(1900,2000);_p.set(Math.cos(a)*r,h/2-5,Math.sin(a)*r);_s.set(rnd(120,220),h,rnd(120,220));_m.compose(_p,_q.identity(),_s);mm.setMatrixAt(k,_m);}scene.add(mm);
   const cm=new THREE.InstancedMesh(SPH,new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x777777}),50);for(let k=0;k<50;k++){_p.set(rnd(-1200,1200),rnd(160,240),rnd(-1200,1200));_s.set(rnd(30,70),rnd(8,14),rnd(20,40));_m.compose(_p,_q.identity(),_s);cm.setMatrixAt(k,_m);}scene.add(cm);W.clouds=cm;
   for(let k=0;k<500;k++){const a=rnd(0,Math.PI*2),r=rnd(300,880);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(x>290&&x<570&&Math.abs(z)<180)continue;if(z<-300&&z>-560&&Math.abs(x)<300)continue;if(Math.abs(x)<14||Math.abs(z)<14)continue;if(Math.abs(x)<275&&Math.abs(z)<275)continue;if(dist2(x,z,-560,560)<40*40)continue;if(inZone(x,z))continue;tree(x,z,rnd(1,1.8));}
   // trees: instanced
@@ -5032,7 +5032,7 @@ function buildPlane(v,bm){const b=v.body;const white=mat(0xf4f4f4);
 
 function vFwd(v){return{x:Math.sin(v.h),z:Math.cos(v.h)};}
 // control: thr -1..1, st -1..1 (positive = left), hb bool
-function vLimOk(x,z){return (x>780&&x<1520&&Math.abs(z)<430)||(z<-480&&z>-1060&&Math.abs(x)<380)||(x<-880&&x>-1520&&z>-1060&&z<830);}
+function vLimOk(x,z){return (x>780&&x<1520&&Math.abs(z)<430)||(z<-480&&z>-1060&&Math.abs(x)<380)||(x<-880&&x>-1520&&z>-1060&&z<830)||(x>-20&&x<600&&z>560&&z<1100);}
 function driveVehicle(v,thr,st,hb,dt){const s=v.spec;if(v.broken){thr=0;st=0;}
   const onGround=v.air<=0;
   if(onGround){
@@ -13394,7 +13394,7 @@ function hqStep(g,dx,dz){const mv=Math.hypot(dx,dz);const tryM=(mx,mz)=>{const q
 function hqGoonTick(g,dt){if(g.down>0){if(!g.lay){g.lay=1;hqLay(g.P);}g.down-=dt;if(g.down<=0.4){g.gone=true;}return;}const pl=G.car||player;const d=Math.hypot(pl.x-g.x,pl.z-g.z);
   if(g.stun>0){g.stun-=dt;g.P.root.position.set(g.x,Math.max(heightAt(g.x,g.z),0),g.z);return;}
   if(d<45&&d>1.7){let tx=pl.x,tz=pl.z;const a=Math.atan2(tx-g.x,tz-g.z);g.h=a;hqStep(g,Math.sin(a)*3.9*dt,Math.cos(a)*3.9*dt);try{animPerson(g.P,G.t*9,0.9,dt,true);}catch(e){}}
-  g.cd-=dt;if(d<2.1&&g.cd<=0&&!G.car&&player.state==='foot'){g.cd=2.6;player.hp-=4;popText('BONK!',g.x,2.5,g.z,'#ff8040',0.9);try{knockPlayer(0.8,g.x,g.z);}catch(e){}}
+  g.cd-=dt;if(d<2.1&&g.cd<=0&&!G.car&&player.state==='foot'&&(player.y||0)<2.5){g.cd=2.6;player.hp-=4;popText('BONK!',g.x,2.5,g.z,'#ff8040',0.9);try{knockPlayer(0.8,g.x,g.z);}catch(e){}}
   g.P.root.position.set(g.x,Math.max(heightAt(g.x,g.z),0),g.z);g.P.root.rotation.y=g.h;}
 // ---- boss
 function hqBoss(){const B=HQ.info.boss;const pl=player;const a=Math.random()*6.28;const P=makePerson({shirt:B.col,pants:0x222233,cap:B.col,skin:0xe0b090});P.root.scale.setScalar(1.7);
@@ -14762,6 +14762,103 @@ function gprInit(){
   {const _w=wepTick;wepTick=function(dt){_w(dt);try{gprTick(dt);}catch(e){if(!GPR.err){GPR.err=1;console.warn('gpr',e);}}};}}
 gprInit();
 
+// ===== HOOD LAND (2026-12-21): a big voxel theme park south-east of the circus: Ferris wheel, roller coaster, drop tower,
+// shooting gallery, lagoon beach with boardwalk, food stalls. Rides carry the player along a path ("flight"). =====
+const HL={built:false,tryT:0,g:null,fl:null,anim:[],gal:null,rides:{},t:0,cx:300,cz:900};
+function hlSv(){sv();if(!SAVE.hl||typeof SAVE.hl!=='object')SAVE.hl={rides:{},hi:0};return SAVE.hl;}
+const HL_CC=s=>[400+68*Math.cos(6.2832*s),5+13*(0.5-0.5*Math.cos(12.566*s)),820+42*Math.sin(6.2832*s)];
+function hlBuild(){
+  hHideTrees(-12,560,590,1090);
+  const g=new THREE.Group();g.name='hoodland';scene.add(g);HL.g=g;
+  const lin=c=>new THREE.Color(c).convertSRGBToLinear();const lm=c=>new THREE.MeshLambertMaterial({color:lin(c)});
+  const plane=(w,d,c,x,z,y)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),lm(c));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;g.add(m);return m;};
+  plane(520,400,0x4aa83a,310,900,0.03);plane(26,380,0xcfc8b8,300,900,0.05);plane(500,22,0xcfc8b8,310,900,0.05);plane(60,60,0xcfc8b8,300,760,0.05);
+  // roads in from the old south highway
+  const rt=canvasTex(64,256,(c)=>{c.fillStyle='#34363a';c.fillRect(0,0,64,256);c.fillStyle='#e8c23a';c.fillRect(30,0,4,256);c.fillStyle='#eee';c.fillRect(2,0,2,256);c.fillRect(60,0,2,256);},true);
+  const road=(x,z,len,rot)=>{const t=rt.clone();t.needsUpdate=true;t.repeat.set(1,len/32);const m=new THREE.Mesh(new THREE.PlaneGeometry(14,len),new THREE.MeshLambertMaterial({map:t}));m.rotation.x=-Math.PI/2;m.rotation.z=rot||0;m.position.set(x,0.06,z);m.receiveShadow=true;g.add(m);};
+  road(0,602,76,0);road(150,640,300,Math.PI/2);road(300,684,92,0);
+  // entrance arch
+  box(1.6,13,1.6,0xd83a3a,288,6.5,728,g);box(1.6,13,1.6,0xd83a3a,312,6.5,728,g);box(26,2.4,1.6,0xf0b020,300,13.5,728,g);addSolid(287,727,289,729,13);addSolid(311,727,313,729,13);
+  const sg=makeSign('HOOD LAND','#2a1a5a','#ffd24a',10,2.2);scene.remove(sg);sg.position.set(300,13.6,727);g.add(sg);
+  box(5,3.2,4,0x2a7ae8,276,1.6,736,g);box(5.6,0.6,4.6,0xffffff,276,3.4,736,g);addSolid(273.5,734,278.5,738,3);
+  // giant bear mascot
+  {const bx=300,bz=765;box(6,6,5,0x8a5a2a,bx,3,bz,g);box(4.4,4,4,0x8a5a2a,bx,8,bz,g);box(1.4,1.4,1.2,0x8a5a2a,bx-2,10.4,bz,g);box(1.4,1.4,1.2,0x8a5a2a,bx+2,10.4,bz,g);box(0.8,0.8,0.5,0x222222,bx-1,8.4,bz+2.1,g);box(0.8,0.8,0.5,0x222222,bx+1,8.4,bz+2.1,g);box(1.6,1.0,0.5,0x222222,bx,7.4,bz+2.1,g);box(2.6,2.6,1,0xd83a3a,bx,3.4,bz+2.6,g);addSolid(bx-3,bz-3,bx+3,bz+3,10);
+    const t=textSprite('HOODY THE BEAR','#ffe9a8',0.9);t.position.set(bx,13,bz);g.add(t);}
+  // FERRIS WHEEL (200,880)
+  {const wg=new THREE.Group();wg.position.set(200,30,880);g.add(wg);HL.wheel=wg;const R=26;
+    for(let i=0;i<24;i++){const a=i/24*6.2832;const b=box(4.5,0.8,1,0xeeeeee,Math.cos(a)*R,Math.sin(a)*R,0,wg);b.rotation.z=a+Math.PI/2;}
+    for(let i=0;i<8;i++){const b=box(2*R,0.5,0.5,0xcfcfcf,0,0,0,wg);b.rotation.z=i/8*Math.PI;}
+    box(3,3,3,0xd83a3a,0,0,0,wg);HL.gond=[];const cols=[0xd83a3a,0x2a7ae8,0xf0b020,0x2aa860,0xff7ac0,0x9a40c8];
+    for(let i=0;i<12;i++){const a=i/12*6.2832;const o=box(3.2,2.6,2.8,cols[i%6],Math.cos(a)*R,Math.sin(a)*R-1.5,0,wg);HL.gond.push({o,a});}
+    for(const s of[-1,1]){const l=box(1.2,32,1.2,0x888890,200,15,880+s*5,g);const l2=box(1.2,32,1.2,0x888890,200+ s*0,15,880+s*5,g);const b=box(1.2,36,1.2,0x888890,200-14,14,880+s*5,g);b.rotation.z=-0.42;const b2=box(1.2,36,1.2,0x888890,200+14,14,880+s*5,g);b2.rotation.z=0.42;}
+    addSolid(185,876,215,884,6);box(12,0.5,6,0x555560,200,0.3,874,g);}
+  // ROLLER COASTER
+  {const N=170;const seg=new THREE.InstancedMesh(new THREE.BoxGeometry(1.8,0.35,2.6),lm(0xd83a3a),N);const post=new THREE.InstancedMesh(new THREE.BoxGeometry(0.4,1,0.4),lm(0x777780),Math.floor(N/4)+1);const rail=new THREE.InstancedMesh(new THREE.BoxGeometry(0.2,0.25,2.8),lm(0xdddddd),N*2);
+    const o=new THREE.Object3D();let pi=0;for(let i=0;i<N;i++){const s=i/N,s2=(i+1)/N;const p=HL_CC(s),q=HL_CC(s2);o.position.set(p[0],p[1],p[2]);o.lookAt(q[0],q[1],q[2]);o.updateMatrix();seg.setMatrixAt(i,o.matrix);
+      for(const k of[-0.7,0.7]){const o2=new THREE.Object3D();o2.position.set(p[0],p[1],p[2]);o2.lookAt(q[0],q[1],q[2]);o2.translateX(k);o2.translateY(0.3);o2.updateMatrix();rail.setMatrixAt(i*2+(k>0?1:0),o2.matrix);}
+      if(i%4===0&&pi<post.count){const h=Math.max(0.5,p[1]);const o3=new THREE.Object3D();o3.position.set(p[0],h/2,p[2]);o3.scale.set(1,h,1);o3.updateMatrix();post.setMatrixAt(pi++,o3.matrix);}}
+    post.count=pi;g.add(seg);g.add(post);g.add(rail);
+    box(10,0.5,8,0x555560,470,0.3,822,g);box(8,3,0.6,0x2a7ae8,470,5,828,g);
+    HL.train=[];for(let i=0;i<3;i++){const c=box(2.4,1.2,3,i?0xf0b020:0xd83a3a,400,6,820,g);HL.train.push(c);}}
+  // DROP TOWER (480,950)
+  box(3,42,3,0x666670,480,21,950,g);addSolid(478,948,482,952,42);HL.seat=box(7,1,7,0xd83a3a,480,3,946.5,g);box(8,0.5,8,0x555560,480,0.3,946,g);
+  for(const[dx,dz]of[[-3,-3],[3,-3],[3,3],[-3,3]])box(0.3,5,0.3,0xffd24a,480+dx,5,946.5+dz*0.9,g);
+  // SHOOTING GALLERY (120,800)
+  {const bx=120,bz=800;box(16,1.2,3,0x8a5a2a,bx,0.6,bz,g);box(0.5,5,0.5,0x2a7ae8,bx-8,2.5,bz,g);box(0.5,5,0.5,0x2a7ae8,bx+8,2.5,bz,g);box(17,0.6,3.6,0xd83a3a,bx,5.3,bz,g);box(16,4,0.4,0x3a4a8a,bx,3.2,bz+12,g);addSolid(bx-8,bz-1.5,bx+8,bz+1.5,2);
+    HL.gal={x:bx,z:bz,on:false,t:0,hits:0,ts:[]};for(let i=0;i<8;i++){const o=box(1.1,1.1,0.3,0xffffff,bx-7+i*2,2.6,bz+11.7,g);const r=box(0.6,0.6,0.35,0xd83a3a,bx-7+i*2,2.6,bz+11.72,g);const T={o,r,up:0,x:bx-7+i*2,z:bz+11.7};T.xt={get on(){return HL.gal.on&&T.up>0;},get x(){return T.x;},y:2.6,get z(){return T.z;},r:0.9,hh:0.9,hit(){if(T.up<=0)return;T.up=0;T.o.visible=T.r.visible=false;HL.gal.hits++;cash(4,T.x,T.z-6);popText('+$4',T.x,3.6,T.z,'#9bff9b',0.8);}};XT.push(T.xt);o.visible=r.visible=false;HL.gal.ts.push(T);}
+    const t=textSprite('SHOOTING GALLERY','#ffe9a8',0.6);t.position.set(bx,7.2,bz);g.add(t);}
+  // FOOD
+  box(4,2.4,3,0xff7ac0,250,1.2,790,g);box(4.6,0.5,3.6,0xffffff,250,2.7,790,g);addSolid(248,788.5,252,791.5,2.5);box(4,2.4,3,0xf0b020,350,1.2,790,g);box(4.6,0.5,3.6,0xd83a3a,350,2.7,790,g);addSolid(348,788.5,352,791.5,2.5);
+  // LAGOON + BEACH (190,1010)
+  {const lx=190,lz=1015;const sand=new THREE.Mesh(new THREE.CircleGeometry(58,36),lm(0xe8d49a));sand.rotation.x=-Math.PI/2;sand.position.set(lx,0.04,lz);g.add(sand);
+    const wat=new THREE.Mesh(new THREE.CircleGeometry(38,36),new THREE.MeshLambertMaterial({color:lin(0x3a9ae0),transparent:true,opacity:0.85}));wat.rotation.x=-Math.PI/2;wat.position.set(lx,0.12,lz);g.add(wat);HL.wat=wat;
+    try{XW.push({t:'c',x:lx,z:lz,r:38,d:1.1});}catch(e){}
+    for(let i=0;i<7;i++){const a=2.4+i*0.55;const ux=lx+Math.cos(a)*48,uz=lz+Math.sin(a)*48;box(0.2,3,0.2,0xffffff,ux,1.5,uz,g);const cn=new THREE.Mesh(new THREE.ConeGeometry(2.4,1,8),lm([0xd83a3a,0x2a7ae8,0xf0b020][i%3]));cn.position.set(ux,3.2,uz);g.add(cn);box(2.2,0.3,1,0xff9a60,ux+1,0.2,uz+1,g);}
+    box(4,6,4,0xffffff,lx+32,3,lz-46,g);box(5,0.8,5,0xd83a3a,lx+32,6.4,lz-46,g);addSolid(lx+30,lz-48,lx+34,lz-44,6);
+    for(let i=0;i<12;i++)box(5,0.3,8,i%2?0x9a6a3a:0x8a5a2a,lx-30+i*5,0.2,lz-62,g);
+    const t=textSprite('LAGOON BEACH','#bfe8ff',0.7);t.position.set(lx,7,lz-62);g.add(t);}
+  // lamps along the avenue
+  for(let z=740;z<1080;z+=30)for(const s of[-1,1]){box(0.25,5,0.25,0x555560,300+s*15,2.5,z,g);box(1,0.3,1,0xfff2b0,300+s*15,5.1,z,g);}
+  // interactions
+  const I=(x,z,k,n,r)=>W.interact.push({x,z,r:r||5,kind:k,name:n});
+  I(200,872,'hl_wheel','Ferris wheel');I(470,830,'hl_coaster','Roller coaster');I(480,942,'hl_drop','Drop tower');I(120,797,'hl_gal','Shooting gallery',6);I(250,788,'hl_candy','Cotton candy');I(350,788,'hl_burger','Burger stall');I(276,733,'hl_booth','Ticket booth');I(190,975,'hl_swim','Lagoon');
+  if(!JOBS.some(x=>x.id==='hlpark'))JOBS.push({id:'hlpark',name:'Park Hopper',desc:'Try 5 different Hood Land rides and games.',goal:5,reward:500});
+  HL.built=true;}
+const HL_COST={hl_wheel:10,hl_coaster:15,hl_drop:10,hl_gal:5};
+function hlTry(k){const S=hlSv();if(!S.rides[k]){S.rides[k]=1;try{Jobs.add('hlpark',1);}catch(e){}}S.hi=(S.hi||0)+1;}
+function hlFly(T,fn,msg){if(G.car||player.state!=='foot'||HL.fl)return false;HL.fl={t:0,T,fn};popText(msg,player.x,2.8,player.z,'#ffe060',1);return true;}
+function hlLabel(d){const k=d.kind;if(!k||k.indexOf('hl_')!==0)return null;const c=HL_COST[k];
+  if(k==='hl_gal')return HL.gal.on?'Shooting gallery: shoot the targets!':'E: Play shooting gallery ($5, 30 s)';if(k==='hl_candy')return 'E: Cotton candy $3 (+10 hp)';if(k==='hl_burger')return 'E: Park burger $6 (+25 hp)';if(k==='hl_booth')return 'Hood Land: rides '+Object.keys(hlSv().rides).length+' tried';if(k==='hl_swim')return 'Lagoon Beach: walk in to swim!';
+  return 'E: Ride the '+({hl_wheel:'Ferris wheel',hl_coaster:'roller coaster',hl_drop:'drop tower'})[k]+' ($'+c+')';}
+function hlPlace(d){const k=d.kind;if(!k||k.indexOf('hl_')!==0)return false;if(HL.fl)return true;
+  if(k==='hl_candy'||k==='hl_burger'){const c=k==='hl_candy'?3:6;if(G.cash<c){showMsg('Not enough money.',1.5);return true;}cash(-c);player.hp=Math.min(100,player.hp+(k==='hl_candy'?10:25));popText(k==='hl_candy'?'YUM!':'MMM!',player.x,2.8,player.z,'#ffb060',1);try{play('click',0.6);}catch(e){}return true;}
+  if(k==='hl_booth'||k==='hl_swim'){showMsg(k==='hl_booth'?'Welcome to HOOD LAND! Ferris wheel, roller coaster, drop tower, shooting gallery and the beach.':'Jump into the lagoon!',3);return true;}
+  const c=HL_COST[k];if(G.car||player.state!=='foot'){showMsg('Get out of the car first.',1.5);return true;}if(G.cash<c){showMsg('Not enough money ($'+c+').',1.8);return true;}
+  if(k==='hl_gal'){if(HL.gal.on)return true;cash(-c);HL.gal.on=true;HL.gal.t=30;HL.gal.hits=0;showMsg('SHOOT THE TARGETS! 30 seconds',2.5);hlTry(k);return true;}
+  let ok=false;
+  if(k==='hl_wheel')ok=hlFly(26,u=>{const a=-Math.PI/2+u*6.2832;return [200+Math.cos(a)*26,30+Math.sin(a)*26-1,878];},'WHEEEE!');
+  else if(k==='hl_coaster')ok=hlFly(36,u=>{const p=HL_CC(u);return [p[0],p[1]+0.5,p[2]];},'HANG ON!');
+  else if(k==='hl_drop')ok=hlFly(14,u=>{let y;if(u<0.55)y=3+39*(u/0.55);else if(u<0.7)y=42;else y=42-39*Math.pow((u-0.7)/0.3,2);return [480,y,946.5];},'UP WE GO!');
+  if(ok){cash(-c);hlTry(k);hrAddXp(2);}return true;}
+function hlTick(dt){if(!G.started)return;
+  if(!HL.built){HL.tryT+=dt;if(HL.tryT<3)return;try{hlBuild();}catch(e){console.warn('hoodland',e);HL.built=true;}return;}
+  HL.t+=dt;const pl=G.car||player;const near=Math.hypot(pl.x-HL.cx,pl.z-HL.cz)<650;if(HL.g.visible!==near)HL.g.visible=near;if(!near&&!HL.fl)return;
+  HL.wheel.rotation.z+=dt*0.12;for(const q of HL.gond)q.o.rotation.z=-HL.wheel.rotation.z;
+  if(HL.train){for(let i=0;i<HL.train.length;i++){const s=((HL.t*0.03)-i*0.008+1)%1;const p=HL_CC(s),q=HL_CC((s+0.004)%1);HL.train[i].position.set(p[0],p[1]+1,p[2]);HL.train[i].lookAt(q[0],q[1]+1,q[2]);}}
+  const D=Math.floor(G.t*2)%2;if(HL.wat)HL.wat.position.y=0.12+Math.sin(HL.t*1.2)*0.03;
+  // seat on drop tower follows rides idle
+  const F=HL.fl;if(F){if(G.car||player.state==='down'){HL.fl=null;}else{F.t+=dt;const u=Math.min(1,F.t/F.T);const p=F.fn(u);player.x=p[0];player.y=p[1];player.z=p[2];player.vy=0;if(F.fn===undefined){}
+      HL.seat.position.y=(HL.fl&&Math.abs(p[0]-480)<1&&Math.abs(p[2]-946.5)<1)?p[1]-0.5:3;
+      if(u>=1){HL.fl=null;player.y=Math.max(heightAt(player.x,player.z),0);const q={x:player.x,z:player.z};collide(q,0.5,0);player.x=q.x;player.z=q.z;HL.seat.position.y=3;popText('That was fun!',player.x,2.8,player.z,'#9bff9b',1);}}}
+  const Gl=HL.gal;if(Gl.on){Gl.t-=dt;for(const T of Gl.ts){if(T.up>0){T.up-=dt;if(T.up<=0){T.o.visible=T.r.visible=false;}}else if(Math.random()<dt*0.9){T.up=rnd(1.2,2.2);T.o.visible=T.r.visible=true;}}
+    if(Gl.t<=0||Math.hypot(pl.x-Gl.x,pl.z-Gl.z)>60){Gl.on=false;for(const T of Gl.ts){T.up=0;T.o.visible=T.r.visible=false;}if(Gl.hits>=0){const b=Gl.hits>=8?20:0;if(b)cash(b);showMsg('Gallery over: '+Gl.hits+' hits'+(b?' (+$'+b+' bonus)':''),3);}}}}
+function hlInit(){
+  {const _l=extraLabel3;extraLabel3=function(d){const s=hlLabel(d);if(s!==null)return s;return _l(d);};}
+  {const _p=extraPlace3;extraPlace3=function(d){if(hlPlace(d))return true;return _p(d);};}
+  {const _i=extraIcons3;extraIcons3=function(l){_i(l);try{if(HL.built)l.push([300,760,'HL','#c060ff']);}catch(e){}};}
+  {const _w=wepTick;wepTick=function(dt){_w(dt);try{hlTick(dt);}catch(e){if(!HL.err){HL.err=1;console.warn('hoodland',e);}}};}}
+hlInit();
+
 // =====================================================================================
 // HOOD MALL TOP FLOOR (Irfan 2026-12-11: "mall upper section why cant enter there please let me enter there").
 // Before, the 2nd floor was only a painted balcony. Now: an escalator on each side, a walkable balcony,
@@ -15524,7 +15621,7 @@ function ambuTick(dt){if(!G.started||G.paused)return;const E=AMBU.ev;
     let dir;if(E.kind==='thief')dir=Math.atan2(o.x-pl.x,o.z-pl.z);else dir=Math.atan2(pl.x-o.x,pl.z-o.z);
     if(E.kind==='block'&&G.car&&G.car.spd>7&&d<3.4){o.hp=1;ambuHit(o);continue;}
     const sp=E.kind==='thief'?(d<30?5.6:0):(E.kind==='block'&&d>26?0:3.3);if(sp>0&&(E.kind==='thief'||d>1.7)){o.h=dir;hqStep(o,Math.sin(dir)*sp*dt,Math.cos(dir)*sp*dt);try{animPerson(o.P,G.t*9,0.9,dt,true);}catch(e){}}
-    o.cd-=dt;if((E.kind==='gang'||E.kind==='block')&&d<2.1&&o.cd<=0&&player.state==='foot'){o.cd=2.6;player.hp-=4;popText('BONK!',o.x,2.5,o.z,'#ff8040',0.9);try{knockPlayer(0.8,o.x,o.z);}catch(e){}}
+    o.cd-=dt;if((E.kind==='gang'||E.kind==='block')&&d<2.1&&o.cd<=0&&player.state==='foot'&&(player.y||0)<2.5){o.cd=2.6;player.hp-=4;popText('BONK!',o.x,2.5,o.z,'#ff8040',0.9);try{knockPlayer(0.8,o.x,o.z);}catch(e){}}
     o.P.root.position.set(o.x,Math.max(heightAt(o.x,o.z),0),o.z);o.P.root.rotation.y=o.h;}
   const far=Math.min(...E.list.filter(o=>!o.gone).map(o=>Math.hypot(pl.x-o.x,pl.z-o.z)),999);
   if(E.kind==='block'?(E.age>80||far>200||G.wanted>=3):(E.age>(E.kind==='thief'?40:60)||far>70||G.car||G.wanted>=3)){ambuEnd(E.kind==='thief'?'The thief got away...':null);}}
