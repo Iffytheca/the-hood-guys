@@ -14724,6 +14724,44 @@ function twInit(){
 }
 twInit();
 
+// ===== HOOD GRAND PRIX (2026-12-21): 3-lap time trial around Westgate's outer road ring. Needs a car. =====
+const GPR={built:false,tryT:0,on:false,lap:0,cp:0,t:0,out:0,ring:null,hud:null,cd:0,s:{x:-1224,z:252},pts:[[-972,252],[-972,-180],[-1476,-180],[-1476,252],[-1224,252]]};
+function gprSv(){sv();if(!SAVE.gpr||typeof SAVE.gpr!=='object')SAVE.gpr={best:0,wins:0,runs:0};return SAVE.gpr;}
+function gprFmt(t){const m=Math.floor(t/60),s=(t%60).toFixed(1);return m+':'+(s<10?'0':'')+s;}
+function gprBuild(){
+  const g=new THREE.Group();scene.add(g);GPR.g=g;
+  const a=box(0.4,9,0.4,0x444450,GPR.s.x-9,4.5,GPR.s.z-12,g),b=box(0.4,9,0.4,0x444450,GPR.s.x+9,4.5,GPR.s.z-12,g);
+  box(18.4,1.6,0.5,0xf0f0f0,GPR.s.x,9,GPR.s.z-12,g);for(let i=0;i<9;i++)box(2,0.8,0.55,(i%2)?0x111111:0xffffff,GPR.s.x-8+i*2,9.4,GPR.s.z-12,g);
+  const sg=makeSign('HOOD GRAND PRIX','#111122','#ffd24a',9,1.5);scene.remove(sg);sg.position.set(GPR.s.x,11.2,GPR.s.z-12);g.add(sg);
+  W.interact.push({x:GPR.s.x,z:GPR.s.z-12,r:9,kind:'gpr_start',name:'Hood Grand Prix'});
+  GPR.ring=new THREE.Mesh(new THREE.CylinderGeometry(7,7,40,16,1,true),new THREE.MeshBasicMaterial({color:0xffd21f,transparent:true,opacity:0.35,depthWrite:false,side:THREE.DoubleSide,fog:false}));GPR.ring.visible=false;scene.add(GPR.ring);
+  const el=GPR.hud=document.createElement('div');el.style.cssText='position:fixed;left:50%;top:150px;transform:translateX(-50%);z-index:6;background:rgba(0,0,0,.6);color:#ffd21f;font:900 15px Arial;padding:5px 14px;border-radius:10px;pointer-events:none;display:none';document.body.appendChild(el);
+  if(!JOBS.some(x=>x.id==='gprwin'))JOBS.push({id:'gprwin',name:'Grand Prix Driver',desc:'Finish the Hood Grand Prix.',goal:1,reward:300});
+  GPR.built=true;}
+function gprLabel(d){if(d.kind!=='gpr_start')return null;const S=gprSv();if(GPR.on)return 'Grand Prix is running. Drive!';return G.car?'E: Start the Hood Grand Prix (3 laps)'+(S.best?'  Best '+gprFmt(S.best):''):'The Hood Grand Prix: get in a car first';}
+function gprPlace(d){if(d.kind!=='gpr_start')return false;if(GPR.on)return true;if(!G.car){showMsg('Get in a car first!',2);return true;}if(GPR.cd>0){showMsg('Wait a moment...',1.5);return true;}
+  GPR.on=true;GPR.lap=1;GPR.cp=0;GPR.t=0;GPR.out=0;showMsg('GO! 3 laps around Westgate!',2.5);feed('Grand Prix: drive through the yellow rings. Stay in your car!','#ffd21f');gprRing();return true;}
+function gprRing(){const p=GPR.pts[GPR.cp];GPR.ring.position.set(p[0],20,p[1]);GPR.ring.visible=true;}
+function gprEnd(done){GPR.on=false;GPR.ring.visible=false;GPR.hud.style.display='none';GPR.cd=8;const S=gprSv();
+  if(!done){showMsg('Grand Prix cancelled',2);return;}
+  const t=GPR.t;S.runs++;const medal=t<100?'GOLD':t<125?'SILVER':t<155?'BRONZE':'FINISH';const rew=t<100?800:t<125?500:t<155?250:80;
+  const nb=!S.best||t<S.best;if(nb)S.best=t;S.wins++;cash(rew);showMsg(medal+'! '+gprFmt(t)+(nb?' NEW BEST':''),4);feed('Grand Prix '+medal+': '+gprFmt(t)+'. +$'+rew+(nb?' (new best time)':''),'#9bff9b');try{hrAddXp(t<125?6:3);Jobs.add('gprwin',1);}catch(e){}try{save();}catch(e){}}
+function gprTick(dt){if(!G.started)return;
+  if(!GPR.built){GPR.tryT+=dt;if(GPR.tryT<3||typeof WG==='undefined'||!WG.built)return;try{gprBuild();}catch(e){console.warn('gpr',e);GPR.built=true;}return;}
+  if(GPR.cd>0)GPR.cd-=dt;const pl=G.car||player;GPR.g.visible=Math.hypot(pl.x+1224,pl.z-40)<900;
+  if(!GPR.on)return;GPR.t+=dt;
+  if(!G.car){GPR.out+=dt;if(GPR.out>8){gprEnd(false);return;}}else GPR.out=0;
+  if(GPR.t>260){gprEnd(false);return;}
+  const p=GPR.pts[GPR.cp];if(G.car&&Math.hypot(G.car.x-p[0],G.car.z-p[1])<14){GPR.cp++;try{SFX.win&&0;play('notify',0.5);}catch(e){}
+    if(GPR.cp>=GPR.pts.length){if(GPR.lap>=3){gprEnd(true);return;}GPR.lap++;GPR.cp=0;showMsg('LAP '+GPR.lap+' of 3',1.5);}gprRing();}
+  GPR.hud.style.display='';const pp=GPR.pts[GPR.cp];GPR.hud.textContent='GRAND PRIX  lap '+GPR.lap+'/3   '+gprFmt(GPR.t)+'   next ring '+Math.round(Math.hypot(pl.x-pp[0],pl.z-pp[1]))+' m'+(G.car?'':'   GET BACK IN YOUR CAR!');}
+function gprInit(){
+  {const _l=extraLabel3;extraLabel3=function(d){const s=gprLabel(d);if(s!==null)return s;return _l(d);};}
+  {const _p=extraPlace3;extraPlace3=function(d){if(gprPlace(d))return true;return _p(d);};}
+  {const _i=extraIcons3;extraIcons3=function(l){_i(l);try{if(GPR.built)l.push([GPR.s.x,GPR.s.z-12,'GP','#ffd21f']);}catch(e){}};}
+  {const _w=wepTick;wepTick=function(dt){_w(dt);try{gprTick(dt);}catch(e){if(!GPR.err){GPR.err=1;console.warn('gpr',e);}}};}}
+gprInit();
+
 // =====================================================================================
 // HOOD MALL TOP FLOOR (Irfan 2026-12-11: "mall upper section why cant enter there please let me enter there").
 // Before, the 2nd floor was only a painted balcony. Now: an escalator on each side, a walkable balcony,
