@@ -154,9 +154,9 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
   <div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 2.0 - THE BLACK MARKET UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 282)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 283)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 282";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 283";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -10798,7 +10798,7 @@ const FURN=[
   {id:'lava',name:'Lava Lamp',price:120,desc:'Blobs go up and down'},{id:'books',name:'Bookshelf',price:200,desc:'Full of comic books'},{id:'plant',name:'Big Plant',price:80,desc:'Very green'},
   {id:'rug',name:'Round Rug',price:100,desc:'Soft and colourful'},{id:'arcade',name:'Arcade Machine',price:1500,desc:'Play for a high score',use:1},{id:'fridge',name:'Fridge',price:400,desc:'A free soda every day',use:1},
   {id:'juke',name:'Jukebox',price:900,desc:'Plays music in your house',use:1},{id:'tramp',name:'Mini Trampoline',price:600,desc:'BOING',use:1},{id:'disco',name:'Disco Ball',price:700,desc:'Party lights',use:1},
-  {id:'chair',name:'Armchair',price:250,desc:'Sit and chill',use:1},{id:'bean',name:'Beanbag',price:150,desc:'Squishy'},{id:'statue',name:'Rex Statue',price:2500,desc:'A big green Rex. RAWR.'},
+  {id:'chair',name:'Armchair',price:250,desc:'Sit and chill',use:1},{id:'bean',name:'Beanbag',price:150,desc:'Squishy'},{id:'statue',name:'Rex Statue',price:3000,desc:'A real Rex. RAWR.'},
   {id:'throne',name:'Golden Throne',price:10000,desc:'For the King of the Hood',use:1}];
 function stF(id){return FURN.find(f=>f.id===id);}
 function hseAdd(o){if(typeof ZN!=='undefined'&&ZN.done&&ZN.groups.house)ZN.groups.house.add(o);else scene.add(o);}
@@ -10849,7 +10849,7 @@ function hseModel(t,id,g){const B=(w,h,d,c,x,y,z)=>box(w,h,d,c,x,y,z,g);
   else if(id==='disco'){B(0.05,2.4,0.05,0x888888,0,1.2,0);const b=new THREE.Mesh(new THREE.IcosahedronGeometry(0.4,1),new THREE.MeshPhongMaterial({color:0xdddddd,shininess:150,specular:0xffffff,flatShading:true}));b.position.y=2.6;g.add(b);HSE.disco.push(b);}
   else if(id==='chair'){B(1,0.45,1,0x2a6a8a,0,0.35,0);B(1,0.9,0.25,0x2a6a8a,0,0.8,-0.38);for(const s of[-1,1])B(0.2,0.6,1,0x2a6a8a,s*0.5,0.5,0);}
   else if(id==='bean'){const b=new THREE.Mesh(SPH,mat(0xff5ab0));b.scale.set(0.7,0.45,0.7);b.position.y=0.4;g.add(b);}
-  else if(id==='statue'){B(1,0.4,1,0x888888,0,0.2,0);const gm=mat(0x3fa03f);const m=(w,h,d,x,y,z)=>{const o=new THREE.Mesh(BOX,gm);o.scale.set(w,h,d);o.position.set(x,y,z);g.add(o);};m(0.7,0.8,1.1,0,1.1,0);m(0.6,0.55,0.8,0,1.75,0.5);m(0.25,0.6,0.25,-0.22,0.6,0.1);m(0.25,0.6,0.25,0.22,0.6,0.1);m(0.25,0.25,1,0,0.8,-0.8);B(0.1,0.1,0.02,0x111111,-0.15,1.85,0.91);B(0.1,0.1,0.02,0x111111,0.15,1.85,0.91);for(let k=0;k<5;k++)B(0.06,0.1,0.04,0xffffff,-0.2+k*0.1,1.55,0.91);}
+  else if(id==='statue'){B(1,0.4,1,0x888888,0,0.2,0);const gm=mat(0x3fa03f);const m=(w,h,d,x,y,z)=>{const o=new THREE.Mesh(BOX,gm);o.scale.set(w,h,d);o.position.set(x,y,z);g.add(o);};m(0.7,0.8,1.1,0,1.1,0);m(0.6,0.55,0.8,0,1.75,0.5);m(0.25,0.6,0.25,-0.22,0.6,0.1);m(0.25,0.6,0.25,0.22,0.6,0.1);m(0.25,0.25,1,0,0.8,-0.8);B(0.1,0.1,0.02,0x111111,-0.15,1.85,0.91);B(0.1,0.1,0.02,0x111111,0.15,1.85,0.91);for(let k=0;k<5;k++)B(0.06,0.1,0.04,0xffffff,-0.2+k*0.1,1.55,0.91);try{cuStatueRex(g);}catch(e){}}
   else if(id==='throne'){const gm=new THREE.MeshPhongMaterial({color:0xd9a000,emissive:0x3a2200,shininess:100,specular:0xffffff});const m=(w,h,d,x,y,z)=>{const o=new THREE.Mesh(BOX,gm);o.scale.set(w,h,d);o.position.set(x,y,z);g.add(o);};m(1.3,0.6,1.1,0,0.3,0);m(1.3,2.2,0.25,0,1.4,-0.45);for(const s of[-1,1])m(0.2,0.6,1.1,s*0.6,0.9,0);B(1.1,0.12,0.9,0xb01030,0,0.66,0.05);for(let k=0;k<3;k++)m(0.15,0.3,0.15,-0.4+k*0.4,2.6,-0.45);B(0.2,0.2,0.05,0x30a0ff,0,2.1,-0.31);}}
 function hseRefresh(){const h=stHome();HSE.tv=[];HSE.fish=[];HSE.lamps=[];HSE.disco=[];HSE.spotG.forEach((S,i)=>{while(S.ob.children.length)S.ob.remove(S.ob.children[0]);const p=h.spots[i];S.mk.visible=!p;if(p){hseModel(p.t,p.id,S.ob);S.ob.rotation.y=p.r||0;}});
   const n=JOBS.filter(j=>SAVE.done[j.id]).length;if(HSE.cups)HSE.cups.forEach((c,i)=>c.visible=i<Math.ceil(n/4));}
@@ -15432,6 +15432,63 @@ function vsTick(dt){if(!G.started||G.paused)return;const pl=G.car||player;
  feed('You fell off the edge of the world and landed back at your hideout.','#ffe9a8');showMsg('Back in the city!',2.5);}
 {const _w=wepTick;wepTick=function(dt){_w(dt);try{vsTick(dt);}catch(e){if(!VS.err){VS.err=1;console.warn('safety',e);}}};}
 
+// ===== CURSED LAMBORGHINI (2026-12-21, v283): $1,000,000 car. F = Uzi that shoots hoodies, C = summon cows, V = ride a giant real Rex, plus random curses. Also: the house Rex statue uses the real Rex model. No gore. =====
+const CU={proj:[],cows:[],rain:[],fcd:0,cowCd:0,dinoCd:0,dino:null,curseT:20,told:false,mix:[],float:[],err:0};
+function cuRex(cb,H){ // real Rex model (same file and skin as the boss), scaled to height H, feet on y=0
+ if(typeof TREX_B64==='undefined'||!THREE.GLTFLoader)return;
+ let mt=null;const src=(typeof REAL!=='undefined'&&REAL.boss&&REAL.boss.scene)||(typeof DINO!=='undefined'&&DINO.realP&&DINO.realP.root);if(src)src.traverse(o=>{if(!mt&&o.isMesh)mt=o.material;});
+ const go=(tries)=>{if(!mt){if(tries<40)setTimeout(()=>{let m2=null;const s2=(typeof REAL!=='undefined'&&REAL.boss&&REAL.boss.scene)||(typeof DINO!=='undefined'&&DINO.realP&&DINO.realP.root);if(s2)s2.traverse(o=>{if(!m2&&o.isMesh)m2=o.material;});mt=m2;go(tries+1);},1500);return;}
+  try{const bin=Uint8Array.from(atob(TREX_B64),c=>c.charCodeAt(0)).buffer;new THREE.GLTFLoader().parse(bin,'',gl=>{try{gl.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material=mt;}if(o.isBone&&o.name==='bn_Jaw')gl.jaw=o;});
+   const P=makeRealDino(gl,1);P.mixer.update(0);const holder=new THREE.Group();holder.add(P.root);holder.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(P.root);const hh=bx.max.y-bx.min.y;if(hh>0.1){const k=H/hh;P.root.scale.setScalar(k);P.root.position.y=-bx.min.y*k;}
+   cb(holder,P);}catch(e){console.warn('cursed rex',e);}},e=>{});}catch(e){}};
+ go(0);}
+function cuStatueRex(g){const keep=g.children[0];cuRex((h,P)=>{for(const c of g.children.slice())if(c!==keep)g.remove(c);h.position.y=0.4;h.rotation.y=0.3;g.add(h);CU.mix.push({m:P.mixer,g});},2.3);}
+function cuHoodieMesh(col){const g=new THREE.Group();const m=new THREE.MeshLambertMaterial({color:col});const b=new THREE.Mesh(BOX,m);b.scale.set(0.7,0.6,0.35);g.add(b);const h=new THREE.Mesh(BOX,m);h.scale.set(0.4,0.35,0.4);h.position.set(0,0.42,-0.05);g.add(h);for(const s of[-1,1]){const a=new THREE.Mesh(BOX,m);a.scale.set(0.2,0.55,0.25);a.position.set(s*0.48,-0.05,0);g.add(a);}const p=new THREE.Mesh(BOX,new THREE.MeshLambertMaterial({color:0x222222}));p.scale.set(0.4,0.15,0.05);p.position.set(0,-0.1,0.2);g.add(p);return g;}
+const CU_COLS=[0xd83030,0x2f6fd0,0x3a9a4a,0xe0a020,0x7a2a8a,0x30a0b0,0xff7ac8,0xeeeeee];
+function cuInit(){
+ VSPEC.cursed={len:4.5,wid:2.0,max:78,acc:40,turn:2.6,wr:0.38,name:'CURSED Lamborghini'};
+ EXTRA_BUILD.cursed=function(v,bm){EXTRA_BUILD.lambo(v,bm);bm.color.setHex(0x3a0a5a);bm.emissive=new THREE.Color(0x200040);
+  const glow=new THREE.MeshBasicMaterial({color:0xb040ff});for(const sx of[-1,1]){const s=new THREE.Mesh(BOX,glow);s.scale.set(0.05,0.07,3.6);s.position.set(sx*1.02,0.62,0);v.body.add(s);}
+  const eye=new THREE.MeshBasicMaterial({color:0x9dff4a});for(const sx of[-0.5,0.5]){const e=new THREE.Mesh(BOX,eye);e.scale.set(0.35,0.12,0.06);e.position.set(sx,0.78,2.27);v.body.add(e);}
+  const t=textSprite('666','#c070ff',0.4);t.position.set(0,2.0,0);v.body.add(t);v.cursed=true;};
+ if(!CARS_FOR_SALE.some(x=>x.type==='cursed'))CARS_FOR_SALE.push({type:'cursed',price:1000000});
+ try{if(W.carlot)W.parked.push({type:'cursed',x:W.carlot.x+4,z:W.carlot.z-34,h:0,forSale:true});}catch(e){}
+ const s=FURN.find(f=>f.id==='statue');if(s){s.price=3000;s.desc='A real Rex. RAWR.';}}
+function cuFwd(v){return{x:Math.sin(v.h),z:Math.cos(v.h)};}
+function cuShoot(v){const f=cuFwd(v);const m=cuHoodieMesh(CU_COLS[rint(0,CU_COLS.length-1)]);const sp=rnd(-0.12,0.12);const vx=(f.x+f.z*sp)*75,vz=(f.z-f.x*sp)*75;m.position.set(v.x+f.x*3,1.3,v.z+f.z*3);m.rotation.y=v.h;scene.add(m);CU.proj.push({m,vx,vz,vy:rnd(1,4),t:0});try{play('click',0.25,rnd(1.5,2));}catch(e){}}
+function cuCows(v){const n=6;for(let i=0;i<n;i++){const a=i/n*6.28+Math.random(),d=rnd(7,14);const c=a5Cow(v.x+Math.cos(a)*d,v.z+Math.sin(a)*d);c.g.position.y=rnd(30,55);c.vy=0;c.t=0;c.landed=false;CU.cows.push(c);}popText('MOOOO!',v.x,4,v.z,'#ffffff',1.4);try{play('creature',0.5,0.8);}catch(e){}feed('Cows are falling from the sky. You are cursed.','#d0a0ff');}
+function cuDino(v){if(CU.dino){cuDinoOff(v);return;}if(CU.dinoCd>0){showMsg('The Rex is still sleeping.',1.5);return;}
+ cuRex((h,P)=>{if(!G.car||G.car!==v){return;}h.position.set(0,0,0);v.o.add(h);v.body.visible=false;CU.dino={h,P,v,t:0,st:0};try{dinoRoar(0.9);}catch(e){}popText('RAWR!',v.x,6,v.z,'#7dff7d',1.4);feed('DINO POWER! You are riding a giant Rex. Press V to get off.','#9dff7a');},4.6);}
+function cuDinoOff(v){const D=CU.dino;if(!D)return;D.v.o.remove(D.h);D.v.body.visible=true;CU.dino=null;CU.dinoCd=15;}
+function cuCurse(v){const r=rint(0,2);
+ if(r===0){feed('CURSE: gravity forgot about everyone nearby.','#d0a0ff');for(const p of PEDS)if(Math.hypot(p.x-v.x,p.z-v.z)<45&&p.state!=='fly'&&p.state!=='down')CU.float.push({p,t:0});}
+ else if(r===1){feed('CURSE: it is raining hoodies.','#d0a0ff');for(let i=0;i<30;i++){const m=cuHoodieMesh(CU_COLS[rint(0,CU_COLS.length-1)]);m.position.set(v.x+rnd(-22,22),rnd(25,45),v.z+rnd(-22,22));scene.add(m);CU.rain.push({m,vy:0,sp:rnd(-3,3)});}}
+ else{feed('CURSE: the car is feeling rainbow.','#d0a0ff');CU.rb=4;}}
+function cuTick(dt){if(!G.started)return;CU.fcd-=dt;CU.cowCd-=dt;CU.dinoCd-=dt;const v=G.car;
+ for(const r of CU.mix){const pl=G.car||player;const wp=new THREE.Vector3();r.g.getWorldPosition(wp);if(Math.hypot(wp.x-pl.x,wp.z-pl.z)<30)r.m.update(dt);}
+ const on=v&&v.type==='cursed';
+ if(!on){if(CU.dino)cuDinoOff(CU.dino.v);CU.told=false;}
+ else{if(!CU.told){CU.told=true;feed('CURSED CAR: F = hoodie Uzi, C = summon cows, V = ride a giant Rex.','#d0a0ff');}
+  if(K.KeyF&&CU.fcd<=0){CU.fcd=0.08;cuShoot(v);}
+  if(pressed('KeyC')&&CU.cowCd<=0){CU.cowCd=10;cuCows(v);}
+  if(pressed('KeyV'))cuDino(v);
+  CU.curseT-=dt;if(CU.curseT<=0){CU.curseT=rnd(25,40);cuCurse(v);}
+  if(Math.random()<dt*20)try{puff(v.x-Math.sin(v.h)*2.4+rnd(-0.4,0.4),0.5,v.z-Math.cos(v.h)*2.4+rnd(-0.4,0.4),0xb040ff,0.35,0.7,1,0.6);}catch(e){}
+  if(CU.rb>0){CU.rb-=dt;v.bodyMat.color.setHSL((G.t*0.8)%1,0.9,0.5);if(CU.rb<=0)v.bodyMat.color.setHex(0x3a0a5a);}
+  const D=CU.dino;if(D){D.t+=dt;D.P.mixer.update(dt*(0.4+Math.min(2,Math.abs(v.spd)/12)));D.h.position.y=0;D.st-=dt;if(D.st<=0){D.st=0.45;for(const p of PEDS){if(p.state==='fly'||p.state==='down')continue;const dx=p.x-v.x,dz=p.z-v.z,d=Math.hypot(dx,dz);if(d<7){knockPed(p,dx/(d||1)*7,6,dz/(d||1)*7);popText('STOMP!',p.x,2.5,p.z,'#ffe060',0.9);shake(0.12);}}}
+   if(D.t>45)cuDinoOff(v);}}
+ // projectiles
+ for(let i=CU.proj.length-1;i>=0;i--){const q=CU.proj[i];q.t+=dt;q.vy-=6*dt;q.m.position.x+=q.vx*dt;q.m.position.z+=q.vz*dt;q.m.position.y+=q.vy*dt;q.m.rotation.z+=dt*14;let hit=false;
+  for(const p of PEDS){if(p.state==='fly'||p.state==='down')continue;if(Math.hypot(p.x-q.m.position.x,p.z-q.m.position.z)<1.4&&q.m.position.y<3){knockPed(p,q.vx*0.15,5,q.vz*0.15);popText('HOODIED!',p.x,2.6,p.z,'#ffd0ff',0.9);cash(3,p.x,p.z);hit=true;break;}}
+  if(hit||q.t>1.8||q.m.position.y<0.15){scene.remove(q.m);CU.proj.splice(i,1);}}
+ // cows
+ for(let i=CU.cows.length-1;i>=0;i--){const c=CU.cows[i];c.t+=dt;if(!c.landed){c.vy-=20*dt;c.g.position.y+=c.vy*dt;if(c.g.position.y<=0){c.g.position.y=0;c.landed=true;popText('MOO!',c.x,2.5,c.z,'#ffffff',0.9);try{play('creature',0.3,rnd(0.7,1));}catch(e){}}}
+  else{c.x+=Math.sin(c.g.rotation.y)*1.2*dt;c.z+=Math.cos(c.g.rotation.y)*1.2*dt;c.g.position.x=c.x;c.g.position.z=c.z;c.g.rotation.y+=Math.sin(c.t)*dt;}
+  c.g.position.x=c.x;c.g.position.z=c.z;if(c.t>26){try{puff(c.x,1,c.z,0xffffff,0.8,0.8,1,0.8);}catch(e){}scene.remove(c.g);CU.cows.splice(i,1);}}
+ for(let i=CU.rain.length-1;i>=0;i--){const q=CU.rain[i];q.vy-=9*dt;q.m.position.y+=q.vy*dt;q.m.rotation.y+=q.sp*dt;if(q.m.position.y<0.3){scene.remove(q.m);CU.rain.splice(i,1);}}
+ for(let i=CU.float.length-1;i>=0;i--){const f=CU.float[i];f.t+=dt;if(f.p.state==='fly'||f.p.state==='down'){CU.float.splice(i,1);continue;}f.p.y=Math.min(3,f.t*3);if(f.t>3.5){f.p.y=0;CU.float.splice(i,1);}}}
+{const _w=wepTick;wepTick=function(dt){_w(dt);try{cuTick(dt);}catch(e){if(!CU.err){CU.err=1;console.warn('cursed',e);}}};}
+
 // =====================================================================================
 // HOOD MALL TOP FLOOR (Irfan 2026-12-11: "mall upper section why cant enter there please let me enter there").
 // Before, the 2nd floor was only a painted balcony. Now: an escalator on each side, a walkable balcony,
@@ -18704,7 +18761,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   if(fresh&&G.started){try{const h=W.hideout;if(G.car){try{exitVehicle(true);}catch(e){}}player.x=h.x;player.z=h.z+1;player.h=0;player.vy=0;player.state='foot';Cam.yaw=0;}catch(e){}}
   G.paused=false;}
-function init(){try{magInit();}catch(e){console.warn('mag',e);}try{bluPre();grnPre();tuPre();hcPre();a5Early();}catch(e){console.warn('bluPre',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}try{hg23Init();}catch(e){console.warn('hg23',e);}try{fdInit();}catch(e){console.warn('fd',e);}try{bmInit();}catch(e){console.warn('bm',e);}try{c2Init();try{tkInit();}catch(e){console.warn('tk',e);}}catch(e){console.warn('c2',e);}try{mpInit();}catch(e){console.warn('mp',e);}try{ctInit();}catch(e){console.warn('court',e);}try{hrInit();try{spInit();br3Init();boInit();clkInit();hkInit();escInit();hqInit();sepInit();}catch(e){console.warn('sp',e);}}catch(e){console.warn('hoodrep',e);}try{offInit();}catch(e){console.warn('off',e);}try{rmInit();kbInit();alInit();cx2Init();bluInit();grnInit();tuInit();msInit();hcSetup();}catch(e){console.warn('rm',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){try{magInit();}catch(e){console.warn('mag',e);}try{bluPre();grnPre();tuPre();hcPre();a5Early();}catch(e){console.warn('bluPre',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}try{hg23Init();}catch(e){console.warn('hg23',e);}try{fdInit();}catch(e){console.warn('fd',e);}try{bmInit();}catch(e){console.warn('bm',e);}try{c2Init();try{tkInit();}catch(e){console.warn('tk',e);}try{cuInit();}catch(e){console.warn('cu',e);}}catch(e){console.warn('c2',e);}try{mpInit();}catch(e){console.warn('mp',e);}try{ctInit();}catch(e){console.warn('court',e);}try{hrInit();try{spInit();br3Init();boInit();clkInit();hkInit();escInit();hqInit();sepInit();}catch(e){console.warn('sp',e);}}catch(e){console.warn('hoodrep',e);}try{offInit();}catch(e){console.warn('off',e);}try{rmInit();kbInit();alInit();cx2Init();bluInit();grnInit();tuInit();msInit();hcSetup();}catch(e){console.warn('rm',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
