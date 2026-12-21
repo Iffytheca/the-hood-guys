@@ -15067,6 +15067,202 @@ function ambuTick(dt){if(!G.started||G.paused)return;const E=AMBU.ev;
 function inZoneAny(){return Math.hypot(player.x,player.z)>1100&&!(player.x>780&&player.x<1520&&Math.abs(player.z)<400);}
 {const _w=wepTick;wepTick=function(dt){_w(dt);try{ambuTick(dt);}catch(e){if(!AMBU.err){AMBU.err=1;console.warn('ambu',e);}}};}
 
+// ===== PARKS (v251, Irfan 2026-12-21): Hood Playground, Hood Circus and Hoodville National Park. All blocky, bloodless, funny. =====
+// Built lazily after the game starts. Groups hide when far away; solids stay. Interact kinds all start with pk_.
+const PKS={built:false,g:{},cd:0,fl:null,tr:null,kids:[],clowns:[],deer:[],anim:[],balloons:[],pl:{x:-80,z:570},ci:{x:-150,z:660},np:{x:-780,z:-20}};
+let _pks=11;function pzr(){_pks=(_pks*16807)%2147483647;return _pks/2147483647;}
+function pzSv(){if(!SAVE.np||typeof SAVE.np!=='object')SAVE.np={st:[0,0,0,0],done:0};if(!Array.isArray(SAVE.np.st))SAVE.np.st=[0,0,0,0];return SAVE.np;}
+function pzB(g,X,Z,w,h,d,c,x,y,z,solid){const m=alBox(w,h,d,c,x,y,z,g);if(solid)addSolid(X+x-w/2,Z+z-d/2,X+x+w/2,Z+z+d/2,y+h/2,'pk');return m;}
+function pzInter(X,Z,x,z,r,kind,name,extra){const d=Object.assign({x:X+x,z:Z+z,r,kind,name},extra||{});W.interact.push(d);return d;}
+function pzKid(g,X,Z,col,sc,x0,z0,x1,z1){const P=makePerson({shirt:col,pants:0x3a4a8a,cap:col});P.root.scale.setScalar(sc);scene.add(P.root);return {P,x:X+x0,z:Z+z0,tx:X+x0,tz:Z+z0,b:[X+x0,Z+z0,X+x1,Z+z1],w:rnd(0,4)};}
+function pzWander(o,dt,sp){const d=Math.hypot(o.tx-o.x,o.tz-o.z);if(d<0.6){o.w-=dt;if(o.w<=0){o.tx=rnd(o.b[0],o.b[2]);o.tz=rnd(o.b[1],o.b[3]);o.w=rnd(1,4);}try{animPerson(o.P,0,0,dt,false);}catch(e){}}
+  else{const a=Math.atan2(o.tx-o.x,o.tz-o.z);o.h=a;const q={x:o.x+Math.sin(a)*sp*dt,z:o.z+Math.cos(a)*sp*dt};collide(q,0.35,0);o.x=q.x;o.z=q.z;try{animPerson(o.P,G.t*8,0.8,dt,true);}catch(e){}}
+  o.P.root.position.set(o.x,Math.max(heightAt(o.x,o.z),0),o.z);if(o.h!==undefined)o.P.root.rotation.y=o.h;}
+function pzTree(g,X,Z,x,z,s){const tr=new THREE.Mesh(BOX,alLin(0x6a4a2a));tr.scale.set(0.5*s,1.6*s,0.5*s);tr.position.set(x,0.8*s,z);g.add(tr);
+  for(let i=0;i<3;i++){const cn=new THREE.Mesh(PKS.cone,PKS.pine[i%2]);cn.scale.set(s*(2.6-i*0.65),s*1.5,s*(2.6-i*0.65));cn.position.set(x,(1.7+i*1.1)*s,z);cn.castShadow=true;g.add(cn);}
+  addSolid(X+x-0.3,Z+z-0.3,X+x+0.3,Z+z+0.3,3,'pk');}
+function pzSign(g,txt,col,x,y,z,sz,ry){const s=textSprite(txt,col||'#fff',sz||1.2);s.position.set(x,y,z);g.add(s);return s;}
+
+// ---------------- PLAYGROUND ----------------
+function pzBuildPlay(){const X=PKS.pl.x,Z=PKS.pl.z,g=new THREE.Group();g.position.set(X,0,Z);scene.add(g);PKS.g.pl=g;
+  try{hHideTrees(X-28,Z-28,X+28,Z+28);}catch(e){}
+  pzB(g,X,Z,48,0.12,48,0x4f8f86,0,0.06,0,false);pzB(g,X,Z,50,0.1,50,0xc8b48a,0,0.04,0,false);
+  const fc=0xd8a030;for(const s of[-1,1]){pzB(g,X,Z,17,1.1,0.4,fc,-15.5*1,0.55,s*24,true);pzB(g,X,Z,17,1.1,0.4,fc,15.5,0.55,s*24,true);pzB(g,X,Z,0.4,1.1,17,fc,s*24,0.55,-15.5,true);pzB(g,X,Z,0.4,1.1,17,fc,s*24,0.55,15.5,true);}
+  pzSign(g,'HOOD PLAYGROUND','#ffe060',0,4.2,-24,1.5);pzB(g,X,Z,0.3,3.2,0.3,0x8a5a2a,-6,1.6,-24,false);pzB(g,X,Z,0.3,3.2,0.3,0x8a5a2a,6,1.6,-24,false);
+  // swing set
+  {const sx=-12,sz=-10;pzB(g,X,Z,9,0.3,0.3,0xcc3030,sx,4,sz,false);for(const e of[-4.2,4.2]){pzB(g,X,Z,0.3,4,0.3,0xcc3030,sx+e,2,sz-1,false);pzB(g,X,Z,0.3,4,0.3,0xcc3030,sx+e,2,sz+1,false);}
+    addSolid(X+sx-4.5,Z+sz-1.2,X+sx-3.9,Z+sz+1.2,4,'pk');addSolid(X+sx+3.9,Z+sz-1.2,X+sx+4.5,Z+sz+1.2,4,'pk');
+    for(const e of[-1.6,1.6]){const pv=new THREE.Group();pv.position.set(sx+e,4,sz);g.add(pv);alBox(0.08,3.2,0.08,0x888888,0,-1.6,0,pv);alBox(1.0,0.14,0.45,0x2a7ad0,0,-3.2,0,pv);PKS.anim.push({k:'swing',o:pv,ph:e});}
+    pzInter(X,Z,sx,sz+1.2,3,'pk_swing','Swing');}
+  // seesaw
+  {const sx=12,sz=-12;pzB(g,X,Z,0.8,0.9,0.8,0x666666,sx,0.45,sz,true);const pl=new THREE.Group();pl.position.set(sx,0.95,sz);g.add(pl);alBox(7,0.2,0.8,0xe8b030,0,0,0,pl);alBox(0.8,0.5,0.8,0xcc3030,-3.2,0.3,0,pl);alBox(0.8,0.5,0.8,0xcc3030,3.2,0.3,0,pl);PKS.anim.push({k:'seesaw',o:pl});pzInter(X,Z,sx+3.8,sz,2.6,'pk_seesaw','Seesaw');}
+  // sandbox
+  {const sx=-12,sz=12;pzB(g,X,Z,10,0.3,10,0xe8d08a,sx,0.15,sz,false);for(const s of[-1,1]){pzB(g,X,Z,10.6,0.5,0.4,0x8a5a2a,sx,0.25,sz+s*5.2,false);pzB(g,X,Z,0.4,0.5,10.6,0x6f4822,sx+s*5.2,0.25,sz,false);}
+    pzB(g,X,Z,1.4,0.7,1.4,0xe8d08a,sx+2,0.5,sz-1,false);alBox(0.5,0.4,0.5,0x2a7ad0,sx-2,0.5,sz+1,g);pzInter(X,Z,sx,sz,5.5,'pk_sand','Sandbox');}
+  // monkey bars
+  {const sx=7,sz=12;for(const e of[0,10]){for(const s of[-1,1])pzB(g,X,Z,0.25,3,0.25,0x30a050,sx+e,1.5,sz+s*0.9,false);}
+    pzB(g,X,Z,10,0.15,0.15,0xc0c0c0,sx+5,3,sz-0.9,false);pzB(g,X,Z,10,0.15,0.15,0xc0c0c0,sx+5,3,sz+0.9,false);for(let i=1;i<10;i++)pzB(g,X,Z,0.1,0.1,1.8,0xc0c0c0,sx+i,3,sz,false);
+    addSolid(X+sx-0.2,Z+sz-1.1,X+sx+0.2,Z+sz+1.1,3,'pk');addSolid(X+sx+9.8,Z+sz-1.1,X+sx+10.2,Z+sz+1.1,3,'pk');pzInter(X,Z,sx-1.2,sz,2.4,'pk_bars','Monkey bars',{dx:10.5});}
+  // slide
+  {const sx=0,sz=-5;pzB(g,X,Z,2.6,0.2,2.6,0xcc3030,sx,3.2,sz,false);for(const e of[-1.2,1.2])for(const f of[-1.2,1.2])pzB(g,X,Z,0.2,3.2,0.2,0xcc3030,sx+e,1.6,sz+f,false);
+    addSolid(X+sx-1.4,Z+sz-1.4,X+sx+1.4,Z+sz+1.4,3.2,'pk');pzB(g,X,Z,0.1,0.3,0.1,0x666666,sx,3.4,sz,false);
+    const sl=alBox(1.3,0.15,9,0xf0c020,sx,1.6,sz+5.7,g);sl.rotation.x=Math.atan2(3.2,8.4);sl.position.set(sx,1.6,sz+5.8);
+    for(const e of[-0.7,0.7]){const w=alBox(0.12,0.4,9,0xc09010,sx+e,1.7,sz+5.8,g);w.rotation.x=Math.atan2(3.2,8.4);}
+    for(let i=0;i<5;i++)pzB(g,X,Z,1.2,0.1,0.1,0xdddddd,sx,0.4+i*0.55,sz-1.4,false);
+    pzInter(X,Z,sx,sz-2.4,2.3,'pk_slide','Slide',{sx:X+sx,sz:Z+sz});}
+  // merry-go-round
+  {const sx=0,sz=12;const mg=new THREE.Group();mg.position.set(sx,0.35,sz);g.add(mg);alBox(5,0.2,5,0x30a0e0,0,0,0,mg);alBox(0.2,2.2,0.2,0xcccccc,0,1.1,0,mg);for(let i=0;i<4;i++){const a=i*Math.PI/2;alBox(0.1,1.2,0.1,0xcc3030,Math.sin(a)*2.2,0.7,Math.cos(a)*2.2,mg);}
+    alBox(4.6,0.1,0.15,0xf0c020,0,1.3,0,mg);alBox(0.15,0.1,4.6,0xf0c020,0,1.3,0,mg);PKS.anim.push({k:'spin',o:mg});pzInter(X,Z,sx,sz+3.1,2.6,'pk_spin','Merry-go-round',{cx:X+sx,cz:Z+sz});}
+  // benches + trees + kids
+  for(const b of[[-20,-20],[20,20],[20,-20]])pzB(g,X,Z,2.6,0.8,0.8,0x8a5a2a,b[0],0.4,b[1],false);
+  PKS.kids=[pzKid(g,X,Z,0xe84040,0.72,-18,-14,18,18),pzKid(g,X,Z,0x40b0e8,0.68,-18,-14,18,18),pzKid(g,X,Z,0xe8c030,0.7,-18,-14,18,18),pzKid(g,X,Z,0x40c060,0.74,-18,-14,18,18),pzKid(g,X,Z,0xb060e0,0.66,-18,-14,18,18)];
+}
+
+// ---------------- CIRCUS ----------------
+function pzStripe(g,r0,r1,h,y,n,skip,thin){const cols=[0xd02828,0xf2efe6];for(let i=0;i<n;i++){if(skip&&skip(i))continue;const gm=new THREE.CylinderGeometry(r1,r0,h,3,1,true,i*2*Math.PI/n,2*Math.PI/n);const m=new THREE.Mesh(gm,new THREE.MeshLambertMaterial({color:cols[i%2],side:THREE.DoubleSide}));m.position.y=y;m.castShadow=true;g.add(m);}}
+function pzBuildCircus(){const X=PKS.ci.x,Z=PKS.ci.z,g=new THREE.Group();g.position.set(X,0,Z);scene.add(g);PKS.g.ci=g;
+  try{hHideTrees(X-38,Z-48,X+38,Z+30);}catch(e){}
+  pzB(g,X,Z,76,0.1,78,0x7a6648,0,0.05,-6,false);
+  // big top: wall slices (14) with entrance gap on +z, solid ring blocks, striped cone roof
+  const N=14;
+  for(let i=0;i<N;i++){if(i===0||i===N-1)continue;const gm=new THREE.CylinderGeometry(16,16,6,2,1,true,i*2*Math.PI/N,2*Math.PI/N);const m=new THREE.Mesh(gm,new THREE.MeshLambertMaterial({color:i%2?0xf2efe6:0xd02828,side:THREE.DoubleSide}));m.position.set(0,3,-8);m.castShadow=true;g.add(m);}
+  for(let i=0;i<N;i++){const gm=new THREE.CylinderGeometry(0.4,17.5,6,2,1,true,i*2*Math.PI/N,2*Math.PI/N);const m=new THREE.Mesh(gm,new THREE.MeshLambertMaterial({color:i%2?0xf2efe6:0xd02828,side:THREE.DoubleSide}));m.position.set(0,9,-8);g.add(m);}
+  alBox(0.3,3,0.3,0x888888,0,12.5,-8,g);alBox(1.6,0.9,0.1,0xffd21f,0.8,13.4,-8,g);
+  for(let k=0;k<40;k++){const a=k*2*Math.PI/40;if(Math.abs(Math.sin(a))<0.34&&Math.cos(a)>0)continue;const x=Math.sin(a)*16.1,z=-8+Math.cos(a)*16.1;addSolid(X+x-1.3,Z+z-1.3,X+x+1.3,Z+z+1.3,6,'pk');}
+  // ring
+  {const rm=new THREE.Mesh(new THREE.CylinderGeometry(10,10,0.1,24),alLin(0xd8b878));rm.position.set(0,0.1,-8);g.add(rm);const rr=new THREE.Mesh(new THREE.CylinderGeometry(10.5,10.5,0.14,24),alLin(0xcc3030));rr.position.set(0,0.07,-8);g.add(rr);}
+  // ring master
+  const rmP=makePerson({shirt:0xc01818,pants:0x181818,cap:0x111111,skin:0xe8b890});rmP.root.position.set(X+0,0,Z-6);scene.add(rmP.root);const hat=alBox(0.55,0.55,0.55,0x111111,0,2.05,0,rmP.root);alBox(0.8,0.08,0.8,0x111111,0,1.8,0,rmP.root);const t0=textSprite('Ringmaster Rico','#ffd060',0.38);t0.position.y=2.7;rmP.root.add(t0);PKS.rm=rmP;
+  pzInter(X,Z,0,-6,2.4,'pk_rm','Ringmaster Rico');
+  // tightrope inside the tent (ground level, wobbly)
+  {const z=-3;for(const x of[-7,7])pzB(g,X,Z,0.3,1.4,0.3,0xf2efe6,x,0.7,z,false);const rp=alBox(14,0.1,0.14,0xf0c020,0,0.55,z,g);for(let i=0;i<8;i++)alBox(0.1,0.22,0.1,0xcc3030,-6.5+i*1.85,0.4,z,g);
+    pzSign(g,'TIGHTROPE','#ffd060',0,2.4,z,0.8);PKS.rope={x0:X-7,x1:X+7,z:Z+z};pzInter(X,Z,-8.2,z,2.2,'pk_rope','Tightrope');}
+  // cannon + net outside
+  {const cx=-24,cz=12;const cg=new THREE.Group();cg.position.set(cx,0.9,cz);g.add(cg);const bar=alBox(1.5,1.5,4,0x3a3a4a,0,0.4,0,cg);bar.rotation.x=-0.7;alBox(1.9,1.9,0.5,0xcc3030,0,0.2,-1.2,cg).rotation.x=-0.7;for(const s of[-1,1]){const w=alBox(0.35,1.7,1.7,0x6a4a2a,s*1.1,-0.2,0,cg);}
+    pzSign(g,'HUMAN CANNONBALL','#ff8040',cx,4,cz,1);pzB(g,X,Z,2.2,1.4,3,0x3a3a4a,cx,0.7,cz,true);
+    const nx=-24,nz=-34;pzB(g,X,Z,9,0.25,9,0xe8e8e8,nx,0.3,nz,false);for(const a of[-4.4,4.4])for(const b of[-4.4,4.4])pzB(g,X,Z,0.3,1.4,0.3,0xcc3030,nx+a,0.7,nz+b,false);pzSign(g,'LAND HERE','#ff4040',nx,2.2,nz,0.9);
+    PKS.net={x:X+nx,z:Z+nz};pzInter(X,Z,cx,cz+3,2.6,'pk_cannon','Human cannon',{mx:X+cx,mz:Z+cz});}
+  // balloon stall
+  {const sx=24,sz=6;pzB(g,X,Z,6,1,1.2,0x2a7ad0,sx,0.5,sz,true);pzB(g,X,Z,6.4,0.3,2,0xcc3030,sx,3.6,sz-0.4,false);for(const e of[-3,3])pzB(g,X,Z,0.2,3.6,0.2,0xf2efe6,sx+e,1.8,sz-0.8,false);pzSign(g,'POP A BALLOON','#ffe060',sx,4.4,sz,0.9);
+    const cols=[0xff4040,0x40b0ff,0xffd21f,0x50d060,0xe060e0,0xff8030];PKS.balloons=[];const bg=new THREE.SphereGeometry(0.45,10,8);
+    for(let i=0;i<8;i++){const m=new THREE.Mesh(bg,new THREE.MeshLambertMaterial({color:cols[i%6]}));const o={m,x:X+sx-3.2+i*0.9,y:2.7+((i%3)*0.4),z:Z+sz-4.5,up:true,ph:i,t:0,gone:false};m.position.set(o.x,o.y,o.z);scene.add(m);
+      o.xt={get on(){return !o.gone;},get x(){return o.x;},get y(){return o.y;},get z(){return o.z;},r:0.6,hh:0.6,hit(){pzPop(o);}};XT.push(o.xt);PKS.balloons.push(o);}}
+  // popcorn cart, ticket booth, flags, arch
+  pzB(g,X,Z,2.4,1.3,1.4,0xf2efe6,14,0.65,14,true);pzB(g,X,Z,2.8,0.25,1.8,0xd02828,14,2.3,14,false);for(const e of[-1.2,1.2])pzB(g,X,Z,0.15,1.2,0.15,0xcc3030,14+e,1.8,14.5,false);pzInter(X,Z,14,15.6,2.4,'pk_pop','Popcorn cart');
+  pzB(g,X,Z,3,2.6,2,0xf0c020,-14,1.3,26,true);pzB(g,X,Z,3.4,0.3,2.4,0xcc3030,-14,2.8,26,false);pzSign(g,'TICKETS (FREE!)','#ffffff',-14,3.9,26,0.8);
+  for(const s of[-1,1]){pzB(g,X,Z,0.4,6,0.4,0xf2efe6,s*6,3,26,false);}pzB(g,X,Z,12.4,1.2,0.4,0xcc3030,0,6.1,26,false);pzSign(g,'HOOD CIRCUS','#ffe060',0,6.2,26.4,1.4);
+  for(let i=0;i<8;i++){const fx=-30+i*8.6;pzB(g,X,Z,0.15,3,0.15,0x888888,fx,1.5,30,false);pzB(g,X,Z,1.1,0.7,0.06,[0xff4040,0x40b0ff,0xffd21f,0x50d060][i%4],fx+0.6,2.7,30,false);}
+  // clowns
+  const cc=[[0xff6030,0x3060e0],[0xe040a0,0xf0e020],[0x40c0a0,0xcc2020]];PKS.clowns=[];
+  for(let i=0;i<3;i++){const P=makePerson({shirt:cc[i][0],pants:cc[i][1],cap:cc[i][0],skin:0xf2efe6});alBox(0.22,0.22,0.22,0xff2020,0,1.55,0.34,P.root);alBox(0.62,0.22,0.62,[0x40e060,0xff40c0,0x40a0ff][i],0,1.95,0,P.root);P.root.scale.setScalar(1.05);scene.add(P.root);PKS.clowns.push({P,x:X+rnd(-10,10),z:Z+rnd(14,22),tx:X,tz:Z+16,b:[X-26,Z+10,X+26,Z+24],w:rnd(0,3)});
+    PKS.clowns[i].di=pzInter(X,Z,0,0,2.4,'pk_clown','Clown',{ci:i});}
+}
+function pzPop(o){if(o.gone)return;o.gone=true;o.m.visible=false;o.t=25;popText(pick(['POP!','BANG!','POP POP!']),o.x,o.y+0.6,o.z,'#ff8040',0.8);cash(2);try{SFX.cash&&0;}catch(e){}
+  if(PKS.balloons.every(b=>b.gone)){cash(30,o.x,o.z);feed('All balloons popped! Prize: $30.','#7dff7d');}}
+
+// ---------------- NATIONAL PARK ----------------
+function pzBuildNP(){const X=PKS.np.x,Z=PKS.np.z,g=new THREE.Group();g.position.set(X,0,Z);scene.add(g);PKS.g.np=g;
+  try{hHideTrees(X-66,Z-62,X+66,Z+62);}catch(e){}
+  PKS.cone=new THREE.CylinderGeometry(0,0.5,1,6);PKS.pine=[alLin(0x2a6a3a),alLin(0x357a45)];
+  pzB(g,X,Z,132,0.1,124,0x4a7f3f,0,0.03,0,false);
+  // trail (loop + spurs)
+  const tc=0x9a7648;const seg=(x0,z0,x1,z1)=>{const w=Math.abs(x1-x0)||2.4,d=Math.abs(z1-z0)||2.4;pzB(g,X,Z,Math.max(w,2.4),0.06,Math.max(d,2.4),tc,(x0+x1)/2,0.09,(z0+z1)/2,false);};
+  seg(52,0,-12,0);seg(-12,0,-12,-34);seg(-12,-34,30,-34);seg(30,-34,30,0);seg(-12,0,-44,0);seg(-44,0,-44,-12);seg(-12,0,-12,14);seg(-12,14,-38,14);
+  // entrance arch + signs
+  for(const s of[-1,1])pzB(g,X,Z,0.8,6,0.8,0x6a4a2a,56,3,s*5,true);pzB(g,X,Z,0.9,1.6,11.6,0x8a5a2a,56,6.2,0,false);pzSign(g,'HOODVILLE NATIONAL PARK','#ffe9a8',57.2,6.4,0,1.5);
+  for(const s of[-1,1])pzB(g,X,Z,0.5,1.2,3,0x6a4a2a,56,0.6,s*8,true);
+  // ranger station (log cabin)
+  pzB(g,X,Z,9,3.6,7,0x8a5a2a,40,1.8,-16,true);pzB(g,X,Z,10,0.5,8,0x3a2a1a,40,3.9,-16,false);pzB(g,X,Z,1.6,2.4,0.2,0x2a1a0a,40,1.2,-12.4,false);pzB(g,X,Z,1.6,1.2,0.2,0xffd060,37,2,-12.4,false);pzB(g,X,Z,1.6,1.2,0.2,0xffd060,43,2,-12.4,false);pzSign(g,'RANGER STATION','#ffffff',40,5,-12.4,1.0);
+  const rg=makePerson({shirt:0x2a6a3a,pants:0x6a5a3a,cap:0x2a6a3a});rg.root.position.set(X+40,0,Z-10);scene.add(rg.root);const t1=textSprite('Ranger Reed','#b0ffb0',0.38);t1.position.y=2.7;rg.root.add(t1);PKS.rg=rg;
+  pzInter(X,Z,40,-10,2.6,'pk_ranger','Ranger Reed');
+  // stamp posts (0 station, 1 campsite, 2 falls, 3 view)
+  const stp=[[34,-9],[12,-40],[-38,18],[-48,-14]];stp.forEach((s,i)=>{pzB(g,X,Z,0.3,1.8,0.3,0x6a4a2a,s[0],0.9,s[1],false);pzB(g,X,Z,0.9,0.7,0.12,0xffd21f,s[0],1.7,s[1],false);alBox(0.4,0.4,0.14,0xcc3030,s[0],1.7,s[1]+0.08,g);pzInter(X,Z,s[0],s[1],2.2,'pk_stamp','Stamp post',{i});});
+  // campsite: 3 tents + fire pit
+  {for(const t of[[2,-42,0xe06020],[8,-46,0x2a7ad0],[18,-44,0x50b050]]){const tn=alBox(3.4,3.4,3.4,t[2],t[0],1.2,t[1],g);tn.rotation.z=Math.PI/4;alBox(1.0,1.6,0.1,0x1a1a1a,t[0],0.8,t[1]+1.7,g);addSolid(X+t[0]-1.7,Z+t[1]-1.7,X+t[0]+1.7,Z+t[1]+1.7,2,'pk');}
+    for(let i=0;i<8;i++){const a=i*Math.PI/4;pzB(g,X,Z,0.45,0.35,0.45,0x888888,12+Math.sin(a)*1.1,0.2,-38+Math.cos(a)*1.1,false);}alBox(0.9,0.5,0.9,0xff7020,12,0.35,-38,g);alBox(0.5,0.9,0.5,0xffd040,12,0.55,-38,g);for(const a of[[9.2,-38],[14.8,-38],[12,-35.2]])pzB(g,X,Z,2.2,0.5,0.6,0x6a4a2a,a[0],0.25,a[1],false);
+    pzInter(X,Z,12,-38,2.8,'pk_fire','Campfire');}
+  // river + pool + waterfall + bridge
+  {const wc=alLin(0x3a8ad0);const rv=pzB(g,X,Z,100,0.12,5.6,0x3a8ad0,12,0.08,28,false);pzB(g,X,Z,16,0.12,16,0x3a8ad0,-40,0.08,28,false);
+    const cl=alBox(18,13,5,0x808088,-50,6.5,16,g);for(let i=0;i<5;i++)alBox(3.2,2,1.2,0x70707a,-56+i*3.2,13.5,16.5,g);addSolid(X-59,Z+13.5,X-41,Z+18.5,13,'pk');
+    PKS.fall=[];for(let i=0;i<4;i++){const f=alBox(1.4,3,0.5,0xe8f4ff,-52+i*2.2,10,19,g);PKS.fall.push(f);}for(let i=0;i<6;i++)alBox(1,0.8,1,0xe8f4ff,-52+i*1.8,0.6,21.5,g);
+    pzB(g,X,Z,6,0.3,7.4,0x8a5a2a,15,0.5,28,false);for(const s of[-1,1])pzB(g,X,Z,6,0.5,0.15,0x6a4a2a,15,1,28+s*3.5,false);}
+  // viewpoint
+  {const vx=-52,vz=-14;pzB(g,X,Z,9,0.5,9,0x909098,vx,0.25,vz,false);for(let i=0;i<4;i++)pzB(g,X,Z,0.3,1.1,3.6,0x8a5a2a,vx-4.4,0.55,vz-3.6+i*2.4,false);addSolid(X+vx-4.6,Z+vz-5,X+vx-4.2,Z+vz+5,1.1,'pk');
+    pzB(g,X,Z,0.5,1.4,0.5,0x333333,vx-1,0.7,vz,false);alBox(1.4,0.35,0.35,0x555555,vx-1,1.5,vz,g);pzSign(g,'VIEWPOINT','#ffffff',vx,3,vz,0.9);pzInter(X,Z,vx-1,vz,2.6,'pk_view','Telescope');}
+  // boulders and trees
+  for(let i=0;i<12;i++){const x=rnd(-60,60),z=rnd(-56,56);if(Math.abs(z)<4&&x>-14)continue;if(z>20&&z<36)continue;const s=rnd(1,2.4);alBox(s*1.6,s,s*1.3,0x808088,x,s/2-0.1,z,g).rotation.y=rnd(0,3);addSolid(X+x-s*0.8,Z+z-s*0.65,X+x+s*0.8,Z+z+s*0.65,s,'pk');}
+  const near=(x,z)=>{const D=[[40,-16,8],[12,-40,12],[12,-38,6],[56,0,8],[-50,-14,8],[-44,0,3],[-12,0,3],[-30,14,3],[-12,-17,3],[9,-34,3],[30,-17,3],[0,0,3]];for(const d of D)if(Math.hypot(x-d[0],z-d[1])<d[2]+1)return true;if(Math.abs(z)<2.6&&x>-46)return true;if(Math.abs(x+12)<2.6&&z>-36&&z<16)return true;if(Math.abs(z+34)<2.6&&x>-14&&x<32)return true;if(Math.abs(x-30)<2.6&&z>-36&&z<2)return true;if(Math.abs(z-28)<5)return true;if(x<-36&&x>-60&&z>10&&z<26)return true;if(Math.abs(z-14)<2.6&&x<-12&&x>-40)return true;return false;};
+  let n=0;for(let k=0;k<400&&n<75;k++){const x=rnd(-64,62),z=rnd(-60,60);if(near(x,z))continue;pzTree(g,X,Z,x,z,rnd(0.9,1.5));n++;}
+  for(let i=0;i<30;i++){const a=rnd(0,6.28),r=rnd(68,95);pzTree(g,X,Z,Math.cos(a)*r*0.9,Math.sin(a)*r*0.8,rnd(1,1.7));}
+  // fence along the north/south/west edges (low, solid so you stay in the park)
+  pzB(g,X,Z,132,1.2,0.4,0x6a4a2a,0,0.6,-62,true);pzB(g,X,Z,132,1.2,0.4,0x6a4a2a,0,0.6,62,true);pzB(g,X,Z,0.4,1.2,124,0x6a4a2a,-66,0.6,0,true);pzB(g,X,Z,0.4,1.2,50,0x6a4a2a,66,0.6,-37,true);pzB(g,X,Z,0.4,1.2,50,0x6a4a2a,66,0.6,37,true);
+  // park deer (blocky, wander near the river)
+  PKS.deer=[];for(let i=0;i<4;i++){const d=new THREE.Group();alBox(1.6,0.8,0.6,0x9a6a3a,0,1.0,0,d);alBox(0.4,0.4,0.4,0x9a6a3a,0.95,1.6,0,d);for(const lx of[-0.6,0.6])for(const lz of[-0.2,0.2])alBox(0.12,0.8,0.12,0x6a4a2a,lx,0.4,lz,d);alBox(0.1,0.5,0.5,0xe8d8b0,1.15,2.0,0,d);scene.add(d);
+    const o={d,x:X+rnd(-30,30),z:Z+rnd(20,50),tx:0,tz:0,w:rnd(0,3),b:[X-44,Z+36,X+50,Z+56]};o.tx=o.x;o.tz=o.z;PKS.deer.push(o);}
+}
+function pzDeerTick(o,dt){const d=Math.hypot(o.tx-o.x,o.tz-o.z);if(d<0.5){o.w-=dt;if(o.w<=0){o.tx=rnd(o.b[0],o.b[2]);o.tz=rnd(o.b[1],o.b[3]);o.w=rnd(3,8);}}else{const a=Math.atan2(o.tx-o.x,o.tz-o.z);o.x+=Math.sin(a)*1.4*dt;o.z+=Math.cos(a)*1.4*dt;o.d.rotation.y=a-Math.PI/2;}o.d.position.set(o.x,Math.max(heightAt(o.x,o.z),0),o.z);}
+
+// ---------------- actions ----------------
+function pzFly(T,fn,msg,col){if(G.car||player.state!=='foot'||PKS.fl)return;PKS.fl={t:0,T,fn};if(msg)popText(msg,player.x,2.8,player.z,col||'#ffe060',1);}
+function pzLabel(d){const k=d.kind;if(!k||k.indexOf('pk_')!==0)return null;
+  return {pk_swing:'Press E: Swing! (WHEEE)',pk_seesaw:'Press E: Seesaw launch',pk_sand:'Press E: Dig in the sand',pk_bars:'Press E: Swing across the monkey bars',pk_slide:'Press E: Climb and slide',pk_spin:'Press E: Spin the merry-go-round',
+    pk_rm:'Press E: Talk to Ringmaster Rico',pk_rope:'Press E: Start the tightrope walk',pk_cannon:'Press E: Get fired from the cannon!',pk_pop:'Press E: Popcorn ($3, +10 health)',pk_clown:'Press E: Honk the clown',
+    pk_ranger:'Press E: Talk to Ranger Reed',pk_stamp:'Press E: Stamp your park card',pk_fire:'Press E: Roast a marshmallow',pk_view:'Press E: Look through the telescope'}[k]||null;}
+function pzPlace(d){const k=d.kind;if(!k||k.indexOf('pk_')!==0)return false;if(PKS.fl)return true;const pl=player;const h=pl.h||0;const fx=Math.sin(h),fz=Math.cos(h);const p0={x:pl.x,z:pl.z,y:pl.y};
+  if(k==='pk_swing'){pzFly(1.3,u=>[p0.x+fx*7*u,p0.y+0.2+5.5*4*u*(1-u),p0.z+fz*7*u],'WHEEEE!');}
+  else if(k==='pk_seesaw'){pzFly(1.7,u=>[p0.x+fx*3*u,p0.y+0.2+9*4*u*(1-u),p0.z+fz*3*u],'BOING!','#ffd060');}
+  else if(k==='pk_bars'){const dx=d.dx||10;pzFly(2.2,u=>[d.x+1.2+dx*u,2.6+Math.sin(u*Math.PI*6)*0.15,d.z],'Ooh ooh ah ah!');}
+  else if(k==='pk_slide'){const sx=d.sx,sz=d.sz;pzFly(2.6,u=>{if(u<0.3){const v=u/0.3;return[sx,3.3*v,sz-1.2];}const v=(u-0.3)/0.7;return[sx,Math.max(0,3.3*(1-v)),sz-1.2+9.4*v];},'WHEE!');}
+  else if(k==='pk_spin'){pzFly(3,u=>{const a=u*Math.PI*8;return[d.cx+Math.sin(a)*2.1,0.7,d.cz+Math.cos(a)*2.1];},'SPIN SPIN SPIN!');PKS.dizzy=1;}
+  else if(k==='pk_sand'){if(PKS.sandCd>G.t)return true;PKS.sandCd=G.t+14;if(Math.random()<0.3){cash(3,player.x,player.z);popText('A COIN!',player.x,2.8,player.z,'#ffd21f',0.9);}else popText(pick(['*dig dig*','SAND CASTLE!','Sand in my hoodie...','A bucket!']),player.x,2.8,player.z,'#e8d08a',0.9);}
+  else if(k==='pk_cannon'){if(!PKS.net||G.car)return true;const mx=d.mx,mz=d.mz;const nx=PKS.net.x,nz=PKS.net.z;pzFly(2.6,u=>{if(u<0.12)return[mx,0.9+u*6,mz];const v=(u-0.12)/0.88;return[mx+(nx-mx)*v,1.6+14*4*v*(1-v)*(0.7+0.3*v),mz+(nz-mz)*v];},'KABOOM!','#ff8030');try{puff(mx,2,mz,0x888888,1.8,0.9,2,0.6);}catch(e){}PKS.net.land=1;}
+  else if(k==='pk_rope'){PKS.tr={started:false,fail:0};feed('Walk the tightrope to the other side. Stay on the rope!','#ffe9a8');}
+  else if(k==='pk_rm'){panel('Ringmaster Rico',c=>{row(c,'Welcome to the Hood Circus!','Everything here is free and totally safe (it is not).','Close','g',closePanels);
+      row(c,'Human cannonball','The cannon at the left of the tent fires you into the net.','','');row(c,'Tightrope','Walk the rope inside the tent. A prize of $60 once per game day.','','');row(c,'Balloons','Pop balloons at the stall: $2 each, $30 if you pop all 8.','','');});}
+  else if(k==='pk_pop'){if(G.cash<3){feed('Not enough cash.','#f88');return true;}cash(-3);player.hp=Math.min(100,player.hp+10);popText('CRUNCH!',player.x,2.6,player.z,'#ffd060',0.9);}
+  else if(k==='pk_clown'){const L=['HONK HONK!','Why did the hoodie cross the road? To get a bigger hood!','I am not a clown. I am a very serious comedian.','Pie? No pie. Only juggling.','My shoes are 3 sizes too big and I still win.'];popText(pick(L),player.x,3.1,player.z,'#ff80c0',1.4);}
+  else if(k==='pk_ranger'){const s=pzSv();panel('Ranger Reed',c=>{const n=s.st.filter(x=>x).length;row(c,'Park stamp card',n+' of 4 stamps. Find the stamp posts: station, campsite, waterfall, viewpoint.','Close','g',closePanels);
+      if(n>=4&&!s.done)row(c,'Claim your reward','Junior Ranger prize: $200','Claim','g',()=>{s.done=1;cash(200,player.x,player.z);try{hrAddXp(5);}catch(e){}save();closePanels();showMsg('JUNIOR RANGER!',2.5);});
+      else if(s.done)row(c,'You are a Junior Ranger!','Thanks for protecting the park.','','');
+      row(c,'Tip','Deer live in the forest around here. Do not feed the clowns.','','');});}
+  else if(k==='pk_stamp'){const s=pzSv();if(!s.st[d.i]){s.st[d.i]=1;save();popText('STAMP!',d.x,2.6,d.z,'#ffd21f',1);feed('Park card: '+s.st.filter(x=>x).length+' of 4 stamps.','#ffe9a8');}else popText('Already stamped',d.x,2.6,d.z,'#aaa',0.8);}
+  else if(k==='pk_fire'){player.hp=Math.min(100,player.hp+8);popText(pick(['Mmm, marshmallow!','TOASTY!','Slightly on fire.']),player.x,2.8,player.z,'#ffb060',1);}
+  else if(k==='pk_view'){showMsg('WHAT A VIEW!',2);feed('You can see the whole of Hood City from here.','#ffe9a8');}
+  return true;}
+function pzIcons(l){if(!PKS.built)return;l.push([PKS.pl.x,PKS.pl.z,'PG','#40d0c0']);l.push([PKS.ci.x,PKS.ci.z,'CI','#ff5050']);l.push([PKS.np.x,PKS.np.z,'NP','#50c050']);}
+
+function pzTick(dt){if(!G.started)return;
+  if(!PKS.built){PKS.built=true;try{pzBuildPlay();pzBuildCircus();pzBuildNP();}catch(e){console.warn('parks',e);}}
+  const pl=player;const dist=(o)=>Math.hypot(pl.x-o.x,pl.z-o.z);
+  for(const k of['pl','ci','np']){const g=PKS.g[k];if(g)g.visible=dist(PKS[k])<(k==='np'?330:260);}
+  const nearPl=dist(PKS.pl)<90,nearCi=dist(PKS.ci)<110,nearNp=dist(PKS.np)<140;
+  if(nearPl){for(const a of PKS.anim){if(a.k==='swing')a.o.rotation.x=Math.sin(G.t*2.2+a.ph)*0.7;else if(a.k==='seesaw')a.o.rotation.z=Math.sin(G.t*1.4)*0.25;else if(a.k==='spin')a.o.rotation.y+=dt*(PKS.fl?3:0.6);}for(const o of PKS.kids)pzWander(o,dt,1.8);}
+  if(nearCi){for(const o of PKS.clowns){pzWander(o,dt,2.1);if(o.di){o.di.x=o.x;o.di.z=o.z;}}
+    for(const b of PKS.balloons){if(b.gone){b.t-=dt;if(b.t<=0){b.gone=false;b.m.visible=true;}}else{b.m.position.y=b.y+Math.sin(G.t*1.6+b.ph)*0.18;}}
+    if(PKS.rm){PKS.rm.root.rotation.y=Math.atan2(pl.x-PKS.rm.root.position.x,pl.z-PKS.rm.root.position.z);}}
+  if(nearNp){for(const o of PKS.deer)pzDeerTick(o,dt);if(PKS.fall)PKS.fall.forEach((f,i)=>{f.position.y=10-((G.t*5+i*3)%8);f.scale.y=1+0.3*Math.sin(G.t*6+i);});if(PKS.rg)PKS.rg.root.rotation.y=Math.atan2(pl.x-PKS.rg.root.position.x,pl.z-PKS.rg.root.position.z);}
+  // flights (swing, cannon, slide...)
+  if(PKS.fl){const F=PKS.fl;if(G.car||player.state==='down'){PKS.fl=null;}else{F.t+=dt;const u=Math.min(1,F.t/F.T);const p=F.fn(u);pl.x=p[0];pl.y=p[1];pl.z=p[2];pl.vy=0;
+      if(u>=1){PKS.fl=null;pl.y=Math.max(heightAt(pl.x,pl.z),0);const q={x:pl.x,z:pl.z};collide(q,0.5,0);pl.x=q.x;pl.z=q.z;if(PKS.dizzy){PKS.dizzy=0;try{knockPlayer(0.8);}catch(e){}popText('*dizzy*',pl.x,2.8,pl.z,'#ffe060',0.9);}
+        if(PKS.net&&PKS.net.land){PKS.net.land=0;cash(15,pl.x,pl.z);popText('PERFECT LANDING!',pl.x,3,pl.z,'#7dff7d',1);}}}}
+  // tightrope
+  if(PKS.tr&&PKS.rope){const R=PKS.rope,T=PKS.tr;const u=(pl.x-R.x0)/(R.x1-R.x0),lat=pl.z-R.z;
+    if(G.car||player.state!=='foot'){PKS.tr=null;}
+    else{if(!T.started&&u>0.02&&u<0.2&&Math.abs(lat)<0.7)T.started=true;
+      if(T.started){pl.z+=Math.sin(G.t*3.1+u*6)*1.1*dt;const lat2=pl.z-R.z;pl.y=Math.max(pl.y,0.55);
+        if(Math.abs(lat2)>0.8||u<-0.05){popText('WHOA!',pl.x,2.8,pl.z,'#ff6040',1);feed('You wobbled off! Try again.','#f88');PKS.tr=null;}
+        else if(u>=0.98){PKS.tr=null;const s=SAVE.pk=SAVE.pk||{};if(s.rope!==G.day){s.rope=G.day;cash(60,pl.x,pl.z);try{hrAddXp(2);}catch(e){}save();popText('TA-DA!',pl.x,2.9,pl.z,'#7dff7d',1);feed('Tightrope done! +$60','#7dff7d');}else{popText('TA-DA! (prize already won today)',pl.x,2.9,pl.z,'#ffe060',1);}}}
+      if(!T.started&&Math.hypot(pl.x-R.x0,pl.z-R.z)>9){PKS.tr=null;}}}
+}
+function pzInit(){
+  {const _l=extraLabel3;extraLabel3=function(d){const s=pzLabel(d);if(s)return s;return _l(d);};}
+  {const _p=extraPlace3;extraPlace3=function(d){if(pzPlace(d))return true;return _p(d);};}
+  {const _i=extraIcons3;extraIcons3=function(l){_i(l);try{pzIcons(l);}catch(e){}};}
+  {const _w=wepTick;wepTick=function(dt){_w(dt);try{pzTick(dt);}catch(e){if(!PKS.err){PKS.err=1;console.warn('parks tick',e);}}};}
+}
+
+pzInit();
+
 // =====================================================================================
 // BUSY CITY (Irfan 2026-12-11: "make it busy city").
 // 1. More walkers, and the city keeps them NEAR YOU: walkers and traffic cars that are far away and out of
