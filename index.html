@@ -5737,7 +5737,7 @@ const EMOTES=[
   {id:'chicken',name:'Chicken Dance',dur:0,f(P,t){const s=Math.abs(Math.sin(t*10));P.armR.rotation.set(-0.2,0,0.5+s*0.7);P.armL.rotation.set(-0.2,0,-0.5-s*0.7);P.head.position.z=Math.sin(t*10)*0.08;P.body.position.y=s*0.06;P.legL.rotation.x=Math.sin(t*5)*0.3;}},
   {id:'jacks',name:'Jumping Jacks',dur:0,f(P,t){const k=Math.abs(Math.sin(t*5));P.armR.rotation.z=0.2+2.6*k;P.armL.rotation.z=-0.2-2.6*k;P.legR.rotation.z=0.35*k;P.legL.rotation.z=-0.35*k;P.body.position.y=Math.abs(Math.sin(t*10))*0.2;}},
   {id:'pushups',name:'Push-ups',dur:0,f(P,t){const b=(Math.sin(t*5)+1)*0.5;P.body.rotation.x=1.45;P.body.position.set(0,0.15+b*0.3,0);P.armR.rotation.x=P.armL.rotation.x=-1.45-b*0.2;P.head.rotation.x=-0.6;}},
-  {id:'sit',name:'Sit',dur:0,f(P,t){P.body.position.y=-0.5;P.legL.rotation.x=P.legR.rotation.x=-1.5;P.armR.rotation.x=P.armL.rotation.x=-0.4;P.head.rotation.y=Math.sin(t*0.7)*0.4;}},
+  {id:'sit',name:'Sit',dur:0,f(P,t){P.body.position.y=-0.72;P.legL.rotation.x=P.legR.rotation.x=-1.5;P.armR.rotation.x=P.armL.rotation.x=-0.4;P.head.rotation.y=Math.sin(t*0.7)*0.4;}},
   {id:'salute',name:'Salute',dur:1.6,f(P,t){P.armR.rotation.set(-0.9,0,2.25);P.body.rotation.x=-0.05;}},
   {id:'clap',name:'Clap',dur:2,f(P,t){const s=Math.abs(Math.sin(t*12));P.armR.rotation.set(-1.2,0,-0.25-s*0.35);P.armL.rotation.set(-1.2,0,0.25+s*0.35);}},
   {id:'laugh',name:'Laugh',dur:2,f(P,t){P.body.rotation.x=-0.2+Math.sin(t*20)*0.05;P.head.rotation.x=-0.4;P.armR.rotation.set(-0.5,0,-0.45);P.armL.rotation.set(-0.5,0,0.45);},start(){popText('HA HA HA!',player.x,2.8,player.z,'#fff',0.9);}},
@@ -6182,7 +6182,7 @@ function houseVisual(){const H=HOUSE;if(!H.sale)return;H.sale.visible=!SAVE.hous
 const DOG={o:null,x:0,z:0,y:0,h:0,state:'follow',ph:0,ball:null,bv:null,barkT:0,spin:0,tgt:null};
 function makeDog(){const o=new THREE.Group();const fur=mat(0xc8903a),dk=mat(0x5a3a1a),lt=mat(0xf0d8b0);box(0.42,0.4,0.95,fur,0,0.62,0,o);const head=new THREE.Group();head.position.set(0,0.95,0.52);o.add(head);box(0.36,0.34,0.36,fur,0,0,0,head);box(0.22,0.18,0.24,lt,0,-0.07,0.25,head);box(0.09,0.07,0.05,0x111111,0,-0.01,0.38,head);
   for(const s of[-1,1]){box(0.06,0.06,0.02,0x111111,s*0.09,0.07,0.185,head);const e=box(0.1,0.24,0.14,dk,s*0.2,0.0,-0.04,head);e.rotation.z=s*0.3;}const col=box(0.4,0.08,0.4,0xd83030,0,-0.17,0,head);
-  const tail=new THREE.Group();tail.position.set(0,0.78,-0.48);box(0.08,0.08,0.38,fur,0,0.08,-0.15,tail).rotation.x=-0.6;o.add(tail);
+  const tail=new THREE.Group();tail.position.set(0,0.74,-0.47);box(0.09,0.09,0.3,fur,0,0,-0.15,tail);const tip=new THREE.Group();tip.position.set(0,0,-0.3);tail.add(tip);box(0.08,0.08,0.22,lt,0,0,-0.1,tip).rotation.x=0;tip.rotation.x=0.0;tail.rotation.x=0.75;o.add(tail);
   const legs=[];for(const[x,z]of[[-0.13,0.32],[0.13,0.32],[-0.13,-0.32],[0.13,-0.32]]){const g=new THREE.Group();g.position.set(x,0.45,z);box(0.12,0.45,0.12,fur,0,-0.22,0,g);o.add(g);legs.push(g);}
   o.traverse(c=>{if(c.isMesh)c.castShadow=true;});scene.add(o);DOG.o=o;DOG.head=head;DOG.tail=tail;DOG.legs=legs;
   const b=new THREE.Mesh(SPH,mat(0xd4e84a));b.scale.setScalar(0.16);b.visible=false;scene.add(b);DOG.ball=b;}
@@ -15192,6 +15192,25 @@ function nlPools(){if(!LIT.pools)return;const M=new THREE.Matrix4(),Q=new THREE.
 .btn{box-shadow:0 3px 8px #0007}
 `;document.head.appendChild(st);})();
 
+// ===== MORE SOUND (Irfan 2026-12-21: the game lacks sound; people walking make no steps) =====
+// 1. other people's footsteps (peds, walkers) that get louder as you get close  2. birds by day, crickets at night, wind in the parks  3. distant city bits (honks, dog barks)
+const MSD={t:0,bird:rnd(2,6),cri:0.5,wind:4,honk:rnd(8,20),err:0,steps:new Map()};
+function msSyn(fn){try{if(!AU.ctx||AU.ctx.state!=='running')return;fn(AU.ctx,AU.sfx||AU.master);}catch(e){}}
+function msChirp(vol){msSyn((c,out)=>{const n=rint(2,4);let t=c.currentTime+0.01;const base=rnd(2200,3600);for(let i=0;i<n;i++){const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(base,t);o.frequency.exponentialRampToValueAtTime(base*rnd(1.25,1.7),t+0.07);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t+0.09);o.connect(g);g.connect(out);o.start(t);o.stop(t+0.1);t+=rnd(0.09,0.15);}});}
+function msCricket(vol){msSyn((c,out)=>{let t=c.currentTime+0.01;for(let i=0;i<3;i++){const o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=4200;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=4200;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.01);g.gain.linearRampToValueAtTime(0,t+0.05);o.connect(f);f.connect(g);g.connect(out);o.start(t);o.stop(t+0.06);t+=0.09;}});}
+function msWind(vol){msSyn((c,out)=>{const len=c.sampleRate*2.2,b=c.createBuffer(1,len,c.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<len;i++){l+=(Math.random()*2-1-l)*0.06;d[i]=l;}const s=c.createBufferSource();s.buffer=b;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=700;const g=c.createGain();const t=c.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.9);g.gain.linearRampToValueAtTime(0,t+2.2);s.connect(f);f.connect(g);g.connect(out);s.start(t);});}
+function msTick(dt){if(!G.started||G.paused||!AU.ctx)return;MSD.t+=dt;const pl=G.car||player;const hr=G.time/60;const day=hr>6.3&&hr<19;const inside=(typeof RM!=='undefined'&&RM.in)||(typeof BR!=='undefined'&&BR.in)||(typeof MALL!=='undefined'&&MALL.in);if(inside)return;
+  // other people's footsteps: the 4 closest walking people within 13 m
+  const near=[];for(const p of PEDS){if(p.state!=='walk'&&p.state!=='flee')continue;const d=Math.hypot(p.x-pl.x,p.z-pl.z);if(d<13)near.push([d,p]);}near.sort((a,b)=>a[0]-b[0]);
+  for(const[d,p]of near.slice(0,4)){let S=MSD.steps.get(p);if(!S){S={x:p.x,z:p.z,acc:Math.random()};MSD.steps.set(p,S);}const mv=Math.hypot(p.x-S.x,p.z-S.z);S.x=p.x;S.z=p.z;if(mv>2)continue;S.acc+=mv;const gap=p.state==='flee'?1.5:0.95;if(S.acc>gap){S.acc=0;const sk=(typeof surfKind==='function')?surfKind(p.x,p.z,0):'road';const ST=(typeof STEPS!=='undefined'&&(STEPS[sk]||STEPS.road))||null;if(ST){const a=p.state==='flee'?ST.r:ST.w;play(a[rint(0,a.length-1)],Math.max(0.02,0.2*(1-d/13))*(ST.v/0.35),rnd(0.92,1.1));}}}
+  if(MSD.steps.size>60){for(const k of MSD.steps.keys())if(!PEDS.includes(k))MSD.steps.delete(k);}
+  // ambient life
+  MSD.bird-=dt;if(MSD.bird<=0){MSD.bird=rnd(4,11);if(day&&pl.y<30)msChirp(rnd(0.012,0.03));}
+  MSD.cri-=dt;if(MSD.cri<=0){MSD.cri=rnd(0.5,1.1);if(!day&&pl.y<30)msCricket(rnd(0.008,0.016));}
+  MSD.wind-=dt;if(MSD.wind<=0){MSD.wind=rnd(9,18);const out=Math.max(Math.abs(pl.x),Math.abs(pl.z))>HALF+30;msWind(out?0.05:0.018);}
+  MSD.honk-=dt;if(MSD.honk<=0){MSD.honk=rnd(10,26);if(Math.max(Math.abs(pl.x),Math.abs(pl.z))<HALF+60&&day)try{play('horn',rnd(0.03,0.07),rnd(0.8,1.3));}catch(e){}}}
+{const _w=wepTick;wepTick=function(dt){_w(dt);try{msTick(dt);}catch(e){if(!MSD.err){MSD.err=1;console.warn('moresound',e);}}};}
+
 // =====================================================================================
 // HOOD MALL TOP FLOOR (Irfan 2026-12-11: "mall upper section why cant enter there please let me enter there").
 // Before, the 2nd floor was only a painted balcony. Now: an escalator on each side, a walkable balcony,
@@ -16772,7 +16791,9 @@ function magnasDeco(P){const B=P.body,H=P.head,AL=P.armL,AR=P.armR,F=0.183,BK=-0
   const wool=magWool();const cape=box(0.72,0.98,0.07,wool,0,0.98,BK-0.07,B);box(0.78,0.14,0.11,magFur(),0,1.5,BK-0.07,B);for(const s of[-1,1])box(0.05,0.98,0.09,magFur(),0.375*s,0.98,BK-0.07,B);box(0.78,0.05,0.09,rm,0,0.49,BK-0.07,B);
   hdDecal(hmTextTex('MAGNAS',0xffd21f),0.5,0.15,0,1.25,BK-0.115,B,Math.PI);hdDecal(hmTextTex('AUGUSTUS',0xffd21f),0.52,0.15,0,1.05,BK-0.115,B,Math.PI);
   // laurel crown on the head
-  for(let i=0;i<9;i++){const a=-Math.PI*0.9+i*(Math.PI*1.8/8),l=box(0.1,0.04,0.2,rm,Math.sin(a)*0.3,0.34,Math.cos(a)*0.3,H);l.rotation.y=a;l.rotation.z=0.35*(i%2?1:-1);}
+  // solid gold band that sits ON the head (head box is 0.4 wide, top at 0.43), leaves grow from the band
+  for(const[w,d,x,z]of[[0.46,0.06,0,0.215],[0.46,0.06,0,-0.215],[0.06,0.46,0.215,0],[0.06,0.46,-0.215,0]])box(w,0.07,d,rm,x,0.4,z,H);
+  for(let i=0;i<9;i++){const a=-Math.PI*0.9+i*(Math.PI*1.8/8),l=box(0.08,0.12,0.04,rm,Math.sin(a)*0.235,0.47,Math.cos(a)*0.235,H);l.rotation.y=a;l.rotation.x=-0.25;}
   magRuby(0.08,0,0.45,0.3,H);for(const sx of[-1,1])magRuby(0.04,0.2*sx,0.4,0.27,H);magRuby(0.07,0,1.52,F+0.02,B);
   P.magnas=true;return true;}
 function magInit(){if(!HOODIES.some(h=>h.id==='magnas'))HOODIES.push({id:'magnas',name:'Magnas Augustus Hoodie',col:0xd4af37,price:MAG.price,secret:true});
@@ -17213,8 +17234,13 @@ function alBuildCats(){const cols=[[0xf0a040,0xb86a1a],[0x333333,0x111111],[0xdd
 function alCatTick(c,dt){const p=rectPoint(c.cx,c.cz,c.s);const px=p[0],pz=p[1];const d=alDist(px,pz);if(d>110){c.g.visible=false;return;}c.g.visible=true;
   const near=Math.hypot(player.x-px,player.z-pz);if(near<5.5&&c.fl<=0){c.fl=2.2;const q=rectPoint(c.cx,c.cz,c.s+1);const dir=((q[0]-px)*(px-player.x)+(q[1]-pz)*(pz-player.z))>0?1:-1;c.dir=dir;}
   if(c.fl>0){c.fl-=dt;c.s+=c.dir*5.5*dt;c.mv=1;}else{c.t-=dt;if(c.t<=0){c.mv=c.mv?0:1;c.t=c.mv?rnd(1.5,3):rnd(4,10);if(c.mv&&Math.random()<0.5)c.dir*=-1;}if(c.mv)c.s+=c.dir*1.1*dt;}
-  const a=rectPoint(c.cx,c.cz,c.s),b=rectPoint(c.cx,c.cz,c.s+c.dir*0.5);c.g.position.set(a[0],heightAt(a[0],a[1]),a[1]);c.g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
-  c.ph+=dt*(c.mv?10:2);const U=c.g.userData;if(U&&U.tl)U.tl.rotation.z=Math.sin(c.ph*(c.mv?0.6:0.5))*0.5;c.g.scale.y=c.mv?1:0.86;}
+  const a=rectPoint(c.cx,c.cz,c.s),b=rectPoint(c.cx,c.cz,c.s+c.dir*0.5);const want=Math.atan2(b[0]-a[0],b[1]-a[1]);if(c.hy===undefined)c.hy=want;c.hy+=angDiff(c.hy,want)*Math.min(1,dt*7);
+  c.ph+=dt*(c.fl>0?16:c.mv?9:1.5);const U=c.g.userData;const run=c.fl>0;
+  c.g.position.set(a[0],heightAt(a[0],a[1])+(c.mv?Math.abs(Math.sin(c.ph))*(run?0.07:0.025):0),a[1]);c.g.rotation.y=c.hy;c.g.rotation.x=0;
+  if(U){if(U.legs){U.legs.forEach((l,k)=>{l.rotation.x=c.mv?Math.sin(c.ph+(k===1||k===2?Math.PI:0))*(run?0.9:0.55):0;});}
+    if(U.tl){U.tl.rotation.x=c.mv?(run?-1.05:-0.75):-0.5;U.tl.rotation.z=Math.sin(c.ph*0.5)*(c.mv?0.25:0.5);}
+    if(U.hd)U.hd.rotation.x=c.mv?0:Math.sin(c.ph*0.4)*0.06;}
+  c.g.scale.y=c.mv?1:0.9;}
 // ---------- delivery vans ----------
 function alVanModel(col,brand){const g=new THREE.Group();alBox(2.1,1.9,3.3,0xf4f4f0,0,1.45,-0.6,g);alBox(2.12,0.5,3.34,col,0,0.75,-0.6,g);alBox(2.0,1.4,1.4,col,0,1.1,1.75,g);alBox(1.9,0.7,0.06,0x223344,0,1.6,2.47,g);
   for(const s of[-1,1])for(const z of[1.5,-1.6]){const w=new THREE.Mesh(CYL,alLin(0x1a1a1a));w.scale.set(0.8,0.3,0.8);w.rotation.z=Math.PI/2;w.position.set(s*1.0,0.4,z);g.add(w);}
@@ -18094,9 +18120,9 @@ function meowTick(dt){const on=SAVE.hoodie==='meow'&&player.P&&player.P.catTail&
   catsTick(dt);}
 // ---------- the 5 lost cats ----------
 function makeCat(col,stripe){const g=new THREE.Group();const c=mat(col),s=mat(stripe);box(0.34,0.24,0.6,c,0,0.32,0,g);box(0.36,0.05,0.08,s,0,0.45,0.1,g);box(0.36,0.05,0.08,s,0,0.45,-0.12,g);
-  for(const[x,z]of[[-0.11,0.2],[0.11,0.2],[-0.11,-0.2],[0.11,-0.2]])box(0.08,0.22,0.08,c,x,0.11,z,g);
+  const legs=[];for(const[x,z]of[[-0.11,0.2],[0.11,0.2],[-0.11,-0.2],[0.11,-0.2]]){const lg=new THREE.Group();lg.position.set(x,0.22,z);g.add(lg);box(0.08,0.22,0.08,c,0,-0.11,0,lg);legs.push(lg);}
   const hd=new THREE.Group();hd.position.set(0,0.5,0.34);g.add(hd);box(0.3,0.26,0.26,c,0,0,0,hd);for(const sx of[-1,1]){const e=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.13,4),c);e.position.set(sx*0.09,0.18,0);e.rotation.y=Math.PI/4;hd.add(e);box(0.05,0.05,0.02,0x3ac03a,sx*0.07,0.03,0.135,hd);}box(0.05,0.035,0.02,0xff8fb0,0,-0.04,0.135,hd);
-  const tl=new THREE.Group();tl.position.set(0,0.4,-0.3);g.add(tl);box(0.06,0.4,0.06,c,0,0.2,0,tl);tl.rotation.x=-0.5;g.userData={hd,tl};return g;}
+  const tl=new THREE.Group();tl.position.set(0,0.4,-0.3);g.add(tl);box(0.06,0.4,0.06,c,0,0.2,0,tl);tl.rotation.x=-0.5;g.userData={hd,tl,legs};return g;}
 function catsBuild(){const spots=[[2,3,0,6,4],[0,0,20],[6,0,100],[1,4,150],[6,6,60]];const cols=[[0xf0a040,0xb86a1a],[0x333333,0x111111],[0xdddddd,0x999999],[0x8a8a8a,0x555555],[0xc8a070,0x6a4a2a]];
   spots.forEach((sp,k)=>{let x,z;if(sp.length===5){x=bcx(sp[0])+sp[3];z=bcx(sp[1])+sp[4];}else{const cx=bcx(sp[0]),cz=bcx(sp[1]);const q=rectPoint(cx,cz,sp[2]);const dx=q[0]-cx,dz=q[1]-cz,d=Math.hypot(dx,dz);x=q[0]-dx/d*2.2;z=q[1]-dz/d*2.2;}
     const o=makeCat(cols[k][0],cols[k][1]);o.position.set(x,0,z);o.rotation.y=Math.atan2(-x+bcx(3),-z+bcx(3));scene.add(o);MEOW.cats.push({i:k,x,z,o,found:false,runT:0,h:o.rotation.y});addPlace('lostcat',x,z,2.2,'Cat '+k);});}
