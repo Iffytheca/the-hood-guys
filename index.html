@@ -154,9 +154,9 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
   <div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 2.0 - THE BLACK MARKET UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 284)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 285)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 284";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 285";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -15249,8 +15249,7 @@ function a5Alien(name,x,z,col){const P=makePerson({shirt:0xb8c0d0,pants:0x555a68
  const eyes=[-0.11,0.11];for(const e of eyes){a5Box(0.12,0.1,0.04,0x101018,e,0.02,0.26,P.head);}
  P.root.position.set(x,0,z);scene.add(P.root);const tg=textSprite(name,'#9dff7a',0.34);tg.position.y=2.4;P.root.add(tg);
  const e={x:x,z:z,r:3,kind:'a5_alien',name};W.interact.push(e);return {P,x,z,tx:x,tz:z,w:rnd(0,4),name,e,ph:Math.random()*6};}
-function a5Cow(x,z){const g=new THREE.Group();const c1=0xf4f4f0,c2=0x2a2a2a;a5Box(0.9,0.9,1.8,c1,0,1.0,0,g);a5Box(0.4,0.3,0.5,c2,0.2,1.25,0.2,g);a5Box(0.5,0.5,0.5,c1,0,1.2,1.05,g);a5Box(0.2,0.12,0.12,0xff9aa8,0,1.1,1.35,g);for(const sx of[-0.3,0.3])for(const sz of[-0.7,0.7])a5Box(0.2,0.55,0.2,c1,sx,0.28,sz,g);
- g.position.set(x,0,z);g.rotation.y=Math.random()*6;scene.add(g);return {g,x,z,up:0,gone:0,base:0};}
+function a5Cow(x,z,box){const g=makeCow();g.position.set(x,0,z);g.rotation.y=Math.random()*6;scene.add(g);const ent={o:g,t:rnd(0,3),h:g.rotation.y,stun:0,vx:0,vz:0,vy:0,y:0,free:true,box:box||[x-12,x+12,z-6,z+6]};W.cows.push(ent);return {g,x,z,up:0,gone:0,base:0,ent};}
 function a5Build(){
  const I=(x,z,k,n,r)=>{const e={x,z,r:r||3.5,kind:k,name:n};W.interact.push(e);return e;};
  const X0=A5.x0,X1=A5.x1,Z0=A5.z0,Z1=A5.z1,CX=(X0+X1)/2,CZ=(Z0+Z1)/2,GZ=A5.gz;
@@ -15304,7 +15303,7 @@ function a5Build(){
  // cow pen
  {const px=1760,pz=265;for(const[a,b,c,d]of[[px-14,pz-10,px+14,pz-10],[px-14,pz+10,px+14,pz+10]])a5Box(c-a,0.4,0.2,0xa07a4a,(a+c)/2,1.1,(b+d)/2);for(const[a,b,c,d]of[[px-14,pz-10,px-14,pz+10],[px+14,pz-10,px+14,pz+10]])a5Box(0.2,0.4,d-b,0xa07a4a,a,1.1,(b+d)/2);
   addSolid(px-14,pz-10.2,px+14,pz-9.8,1.6);addSolid(px-14,pz+9.8,px+14,pz+10.2,1.6);addSolid(px-14.2,pz-10,px-13.8,pz+10,1.6);addSolid(px+13.8,pz-10,px+14.2,pz+10,1.6);ts('MOO-TION SENSORS','#ffffff',px,3.5,pz-10,0.5);
-  for(let i=0;i<5;i++)A5.cows.push(a5Cow(px+rnd(-10,10),pz+rnd(-6,6)));}
+  for(let i=0;i<5;i++)A5.cows.push(a5Cow(px+rnd(-10,10),pz+rnd(-6,6),[px-12,px+12,pz-7,pz+7]));}
  // wandering aliens
  A5.al.push(a5Alien('Zorp',1700,310),a5Alien('Blip',1650,350),a5Alien('Dr. Glarb',1720,290,0x8ae86a));
  // road hint outside (east edge of Hood Heights)
@@ -15333,12 +15332,12 @@ function a5UfoTick(dt){const U=A5.u;if(!U)return;U.t+=dt;for(let i=0;i<U.lights.
  U.e.x=U.x;U.e.z=U.z;U.e.r=3000;if(G.car||player.state==='down'){a5UfoExit();return;}
  // tractor beam
  const bm=A5.beam;if(K.Space){bm.visible=true;const gy=Math.max(heightAt(U.x,U.z),0);const h=U.y-gy;bm.scale.set(1,h/40,1);bm.position.set(U.x,gy+h/2,U.z);A5.beamT+=dt;
-  for(const c of A5.cows){if(c.gone)continue;if(Math.hypot(c.x-U.x,c.z-U.z)<5&&!c.up){c.up=1;}}
+  for(const c of A5.cows){if(c.gone)continue;if(!c.up){c.x=c.g.position.x;c.z=c.g.position.z;}if(Math.hypot(c.x-U.x,c.z-U.z)<5&&!c.up){c.up=1;c.ent.abd=true;c.base=0;}}
   for(const p of PEDS){if(p.a5up||p.dead)continue;if(Math.hypot(p.x-U.x,p.z-U.z)<5&&p.state!=='dead'){p.a5up=1;p.a5t=0;break;}}}else bm.visible=false;
  if(Math.random()<dt*14)try{puff(U.x+rnd(-2,2),U.y-1,U.z+rnd(-2,2),0x9dff4a,0.4,0.8,-2,0.7);}catch(e){}}
 function a5Lift(dt){const U=A5.u;if(!U)return;
- for(const c of A5.cows){if(c.gone||!c.up)continue;c.base+=dt*(U.ab?9:-14);c.g.rotation.y+=dt*3;if(U.ab){c.g.position.set(c.x+(U.x-c.x)*Math.min(1,c.base/40),c.base,c.z+(U.z-c.z)*Math.min(1,c.base/40));if(c.base>=Math.max(U.y-2,6)){c.gone=1;c.g.visible=false;popText('MOO!',U.x,U.y+3,U.z,'#ffffff',1.2);try{Jobs.add('a51abduct',1);cash(15,player.x,player.z);}catch(e){}}}
-  else{c.g.position.set(c.x,Math.max(c.base,0),c.z);if(c.base<=0){c.base=0;c.up=0;}}}
+ for(const c of A5.cows){if(c.gone||!c.up)continue;c.base+=dt*(U.ab?9:-14);c.g.rotation.y+=dt*3;if(U.ab){c.g.position.set(c.x+(U.x-c.x)*Math.min(1,c.base/40),c.base,c.z+(U.z-c.z)*Math.min(1,c.base/40));if(c.base>=Math.max(U.y-2,6)){c.gone=1;c.g.visible=false;{const k=W.cows.indexOf(c.ent);if(k>=0)W.cows.splice(k,1);}popText('MOO!',U.x,U.y+3,U.z,'#ffffff',1.2);try{Jobs.add('a51abduct',1);cash(15,player.x,player.z);}catch(e){}}}
+  else{c.g.position.set(c.x,Math.max(c.base,0),c.z);if(c.base<=0){c.base=0;c.up=0;c.ent.abd=false;c.ent.y=0;c.ent.stun=1;c.ent.vy=0;}}}
  for(const p of PEDS){if(!p.a5up)continue;p.a5t+=dt;p.y=Math.min(14,p.a5t*9);if(p.a5t>1.6||!U.ab){p.a5up=0;p.y=0;popText('PLOP!',p.x,2.5,p.z,'#9dff7a',1);try{Jobs.add('a51abduct',1);cash(5,p.x,p.z);}catch(e){}}}}
 // ---- labels and actions
 function a5Label(d){const k=d.kind;if(!k||k.indexOf('a5_')!==0)return null;const S=a5Sv();
@@ -15456,7 +15455,9 @@ function cuInit(){
  const s=FURN.find(f=>f.id==='statue');if(s){s.price=3000;s.desc='A real Rex. RAWR.';}}
 function cuFwd(v){return{x:Math.sin(v.h),z:Math.cos(v.h)};}
 function cuShoot(v){const f=cuFwd(v);const m=cuHoodieMesh(CU_COLS[rint(0,CU_COLS.length-1)]);const sp=rnd(-0.12,0.12);const vx=(f.x+f.z*sp)*75,vz=(f.z-f.x*sp)*75;m.position.set(v.x+f.x*3,1.3,v.z+f.z*3);m.rotation.y=v.h;scene.add(m);CU.proj.push({m,vx,vz,vy:rnd(1,4),t:0});try{play('click',0.25,rnd(1.5,2));}catch(e){}}
-function cuCows(v){const n=6;for(let i=0;i<n;i++){const a=i/n*6.28+Math.random(),d=rnd(7,14);const c=a5Cow(v.x+Math.cos(a)*d,v.z+Math.sin(a)*d);c.g.position.y=rnd(30,55);c.vy=0;c.t=0;c.landed=false;CU.cows.push(c);}popText('MOOOO!',v.x,4,v.z,'#ffffff',1.4);try{play('creature',0.5,0.8);}catch(e){}feed('Cows are falling from the sky. You are cursed.','#d0a0ff');}
+function cuCows(v){const n=6;for(let i=0;i<n;i++){const a=i/n*6.28+Math.random(),d=rnd(7,14);const x=v.x+Math.cos(a)*d,z=v.z+Math.sin(a)*d;const o=makeCow();o.position.set(x,0,z);o.rotation.y=rnd(0,6.28);scene.add(o);
+  const ent={o,t:rnd(0,3),h:o.rotation.y,stun:2.2,vx:0,vz:0,vy:0,y:rnd(30,55),free:true,box:[x-30,x+30,z-30,z+30],walk:true};W.cows.push(ent);CU.cows.push({ent,t:0});}
+ popText('MOOOO!',v.x,4,v.z,'#ffffff',1.4);try{play('creature',0.5,0.8);}catch(e){}feed('Real cows are falling from the sky. Bonk them. You are cursed.','#d0a0ff');}
 function cuDino(v){if(CU.dino){cuDinoOff(v);return;}if(CU.dinoCd>0){showMsg('The Rex is still sleeping.',1.5);return;}
  cuRex((h,P)=>{if(!G.car||G.car!==v){return;}h.position.set(0,0,0);v.o.add(h);v.body.visible=false;CU.dino={h,P,v,t:0,st:0};try{dinoRoar(0.9);}catch(e){}popText('RAWR!',v.x,6,v.z,'#7dff7d',1.4);feed('DINO POWER! You are riding a giant Rex. Press V to get off.','#9dff7a');},4.6);}
 function cuDinoOff(v){const D=CU.dino;if(!D)return;D.v.o.remove(D.h);D.v.body.visible=true;CU.dino=null;CU.dinoCd=15;}
@@ -15481,10 +15482,8 @@ function cuTick(dt){if(!G.started)return;CU.fcd-=dt;CU.cowCd-=dt;CU.dinoCd-=dt;c
  for(let i=CU.proj.length-1;i>=0;i--){const q=CU.proj[i];q.t+=dt;q.vy-=6*dt;q.m.position.x+=q.vx*dt;q.m.position.z+=q.vz*dt;q.m.position.y+=q.vy*dt;q.m.rotation.z+=dt*14;let hit=false;
   for(const p of PEDS){if(p.state==='fly'||p.state==='down')continue;if(Math.hypot(p.x-q.m.position.x,p.z-q.m.position.z)<1.4&&q.m.position.y<3){knockPed(p,q.vx*0.15,5,q.vz*0.15);popText('HOODIED!',p.x,2.6,p.z,'#ffd0ff',0.9);cash(3,p.x,p.z);hit=true;break;}}
   if(hit||q.t>1.8||q.m.position.y<0.15){scene.remove(q.m);CU.proj.splice(i,1);}}
- // cows
- for(let i=CU.cows.length-1;i>=0;i--){const c=CU.cows[i];c.t+=dt;if(!c.landed){c.vy-=20*dt;c.g.position.y+=c.vy*dt;if(c.g.position.y<=0){c.g.position.y=0;c.landed=true;popText('MOO!',c.x,2.5,c.z,'#ffffff',0.9);try{play('creature',0.3,rnd(0.7,1));}catch(e){}}}
-  else{c.x+=Math.sin(c.g.rotation.y)*1.2*dt;c.z+=Math.cos(c.g.rotation.y)*1.2*dt;c.g.position.x=c.x;c.g.position.z=c.z;c.g.rotation.y+=Math.sin(c.t)*dt;}
-  c.g.position.x=c.x;c.g.position.z=c.z;if(c.t>26){try{puff(c.x,1,c.z,0xffffff,0.8,0.8,1,0.8);}catch(e){}scene.remove(c.g);CU.cows.splice(i,1);}}
+ // summoned cows are REAL farm cows (in W.cows, so the bat, guns, cars and grenades all work); here we only remove them after a while
+ for(let i=CU.cows.length-1;i>=0;i--){const q=CU.cows[i];q.t+=dt;if(q.t>40){const o=q.ent.o;try{puff(o.position.x,1,o.position.z,0xffffff,0.8,0.8,1,0.8);}catch(e){}scene.remove(o);const k=W.cows.indexOf(q.ent);if(k>=0)W.cows.splice(k,1);CU.cows.splice(i,1);}}
  for(let i=CU.rain.length-1;i>=0;i--){const q=CU.rain[i];q.vy-=9*dt;q.m.position.y+=q.vy*dt;q.m.rotation.y+=q.sp*dt;if(q.m.position.y<0.3){scene.remove(q.m);CU.rain.splice(i,1);}}
  for(let i=CU.float.length-1;i>=0;i--){const f=CU.float[i];f.t+=dt;if(f.p.state==='fly'||f.p.state==='down'){CU.float.splice(i,1);continue;}f.p.y=Math.min(3,f.t*3);if(f.t>3.5){f.p.y=0;CU.float.splice(i,1);}}}
 {const _w=wepTick;wepTick=function(dt){_w(dt);try{cuTick(dt);}catch(e){if(!CU.err){CU.err=1;console.warn('cursed',e);}}};}
@@ -18711,9 +18710,9 @@ function onCarRam(o,imp){if(o.ai==='police')addWanted(1,'You rammed a cop car!',
 function planeEscape(){const v=G.car;const w=G.wanted;const bonus=200+w*300;if(w>=1)Jobs.add('flight',1);G.wanted=0;G.maxWant=0;G.bag&&(cash(G.bag),G.bag=0);lostChase();cash(bonus);
   rccEscape('You flew far away from Hood City and the cops could not follow. '+(w?'They gave up the chase. ':'')+'Escape bonus +$'+bonus+'. ',()=>{const ap=W.airport;v.x=60;v.z=ap.z+20;v.y=0;v.h=Math.PI/2;v.spd=0;v.throttle=0;v.pitch=0;v.roll=0;v.broken=false;v.o.rotation.set(0,v.h,0);v.o.position.set(v.x,0,v.z);G.car=null;player.state='foot';player.P.root.visible=true;player.x=ap.x;player.z=ap.z+30;player.y=0;});}
 function crashingPlaneTick(dt){for(const v of V){if(v.ai!=='crashing')continue;v.crashT+=dt;v.pitch=Math.max(-0.7,v.pitch-dt*0.3);flyPlane(v,-1,0.3,-1,dt);if(v.y<=0.1||v.broken){v.ai=null;}}}
-function cowsTick(dt){for(const c of W.cows){const o=c.o;if(c.stun>0){c.stun-=dt;c.vy-=22*dt;c.y=Math.max(0,c.y+c.vy*dt);o.position.x+=c.vx*dt;o.position.z+=c.vz*dt;if(c.y<=0){c.vx*=0.9;c.vz*=0.9;o.rotation.z=lerp(o.rotation.z,Math.PI/2,dt*6);}else o.rotation.z+=dt*6;o.userData.dizzy.visible=c.stun<4.5;dizzyTick(o.userData.dizzy,G.t);if(c.stun<=0){o.rotation.z=0;o.userData.dizzy.visible=false;}}
+function cowsTick(dt){for(const c of W.cows){if(c.abd)continue;const o=c.o;if(c.stun>0){c.stun-=dt;c.vy-=22*dt;c.y=Math.max(0,c.y+c.vy*dt);o.position.x+=c.vx*dt;o.position.z+=c.vz*dt;if(c.y<=0){c.vx*=0.9;c.vz*=0.9;o.rotation.z=lerp(o.rotation.z,Math.PI/2,dt*6);}else o.rotation.z+=dt*6;o.userData.dizzy.visible=c.stun<4.5;dizzyTick(o.userData.dizzy,G.t);if(c.stun<=0){o.rotation.z=0;o.userData.dizzy.visible=false;}}
   else{c.t-=dt;if(c.t<0){c.t=rnd(2,6);c.h=rnd(0,6.28);c.walk=Math.random()<0.5;{const pl=G.car||player,dm=Math.hypot(o.position.x-pl.x,o.position.z-pl.z);if(Math.random()<0.05&&dm<18)SFX.moo(0.35*(1-dm/18)+0.05);}}o.rotation.y+=angDiff(o.rotation.y,c.h)*dt*2;if(c.walk){o.position.x+=Math.sin(o.rotation.y)*dt*0.8;o.position.z+=Math.cos(o.rotation.y)*dt*0.8;}
-    o.position.x=clamp(o.position.x,460,550);o.position.z=clamp(o.position.z,-35,15);}o.position.y=c.y;}}
+    {const bx=c.box||[460,550,-35,15];o.position.x=clamp(o.position.x,bx[0],bx[1]);o.position.z=clamp(o.position.z,bx[2],bx[3]);}}o.position.y=c.y;}}
 
 // ---------------- touch ----------------
 function setupTouch(){if(!IS_TOUCH)return;document.body.classList.add('touch');const T=$('touch');T.classList.remove('hide');const stick=$('stick'),knob=$('knob');let sid=null,cx=0,cy=0;
