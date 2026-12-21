@@ -154,9 +154,9 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
   <div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 2.0 - THE BLACK MARKET UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 286)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 287)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 286";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 287";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -10156,11 +10156,10 @@ function volGem(){const s=b3Sv();if(s.gem){feed('You already have the Fire Gem. 
 // =====================================================================================
 // 4) HOOD MALL
 // =====================================================================================
-const MALL={X:650,Z:-2600,in:false,door:{x:-330,z:-95},W:24,Lh:90};
+const MALL={X:650,Z:-2600,in:false,door:{x:-355,z:-95},W:24,Lh:90};
 const MALL_HOODS=[{id:'mallh',name:'Hood Mall Hoodie',price:3000},{id:'goldm',name:'Golden Bling Hoodie',price:20000},{id:'diamond',name:'Diamond Hoodie',price:50000}];
 function mallBuild(){const D=MALL.door;// outside building in the city
-  box(44,14,24,0xe8dcc8,D.x,7,D.z-14);addSolid(D.x-22,D.z-26,D.x+22,D.z-2,14);box(44.4,1,24.4,0xff5ab0,D.x,14.2,D.z-14);for(let i=0;i<8;i++)box(4,6,0.2,0x5ad0ff,D.x-17.5+i*5,7,D.z-1.9);
-  box(6,5,0.3,0x1f3550,D.x,2.5,D.z-1.8);const sg=makeSign('HOOD MALL','#ff5ab0','#fff',14,2.6);sg.position.set(D.x,11.5,D.z-1.7);scene.add(sg);addPlace('mallin',D.x,D.z+1.5,3.5,'Hood Mall');
+  mxlBuild(D);addPlace('mallin',D.x,D.z+1.5,3.5,'Hood Mall');
   // inside (its own place)
   const X=MALL.X,Z=MALL.Z,W=MALL.W,L=MALL.Lh;mallInterior(X,Z,W,L);
   // fountain in the middle
@@ -10413,6 +10412,85 @@ function m2GoldRex(){if(typeof TREX_B64==='undefined'||!THREE.GLTFLoader||!HM2.p
 function m2NoCreativeBadges(){const _ja=Jobs.add;Jobs.add=function(id,n){if((typeof MODE!=='undefined'&&MODE.id==='creative')||(typeof cxOn==='function'&&cxOn()))return;return _ja.call(Jobs,id,n);};}
 const HM2_RICH={id:'millionaire',name:'Millionaire',desc:'Have $1,000,000 cash at the same time. (Not in Creative Mode.)',goal:1,reward:0};
 function m2RichTick(){if(G.cash>=1000000&&!SAVE.done.millionaire&&MODE.id!=='creative'&&!cxOn()){Jobs.add('millionaire',1);if(SAVE.done.millionaire){showMsg('MILLIONAIRE!',3.5);unlockHoodie('millionaire','Millionaire Hoodie');for(let i=0;i<30;i++)puff(player.x+rnd(-2,2),rnd(1,4),player.z+rnd(-2,2),pick([0x2f9a4a,0xffd21f,0xffffff]),0.3,1.4,3,0.9);}}}
+
+// ===== HOOD MALL OUTSIDE, BIG VERSION (Irfan 2026-12-21: "give hoodie mall an actual parking lot and make it way bigger like a real mall").
+// Prefix mxl. Called from mallBuild() in batch3.js. The door stays at MALL.door so the map icon, GPS and quest still point at it.
+// Building faces SOUTH (+z). Parking lot lies south of it. Everything blocky, like the rest of the game.
+const MXL={x0:-410,x1:-300,zF:-97,zB:-134,lx0:-409,lx1:-298,lz0:-93,lz1:-27};
+function mxlSign(text,bg,fg,w,h,x,y,z,ry){const s=makeSign(text,bg,fg,w,h);s.position.set(x,y,z);s.rotation.y=ry||0;scene.add(s);return s;}
+function mxlLot(){
+  const W0=MXL.lx1-MXL.lx0,D0=MXL.lz1-MXL.lz0,P=10;// 10 pixels per metre
+  // stall rows [from,to] in metres from the lot's north edge
+  const rows=[[7,12.5],[12.5,18],[25,30.5],[30.5,36],[43,48.5],[48.5,54],[61,66]];
+  const pitch=3.2,n=Math.floor((W0-4)/pitch);
+  const tex=canvasTex(W0*P,D0*P,(g,w,h)=>{
+    g.fillStyle='#3b3e46';g.fillRect(0,0,w,h);
+    for(let i=0;i<260;i++){g.fillStyle='rgba(255,255,255,.035)';g.fillRect(Math.random()*w,Math.random()*h,rnd(10,40),2);}
+    g.strokeStyle='#f2f2f2';g.lineWidth=4;
+    // blue accessible stalls in front of the door
+    const dx=MALL.door.x-MXL.lx0;
+    for(const k of[-2,-1,1,2]){g.fillStyle='rgba(40,110,230,.75)';g.fillRect((dx+k*pitch-pitch/2)*P+4,7*P+4,pitch*P-8,5.5*P-8);}
+    for(const[a,b]of rows){for(let i=0;i<=n;i++){const x=(2+i*pitch)*P;g.beginPath();g.moveTo(x,a*P);g.lineTo(x,b*P);g.stroke();}}
+    for(const y of[12.5,30.5,48.5]){g.beginPath();g.moveTo(2*P,y*P);g.lineTo((2+n*pitch)*P,y*P);g.stroke();}
+    // arrows in the lanes
+    g.fillStyle='#e8e8e8';for(const lc of[3.5,21.5,39.5,57.5])for(let x=14;x<W0-10;x+=26){const X=x*P,Y=lc*P;g.beginPath();g.moveTo(X,Y-8);g.lineTo(X+30,Y-8);g.lineTo(X+30,Y-20);g.lineTo(X+60,Y);g.lineTo(X+30,Y+20);g.lineTo(X+30,Y+8);g.lineTo(X,Y+8);g.closePath();g.fill();}
+    // dashed centre line on the ring lane at the west end
+    g.strokeStyle='#e8c020';g.lineWidth=6;g.setLineDash([40,30]);g.beginPath();g.moveTo(w-2,0);g.lineTo(w-2,h);g.stroke();
+  });
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(W0,D0),new THREE.MeshLambertMaterial({map:tex}));m.rotation.x=-Math.PI/2;m.position.set((MXL.lx0+MXL.lx1)/2,0.05,(MXL.lz0+MXL.lz1)/2);m.receiveShadow=true;scene.add(m);
+  // curbs
+  box(W0+1,0.35,0.6,0xb8b4aa,(MXL.lx0+MXL.lx1)/2,0.17,MXL.lz1+0.3);box(0.6,0.35,D0,0xb8b4aa,MXL.lx0-0.3,0.17,(MXL.lz0+MXL.lz1)/2);
+  // wide sidewalk in front of the mall
+  box(MXL.x1-MXL.x0+8,0.2,4,0xcfcac0,(MXL.x0+MXL.x1)/2,0.1,-95);
+  // entrance roads from the city street on the east (two of them, both ways)
+  for(const z of[-89.5,-35.5]){const rd=new THREE.Mesh(new THREE.PlaneGeometry(52,9),mat(0x3b3e46));rd.rotation.x=-Math.PI/2;rd.position.set(-274,0.055,z);scene.add(rd);
+    for(let k=0;k<11;k++)box(2.4,0.02,0.3,0xe8c020,-296+k*4.6,0.07,z);
+    // level crossing where the road meets the train line (x=-285)
+    for(const dz of[-6,6]){box(0.2,3.4,0.2,0xeeeeee,-287,1.7,z+dz);const c=makeSign('TRAIN','#c02020','#fff',1.8,0.9);c.position.set(-287,3.6,z+dz);c.rotation.y=-Math.PI/2;scene.add(c);}}
+  // lamp posts, cart corrals, parking signs
+  const poles=[];for(const z of[-71.5,-53.5])for(let x=MXL.lx0+22;x<MXL.lx1-6;x+=30)poles.push([x,z]);
+  for(const[x,z]of poles){box(0.4,9,0.4,0x555a64,x,4.5,z);box(2.4,0.35,0.5,0x555a64,x,9,z);box(1.6,0.25,0.4,0xfff0b0,x,8.75,z);addSolid(x-0.3,z-0.3,x+0.3,z+0.3,9);}
+  for(const x of[-395,-370,-335,-310]){box(3,1,1.5,0x8a9098,x,0.5,-45.5);box(3,0.1,1.5,0x4a90e0,x,1.05,-45.5);}
+  for(const x of[MALL.door.x-24,MALL.door.x+24]){box(0.3,4,0.3,0x444444,x,2,-94);const s=makeSign('P','#1f5fd0','#fff',2.6,1.3);s.position.set(x,4.3,-93.8);scene.add(s);}
+  const e1=makeSign('MALL PARKING','#1f5fd0','#fff',9,2.2);e1.position.set(-250,5.2,-94.5);e1.rotation.y=-Math.PI/2;scene.add(e1);box(0.4,5,0.4,0x444444,-250,2.5,-94.5);
+  // real parked cars (drivable, same cars as the rest of the city), about one stall in eight
+  const types=['sedan','sedan','pickup','van','taxi','sports','muscle','sedan'],cols=[0xc03030,0x2a5ab8,0x30a050,0xe8c020,0x7a7a7a,0xeeeeee,0x303030,0xe07020,0x8a3ab0];
+  let cnt=0;const rowsC=[9.75,15.25,27.75,33.25,45.75,51.25,63.5];
+  rowsC.forEach((rz,ri)=>{for(let i=0;i<n;i++){if(Math.random()>0.13)continue;const x=MXL.lx0+2+i*pitch+pitch/2;if(Math.abs(x-MALL.door.x)<7&&ri===0)continue;if(cnt>=34)return;
+    W.parked.push({type:pick(types),x,z:MXL.lz0+rz,h:(ri%2?0:Math.PI)+rnd(-0.04,0.04),col:pick(cols)});cnt++;}});
+}
+function mxlBuild(D){
+  const {x0,x1,zF,zB}=MXL,cx=(x0+x1)/2;
+  try{hHideTrees(x0-8,zB-20,-246,MXL.lz1+4);}catch(e){}
+  // main body
+  box(x1-x0,16,zF-zB,0xe8dcc8,cx,8,(zF+zB)/2);box(x1-x0+0.6,1,zF-zB+0.6,0xff5ab0,cx,16.5,(zF+zB)/2);
+  // anchor stores at both ends: taller, own colour and sign
+  for(const[s,nm,bg,col]of[[-1,'BONK-MART','#1f4fa8',0x2a55a8],[1,'MEGA PIZZA','#c0392b',0xc04a2a]]){
+    const ax0=s<0?x0:x1-34,ax1=s<0?x0+34:x1,ac=(ax0+ax1)/2;
+    box(34,20,zF-zB,col,ac,10,(zF+zB)/2);box(34.6,1,zF-zB+0.6,0xffffff,ac,20.5,(zF+zB)/2);
+    mxlSign(nm,bg,'#fff',24,6,ac,15.5,zF+0.2,0);
+    box(26,0.5,0.5,0xffffff,ac,11.2,zF+0.4);
+    for(let i=0;i<4;i++)box(4.4,5,0.2,0x9fd8ff,ac-12+i*8,5,zF+0.1);
+    box(8,6,0.3,0x1f3550,ac,3,zF+0.15);box(8.6,0.6,0.5,0xc9a227,ac,6.3,zF+0.3);
+    for(let i=0;i<3;i++)box(2.4,1.4,2.4,0x8a8f98,ac-9+i*9,21.7,(zF+zB)/2+rnd(-8,8));}
+  // middle section windows, two floors
+  for(let r=0;r<2;r++)for(let i=0;i<5;i++){const x=x0+39+i*8;if(Math.abs(x-D.x)<17)continue;box(5,4.2,0.2,0x5ad0ff,x,4.2+r*6,zF+0.1);}
+  // central entrance: tall tower, glass doors, covered walkway on pillars
+  box(30,26,28,0xf4ece0,D.x,13,zF-14);box(30.8,1.2,28.8,0xff5ab0,D.x,26.4,zF-14);
+  mxlSign('HOOD MALL','#ff5ab0','#fff',28,7,D.x,21,zF+0.15,0);
+  box(12,7,0.4,0x1f3550,D.x,3.6,zF+0.2);box(12.6,0.7,0.6,0xc9a227,D.x,7.3,zF+0.35);box(0.5,7,0.6,0xc9a227,D.x,3.6,zF+0.35);
+  box(30,0.8,9,0xff5ab0,D.x,9,zF+4.5);box(30,0.2,9.2,0xffffff,D.x,9.5,zF+4.5);
+  for(const s of[-1,1])for(const dz of[1.5,8]){box(1.2,9,1.2,0xffffff,D.x+s*14,4.5,zF+dz);addSolid(D.x+s*14-0.6,zF+dz-0.6,D.x+s*14+0.6,zF+dz+0.6,9);}
+  for(const s of[-1,1])for(let i=0;i<3;i++)box(2.4,5,0.2,0x9fd8ff,D.x+s*(7.5+i*2.9),4,zF+0.1);
+  // roof stuff: a big radio mast on the tower
+  box(0.5,12,0.5,0x666666,D.x+14,32,zF-14);box(2,0.4,0.4,0xff3030,D.x+14,38.2,zF-14);
+  // loading docks at the back
+  for(let i=0;i<5;i++){box(7,5,0.3,0x555a64,x0+12+i*21.5,2.6,zB-0.2);box(7.4,0.4,2.4,0x777777,x0+12+i*21.5,0.2,zB-1.3);}
+  // solids: no overlaps, anchors taller than the middle
+  addSolid(x0,zB,x0+34,zF,20,'mallx');addSolid(x1-34,zB,x1,zF,20,'mallx');
+  const t0=D.x-15,t1=D.x+15;addSolid(x0+34,zB,t0,zF,16,'mallx');addSolid(t1,zB,x1-34,zF,16,'mallx');addSolid(t0,zB,t1,zF-28,16,'mallx');addSolid(t0,zF-28,t1,zF,26,'mallx');
+  mxlLot();
+}
 
 // ===== SCHOOL BUS + A MORE ALIVE CITY (2026-12-08, Irfan: "add bus to game like school bus there are children and driver you can
 // explode or destroy bus or sit inside sneaking to see what field trip are they going to or what school they are going to and add more to make game feel alive")
