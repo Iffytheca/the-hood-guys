@@ -4753,7 +4753,7 @@ function buildGround(){
 function buildCity(){
   const sides=FACADES.map(()=>MB()),tops=MB();
   const special={};
-  const SP=[[3,3,'bank'],[1,5,'police'],[5,2,'bats'],[2,1,'hoodie'],[5,5,'paint'],[6,1,'clinic'],[0,6,'hideout'],[0,2,'mart'],[4,0,'mart'],[6,4,'mart'],[2,6,'mart'],[2,3,'park'],[4,4,'carlot'],[3,6,'gas'],[4,2,'lake']];
+  const SP=[[3,3,'bank'],[1,5,'police'],[5,2,'bats'],[2,1,'hoodie'],[5,5,'paint'],[6,1,'clinic'],[0,6,'hideout'],[0,2,'mart'],[4,0,'mart'],[6,4,'mart'],[2,6,'mart'],[2,3,'park'],[4,4,'carlot'],[3,6,'gas']];
   for(const s of SP)special[s[0]+','+s[1]]=s[2];
   for(let i=0;i<NB;i++)for(let j=0;j<NB;j++){const cx=bcx(i),cz=bcx(j);const sp=special[i+','+j];const dc=Math.max(Math.abs(i-3),Math.abs(j-3));
     const fill=(x0,z0,x1,z1)=>{// fill rect with buildings
@@ -4764,7 +4764,6 @@ function buildCity(){
         if(Math.random()<0.5)box(3,2,3,0x8a8d92,x+rnd(-bw2/4,bw2/4),h+1,z+rnd(-bd2/4,bd2/4));}};
     if(!sp){fill(cx-25,cz-25,cx+25,cz+25);continue;}
     if(sp==='park'){buildPark(cx,cz);continue;}
-    if(sp==='lake')continue; // city lake block (citylake.js)
     if(sp==='bank'){buildBank(cx,cz);continue;}
     if(sp==='carlot'){buildCarLot(cx,cz);fill(cx-25,cz-25,cx+25,cz-8);continue;}
     if(sp==='gas'){buildGas(cx,cz);fill(cx-25,cz-25,cx+25,cz-6);continue;}
@@ -13181,34 +13180,37 @@ function spInit(){
   {const _w=wepTick;wepTick=function(dt){_w(dt);try{spTick(dt);}catch(e){if(!SP.err){SP.err=1;console.warn('spray',e);}}};}
 }
 
-// MORE BRIDGES (Irfan 2026-12-21: "add actual bridges and a lake the bridge cross it"): two more real bridges over the Hood Lake,
-// parallel to the old wooden one. South: a wide stone ROAD bridge (cars + people, arches underneath). North: a red steel TRUSS bridge.
-const BR2=[
- {name:'HOOD ROAD BRIDGE',dz:46,w:9,y:2.6,ramp:12,deck:0x8a8a92,side:0xb0aca0,rail:0x6e6a62,arch:true,truss:false},
- {name:'STEEL ARCH BRIDGE',city:true,w:5,y:2.2,ramp:6,deck:0x5a5e66,side:0xc83a2a,rail:0xc83a2a,arch:false,truss:true}];
-function br2Y(b,x,z){if(Math.abs(z-b.z)>b.w/2+0.2||x<b.x0||x>b.x1)return 0;return b.y*Math.min(1,Math.min(x-b.x0,b.x1-x)/b.ramp);}
-function br2Build(b){const L=b.x1-b.x0,cx=(b.x0+b.x1)/2,z=b.z,deck=alLin(b.deck),side=alLin(b.side),rail=alLin(b.rail);
-  const mid=new THREE.Mesh(BOX,deck);mid.scale.set(L-2*b.ramp,0.5,b.w);mid.position.set(cx,b.y-0.25,z);mid.receiveShadow=true;scene.add(mid);
-  const ang=Math.atan2(b.y,b.ramp),rl=Math.hypot(b.ramp,b.y);for(const s of[-1,1]){const r=new THREE.Mesh(BOX,deck);r.scale.set(rl,0.5,b.w);r.position.set(b.x0*(s<0?1:0)+b.x1*(s>0?1:0)-s*b.ramp/2,b.y/2-0.25,z);r.rotation.z=-s*ang*-1*-1;scene.add(r);}
-  // lane stripe on road bridge
-  if(b.arch){const st=new THREE.Mesh(BOX,alLin(0xf2e08a));st.scale.set(L-2*b.ramp,0.02,0.15);st.position.set(cx,b.y+0.02,z);scene.add(st);}
-  // side walls / rails
-  const mp=MB();
-  for(const s of[-1,1])for(let x=b.x0;x<b.x1;x+=3){const xe=Math.min(x+3,b.x1);const ya=br2Y(b,x,z),yb=br2Y(b,xe,z);const r=new THREE.Mesh(BOX,side);const len=Math.hypot(xe-x,yb-ya);r.scale.set(len,b.arch?0.9:0.2,b.arch?0.5:0.2);r.position.set((x+xe)/2,(ya+yb)/2+(b.arch?0.65:1.1),z+s*(b.w/2-0.1));r.rotation.z=Math.atan2(yb-ya,xe-x);scene.add(r);}
-  if(b.truss){ // red steel frame on the flat middle: posts + top beams + X braces
-    const x0=b.x0+b.ramp+2,x1=b.x1-b.ramp-2;for(let x=x0;x<=x1;x+=5)for(const s of[-1,1])alBox(0.3,3.6,0.3,rail,x,b.y+1.8,z+s*(b.w/2-0.15));
-    for(const s of[-1,1]){alBox(x1-x0,0.3,0.3,rail,(x0+x1)/2,b.y+3.6,z+s*(b.w/2-0.15));
-      for(let x=x0;x<x1-4;x+=5){const d=new THREE.Mesh(BOX,rail);d.scale.set(Math.hypot(5,3.4),0.16,0.16);d.position.set(x+2.5,b.y+1.8,z+s*(b.w/2-0.15));d.rotation.z=Math.atan2(3.4,5)*((Math.round((x-x0)/5)%2)?-1:1);scene.add(d);}}
-    for(let x=x0;x<=x1;x+=10)alBox(0.2,0.2,b.w,rail,x,b.y+3.55,z);}
-  if(b.arch){ // stone arches: columns and a rounded curve of boxes under the deck
-    for(let x=b.x0+b.ramp+6;x<b.x1-b.ramp-5;x+=16){for(const s of[-1,1])alBox(1.6,b.y+1.8,1.6,side,x,(b.y-1.8)/2-0.1,z+s*(b.w/2-1));alBox(2.6,0.9,b.w,side,x,b.y-0.9,z);}
-    for(let x=b.x0+b.ramp+6;x<b.x1-b.ramp-5;x+=8)for(const s of[-1,1]){const l=alBox(0.35,1.4,0.35,0x2a2a2e,x,b.y+1.4,z+s*(b.w/2-0.3));const bb=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:0xfff2c0}));bb.scale.setScalar(0.28);bb.position.set(x,b.y+2.25,z+s*(b.w/2-0.3));scene.add(bb);}}
-  // solids: side rails so you cannot walk off the sides
-  for(const s of[-1,1])addSolid(b.x0+b.ramp,z+s*(b.w/2+0.05)-0.15,b.x1-b.ramp,z+s*(b.w/2+0.05)+0.15,b.y+1.0,'rail');
-  const sg=makeSign(b.name,b.truss?'#7a1a10':'#555560','#ffe9a8',5,0.9);sg.position.set(b.x0-1.5,3,z);sg.rotation.y=-Math.PI/2;scene.add(sg);}
-function br2Init(){const _t=wepTick;let done=false;wepTick=function(dt){_t(dt);if(done||!G.started)return;done=true;try{
-  for(const c of BR2){if(c.city){c.z=CLK.z;c.x0=CLK.x-28;c.x1=CLK.x+28;}else{const dz=c.dz,hl=Math.sqrt(LAKE.R*LAKE.R-dz*dz);c.z=LAKE.z+dz;c.x0=LAKE.x-hl-10;c.x1=LAKE.x+hl+10;}br2Build(c);}
-  const _h=heightAt;heightAt=function(x,zz){let h=_h(x,zz);for(const c of BR2){if(Math.abs(zz-c.z)<c.w/2+0.2&&x>c.x0&&x<c.x1){const y=br2Y(c,x,zz);if(y>h||inLake(x,zz,0))h=Math.max(h,y);}}return h;};
+// CITY LAKE BRIDGES (Irfan 2026-12-21): two real road bridges across the big city lake, north-south, joining the west city road to the south side.
+// (The small old lake keeps only its walking wooden bridge.) Each is built in local coordinates and turned to run north-south.
+const BR3=[
+ {name:'HOOD ROAD BRIDGE',x:-485,w:9,y:3.0,ramp:14,deck:0x8a8a92,side:0xb0aca0,rail:0x6e6a62,arch:true,truss:false},
+ {name:'STEEL ARCH BRIDGE',x:-385,w:9,y:3.0,ramp:14,deck:0x5a5e66,side:0xc83a2a,rail:0xc83a2a,arch:false,truss:true}];
+let BRP=null;
+function brBox(w,h,d,c,x,y,z){return alBox(w,h,d,c,x,y,z,BRP);}
+function br3Y(b,lx){if(lx<b.l0||lx>b.l1)return 0;return b.y*Math.min(1,Math.min(lx-b.l0,b.l1-lx)/b.ramp);}
+function br3Build(b){const L=b.l1-b.l0,cx=(b.l0+b.l1)/2,deck=alLin(b.deck),side=alLin(b.side),rail=alLin(b.rail),add=m=>BRP.add(m);
+  const mid=new THREE.Mesh(BOX,deck);mid.scale.set(L-2*b.ramp,0.5,b.w);mid.position.set(cx,b.y-0.25,0);mid.receiveShadow=true;add(mid);
+  const ang=Math.atan2(b.y,b.ramp),rl=Math.hypot(b.ramp,b.y);
+  for(const s of[-1,1]){const r=new THREE.Mesh(BOX,deck);r.scale.set(rl,0.5,b.w);r.position.set(s<0?b.l0+b.ramp/2:b.l1-b.ramp/2,b.y/2-0.25,0);r.rotation.z=-s*ang;add(r);}
+  const st=new THREE.Mesh(BOX,alLin(0xf2e08a));st.scale.set(L-2*b.ramp,0.02,0.15);st.position.set(cx,b.y+0.02,0);add(st);
+  for(const s of[-1,1])for(let x=b.l0;x<b.l1;x+=3){const xe=Math.min(x+3,b.l1);const ya=br3Y(b,x),yb=br3Y(b,xe);const r=new THREE.Mesh(BOX,side);const len=Math.hypot(xe-x,yb-ya);r.scale.set(len,b.arch?0.9:0.25,b.arch?0.5:0.25);r.position.set((x+xe)/2,(ya+yb)/2+(b.arch?0.65:1.1),s*(b.w/2-0.1));r.rotation.z=Math.atan2(yb-ya,xe-x);add(r);}
+  if(b.truss){const x0=b.l0+b.ramp+2,x1=b.l1-b.ramp-2;for(let x=x0;x<=x1;x+=6)for(const s of[-1,1])brBox(0.3,3.6,0.3,rail,x,b.y+1.8,s*(b.w/2-0.15));
+    for(const s of[-1,1]){brBox(x1-x0,0.3,0.3,rail,(x0+x1)/2,b.y+3.6,s*(b.w/2-0.15));for(let x=x0;x<x1-5;x+=6){const d=new THREE.Mesh(BOX,rail);d.scale.set(Math.hypot(6,3.4),0.16,0.16);d.position.set(x+3,b.y+1.8,s*(b.w/2-0.15));d.rotation.z=Math.atan2(3.4,6)*((Math.round((x-x0)/6)%2)?-1:1);add(d);}}
+    for(let x=x0;x<=x1;x+=12)brBox(0.2,0.2,b.w,rail,x,b.y+3.55,0);}
+  if(b.arch){for(let x=b.l0+b.ramp+6;x<b.l1-b.ramp-5;x+=18){for(const s of[-1,1])brBox(1.6,b.y+1.8,1.6,side,x,(b.y-1.8)/2-0.1,s*(b.w/2-1));brBox(2.6,0.9,b.w,side,x,b.y-0.9,0);}
+    for(let x=b.l0+b.ramp+6;x<b.l1-b.ramp-5;x+=9)for(const s of[-1,1]){brBox(0.35,1.4,0.35,0x2a2a2e,x,b.y+1.4,s*(b.w/2-0.3));const bb=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:0xfff2c0}));bb.scale.setScalar(0.28);bb.position.set(x,b.y+2.25,s*(b.w/2-0.3));add(bb);}}
+  const sg=makeSign(b.name,b.truss?'#7a1a10':'#555560','#ffe9a8',6,1);sg.position.set(0,5.8,0);BRP.add(sg);sg.position.set(b.l0+2,b.y+4.8,0);sg.rotation.y=Math.PI/2*0;
+  // approach road: plain asphalt from the bridge ends to the roads (south: city road at z=-252, north: Uptown side)
+}
+function br3Init(){const _t=wepTick;let done=false;wepTick=function(dt){_t(dt);if(done||!G.started)return;done=true;try{
+  for(const b of BR3){const zs=CLK.z+CLK.rz+14,ze=CLK.z-CLK.rz-14;// world z of south end and north end
+    b.zs=zs;b.ze=ze;const L=zs-ze;b.l0=-L/2;b.l1=L/2;b.zc=(zs+ze)/2;
+    BRP=new THREE.Group();BRP.position.set(b.x,0,b.zc);BRP.rotation.y=Math.PI/2;scene.add(BRP);br3Build(b);
+    // approach roads: asphalt strips with a yellow centre line from the bridge ends out to dry land
+    const road=(z0,z1)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(b.w+2,Math.abs(z1-z0)),new THREE.MeshLambertMaterial({color:0x34363a}));m.rotation.x=-Math.PI/2;m.position.set(b.x,0.07,(z0+z1)/2);m.receiveShadow=true;scene.add(m);const l=new THREE.Mesh(new THREE.PlaneGeometry(0.3,Math.abs(z1-z0)),new THREE.MeshBasicMaterial({color:0xe8c23a}));l.rotation.x=-Math.PI/2;l.position.set(b.x,0.08,(z0+z1)/2);scene.add(l);};
+    road(0,ze+b.ramp*0.2);road(zs-b.ramp*0.2,zs+40);
+    for(const s of[-1,1])addSolid(b.x+s*(b.w/2+0.05)-0.15,ze+b.ramp,b.x+s*(b.w/2+0.05)+0.15,zs-b.ramp,b.y+1.0,'rail');}
+  const _h=heightAt;heightAt=function(x,zz){let h=_h(x,zz);for(const b of BR3){if(Math.abs(x-b.x)<b.w/2+0.2&&zz<b.zs&&zz>b.ze){const y=br3Y(b,b.zc-zz);if(y>h||clkIn(x,zz,0))h=Math.max(h,y);}}return h;};
 }catch(e){console.warn('bridges2',e);}};}
 
 // FUNNY PHYSICS (Irfan 2026-12-21): bouncy trampoline pads (they launch you, cars and peds), and extra-silly launches when people get bonked. Bloodless, nobody hurt.
@@ -13232,27 +13234,33 @@ function boInit(){
   {const _w=wepTick;wepTick=function(dt){_w(dt);try{boTick(dt);}catch(e){if(!BO.err){BO.err=1;console.warn('boing',e);}}};}
 }
 
-// CITY LAKE (Irfan 2026-12-21: "another lake bigger, in the city, you can drive in it"): one city block (block 4,2) is now a shallow lake.
-// Cars drive straight through it with big splashes (and slow down a bit), you can swim in it, and it has a sandy beach and palm trees.
-const CLK={x:bcx(4),z:bcx(2),h:24,err:0,built:false,sp:0};
-function clkIn(x,z,m){return Math.abs(x-CLK.x)<CLK.h-(m||0)&&Math.abs(z-CLK.z)<CLK.h-(m||0);}
-function clkBuild(){const x=CLK.x,z=CLK.z,H=CLK.h;
-  const sand=new THREE.Mesh(BOX,alLin(0xe8d8a0));sand.scale.set(H*2+8,0.1,H*2+8);sand.position.set(x,0.03,z);sand.receiveShadow=true;scene.add(sand);
-  const w=new THREE.Mesh(BOX,(()=>{const m=new THREE.MeshLambertMaterial({color:0x2f8fe0,transparent:true,opacity:0.88,emissive:0x0a3a70});m.color.convertSRGBToLinear();return m;})());w.scale.set(H*2,0.1,H*2);w.position.set(x,0.12,z);scene.add(w);CLK.w=w;
-  for(let i=0;i<14;i++){const a=i/14*6.28,r=H+2.6;const px=x+Math.cos(a)*r*0.95,pz=z+Math.sin(a)*r*0.95;if(Math.abs(px-x)>H+3.5||Math.abs(pz-z)>H+3.5)continue;
-    alBox(0.4,4.2,0.4,0x8a5a2a,px,2.1,pz);for(let k=0;k<4;k++){const l=alBox(2.6,0.15,0.6,0x2f9a3a,px+Math.cos(k*1.57)*1.1,4.2,pz+Math.sin(k*1.57)*1.1);l.rotation.y=-k*1.57;}}
-  const sg=makeSign('HOOD CITY LAKE','#1a5a8a','#ffe9a8',6,1.1);sg.position.set(x,3.2,z-H-3.6);scene.add(sg);
-  try{XW.push({t:'r',x,z,hw:H,hh:H,d:1.0});}catch(e){}
-  // rubber ducks and a big floaty
-  for(let i=0;i<4;i++){const d=new THREE.Group();alBox(0.9,0.6,1.2,0xffd21f,0,0.3,0,d);alBox(0.6,0.55,0.6,0xffd21f,0,0.85,0.5,d);alBox(0.3,0.15,0.3,0xff8a1a,0,0.85,0.9,d);d.position.set(x+rnd(-14,14),0.2,z+rnd(-14,14));d.userData.ph=rnd(0,6);scene.add(d);(CLK.ducks=CLK.ducks||[]).push(d);}}
-function clkTick(dt){if(!G.started)return;if(!CLK.built){CLK.built=true;clkBuild();}
-  for(const d of CLK.ducks||[]){d.position.y=0.2+Math.sin(G.t*1.6+d.userData.ph)*0.06;d.rotation.y+=dt*0.2;}
+// BIG CITY LAKE (Irfan 2026-12-21): a big lake just west of the city (the north area was the airport), connected to the city by two road bridges.
+// Cars drive straight through the shallow water with splashes, you can swim in it, sand beach all around, palm trees stand on the sand.
+const CLK={x:-430,z:150,rx:105,rz:52,err:0,built:false,sp:0,pal:[],ducks:[]};
+function clkIn(x,z,m){m=m||0;const a=(x-CLK.x)/(CLK.rx-m),b=(z-CLK.z)/(CLK.rz-m);return a*a+b*b<1;}
+function clkBuild(){const x=CLK.x,z=CLK.z;
+  const mk=(r,c,y,o)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,0.1,48),c);m.scale.set(r[0],1,r[1]);m.position.set(x,y,z);if(o)m.receiveShadow=true;scene.add(m);return m;};
+  mk([CLK.rx+9,CLK.rz+9],alLin(0xe8d8a0),0.03,1);
+  const wm=new THREE.MeshLambertMaterial({color:0x2f8fe0,transparent:true,opacity:0.88,emissive:0x0a3a70});wm.color.convertSRGBToLinear();CLK.w=mk([CLK.rx,CLK.rz],wm,0.12);
+  // palm trees ONLY on the sand ring (between the water edge and the sand edge)
+  for(let i=0;i<46;i++){const a=i/46*6.2832;const px=x+Math.cos(a)*(CLK.rx+4.8),pz=z+Math.sin(a)*(CLK.rz+4.8);
+    if(clkIn(px,pz,-1.5))continue;if(BR3&&BR3.some(b=>Math.abs(px-b.x)<9))continue;
+    alBox(0.4,4.2,0.4,0x8a5a2a,px,2.1,pz);for(let k=0;k<4;k++){const l=alBox(2.6,0.15,0.6,0x2f9a3a,px+Math.cos(k*1.57)*1.1,4.2,pz+Math.sin(k*1.57)*1.1);l.rotation.y=-k*1.57;}CLK.pal.push([px,pz]);}
+  for(let i=0;i<8;i++){const d=new THREE.Group();alBox(0.9,0.6,1.2,0xffd21f,0,0.3,0,d);alBox(0.6,0.55,0.6,0xffd21f,0,0.85,0.5,d);alBox(0.3,0.15,0.3,0xff8a1a,0,0.85,0.9,d);const a=rnd(0,6.28),r=rnd(0.2,0.85);d.position.set(x+Math.cos(a)*CLK.rx*r,0.2,z+Math.sin(a)*CLK.rz*r);d.userData.ph=rnd(0,6);scene.add(d);CLK.ducks.push(d);}
+  const sg=makeSign('HOOD CITY LAKE','#1a5a8a','#ffe9a8',8,1.4);sg.position.set(x,3.4,z+CLK.rz+11);scene.add(sg);
+  // clear trees and solids that stand in the lake or on its beach
+  try{hHideTrees(x-CLK.rx-10,z-CLK.rz-10,x+CLK.rx+10,z+CLK.rz+10);}catch(e){}
+  for(const s of W.solids){const cx=(s.x0+s.x1)/2,cz=(s.z0+s.z1)/2;if(s.tag==='rail'||s.tag==='br')continue;if(clkIn(cx,cz,-6)&&s.h<40&&s.h>0)s.h=0;}}
+function clkTick(dt){if(!G.started)return;if(!CLK.built){CLK.built=true;try{clkBuild();}catch(e){console.warn('citylake',e);}}
+  for(const d of CLK.ducks){d.position.y=0.2+Math.sin(G.t*1.6+d.userData.ph)*0.06;d.rotation.y+=dt*0.2;}
   CLK.sp-=dt;
-  for(const v of V){if(v.broken||v.y>1.5||v.vy===undefined)continue;if(!clkIn(v.x,v.z,0))continue;
+  for(const v of V){if(v.broken||v.y>1.8||v.vy===undefined)continue;if(!clkIn(v.x,v.z,0)||bridgeAt(v.x,v.z))continue;
     const s=Math.abs(v.spd||0);if(s>2){v.spd*=1-Math.min(0.5,dt*0.35);if(CLK.sp<=0||Math.random()<dt*6){for(let i=0;i<3;i++)puff(v.x+rnd(-1,1),0.25,v.z+rnd(-1,1),0xe8f4ff,0.5,0.8,2.4,0.8);}if(v===G.car&&(G.t-(CLK.pt||0))>0.7){CLK.pt=G.t;try{play('splash',0.35,rnd(0.9,1.2));}catch(e){}}}}
   if(CLK.sp<=0)CLK.sp=0.25;}
+function bridgeAt(x,z){try{for(const b of BR3)if(Math.abs(x-b.x)<b.w/2+0.3&&z<b.zs&&z>b.ze)return true;}catch(e){}return false;}
 function clkInit(){
-  {const _h=lakeFloor;lakeFloor=function(x,z,gh){return _h(x,z,gh);};}
+  {const _h=lakeFloor;lakeFloor=function(x,z,gh){let f=_h(x,z,gh);if(MECH.in||!clkIn(x,z,0)||bridgeAt(x,z))return f;const e=Math.min(1,(1-Math.hypot((x-CLK.x)/CLK.rx,(z-CLK.z)/CLK.rz))*8);return Math.min(f,-1.0*Math.max(0.1,e));};}
+  {const _f=fwWater;fwWater=function(x,z){return _f(x,z)||(clkIn(x,z,1)&&!bridgeAt(x,z));};}
   {const _w=wepTick;wepTick=function(dt){_w(dt);try{clkTick(dt);}catch(e){if(!CLK.err){CLK.err=1;console.warn('citylake',e);}}};}
 }
 
@@ -17076,7 +17084,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){try{magInit();}catch(e){console.warn('mag',e);}try{bluPre();grnPre();tuPre();hcPre();}catch(e){console.warn('bluPre',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}try{hg23Init();}catch(e){console.warn('hg23',e);}try{fdInit();}catch(e){console.warn('fd',e);}try{bmInit();}catch(e){console.warn('bm',e);}try{c2Init();}catch(e){console.warn('c2',e);}try{mpInit();}catch(e){console.warn('mp',e);}try{ctInit();}catch(e){console.warn('court',e);}try{hrInit();try{spInit();br2Init();boInit();clkInit();}catch(e){console.warn('sp',e);}}catch(e){console.warn('hoodrep',e);}try{offInit();}catch(e){console.warn('off',e);}try{rmInit();kbInit();alInit();cx2Init();bluInit();grnInit();tuInit();msInit();hcSetup();}catch(e){console.warn('rm',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){try{magInit();}catch(e){console.warn('mag',e);}try{bluPre();grnPre();tuPre();hcPre();}catch(e){console.warn('bluPre',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}try{hg23Init();}catch(e){console.warn('hg23',e);}try{fdInit();}catch(e){console.warn('fd',e);}try{bmInit();}catch(e){console.warn('bm',e);}try{c2Init();}catch(e){console.warn('c2',e);}try{mpInit();}catch(e){console.warn('mp',e);}try{ctInit();}catch(e){console.warn('court',e);}try{hrInit();try{spInit();br3Init();boInit();clkInit();}catch(e){console.warn('sp',e);}}catch(e){console.warn('hoodrep',e);}try{offInit();}catch(e){console.warn('off',e);}try{rmInit();kbInit();alInit();cx2Init();bluInit();grnInit();tuInit();msInit();hcSetup();}catch(e){console.warn('rm',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
