@@ -15101,6 +15101,54 @@ function chOverlay(done){const o=document.createElement('div');o.style.cssText='
 {const _s=startGame;let busy=false;startGame=function(fresh){if(fresh&&!busy){busy=true;chOverlay(()=>{const ch=SAVE.char||'dex',pn=SAVE.pname||'';try{_s(true);SAVE.char=ch;SAVE.pname=pn;try{save();}catch(e){}buildPlayerModel();chApplyName();}finally{busy=false;}});return;}const r=_s(fresh);chApplyName();return r;};}
 {const _pp=pausePanel;pausePanel=function(){_pp();try{const c=document.querySelector('#pnl .box');if(c&&!$('chB')){const b=document.createElement('button');b.id='chB';b.className='btn s b';b.textContent='Character: '+chName();b.style.cssText='margin:8px 8px 0 0';b.onclick=chPanel;c.appendChild(b);}}catch(e){}};}
 
+// ===== NOTHING STANDS IN WATER (Irfan 2026-12-21: trees in the city lake). Scans tree-like instanced meshes and hides any instance that sits in water; deer never spawn in water. =====
+const WF={t:0,pass:0,fixed:0,log:[]};
+function wfWater(x,z){try{if(typeof clkIn==='function'&&clkIn(x,z,-1)&&!(typeof bridgeAt==='function'&&bridgeAt(x,z)))return true;if(typeof LAKE!=='undefined'&&Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.R-2)return true;if(typeof lakeFloor==='function'){const gh=heightAt(x,z);if(lakeFloor(x,z,gh)<-0.3&&!(typeof bridgeAt==='function'&&bridgeAt(x,z)))return true;}}catch(e){}return false;}
+function wfScan(){const M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),Z=new THREE.Matrix4().makeScale(0,0,0);const meshes=[];scene.traverse(o=>{if(o.isInstancedMesh&&o.count>3&&o.count<3000)meshes.push(o);});
+  const hitCounts=new Set();const bad=new Map();
+  for(const o of meshes){const off=o.parent&&o.parent!==scene?o.parent.position:null;const list=[];for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);M.decompose(P,Q,S);if(S.x<0.01)continue;const x=P.x+(off?off.x:0),z=P.z+(off?off.z:0);if(wfWater(x,z))list.push(i);}
+    if(list.length&&o.geometry.type!=='BoxGeometry'&&!(o.userData&&o.userData.keepWater)){hitCounts.add(o.count);bad.set(o,list);}}
+  let n=0;const done=new Set();
+  for(const o of meshes){if(!hitCounts.has(o.count))continue;const off=o.parent&&o.parent!==scene?o.parent.position:null;let ch=false;for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);M.decompose(P,Q,S);if(S.x<0.01)continue;const x=P.x+(off?off.x:0),z=P.z+(off?off.z:0);if(wfWater(x,z)){o.setMatrixAt(i,Z);ch=true;if(o.geometry.type!=='BoxGeometry')n++;}}if(ch)o.instanceMatrix.needsUpdate=true;}
+  WF.fixed+=n;return n;}
+{const _w=wepTick;wepTick=function(dt){_w(dt);if(!G.started)return;WF.t+=dt;if((WF.pass===0&&WF.t>10)||(WF.pass===1&&WF.t>40)||(WF.pass===2&&WF.t>120)){WF.pass++;try{wfScan();}catch(e){console.warn('waterfix',e);}}};}
+// deer never spawn in water: slide them to dry land
+{const _m=makeDeer;makeDeer=function(x,z,buck){if(wfWater(x,z)){for(let k=0;k<12;k++){const a=k*0.52,r=18+k*6;const nx=x+Math.cos(a)*r,nz=z+Math.sin(a)*r;if(!wfWater(nx,nz)){x=nx;z=nz;break;}}}return _m(x,z,buck);};}
+
+// ===== WEAPON LOADOUT (Irfan 2026-12-21): keys 1-9 are your gun slots. Choose which gun sits in each slot, and sell guns you do not want. =====
+{const _o=wepOwned;wepOwned=function(){const base=_o();const ord=SAVE.slotOrder;if(!Array.isArray(ord)||!ord.length)return base;const r=[];for(const id of ord){const w=base.find(x=>x.id===id);if(w)r.push(w);}for(const w of base)if(!r.includes(w))r.push(w);return r;};}
+function loSellPrice(w){const p=w.price||0;return Math.floor(p*0.4);}
+function loLock(w){return w.id==='bat'||w.id==='pistol'||w.id==='grenade'||!(w.price>0);}
+function loSave(order){SAVE.slotOrder=order.map(w=>w.id);const id=curWep().id;try{save();}catch(e){}const o=wepOwned();const i=o.findIndex(w=>w.id===id);if(i>=0)WS.i=i;}
+function loPanel(confirmId){panel('GUN SLOTS',c=>{const o=wepOwned();c.insertAdjacentHTML('beforeend','<div style="font-size:12px;opacity:.75;margin-bottom:8px">Number keys 1-9 pick a slot. Move guns up or down to choose which key they use. Selling gives 40% of the shop price. Your bat and starter pistol can not be sold.</div>');
+  o.forEach((w,i)=>{const slot=i<9?(i+1):(i===9?'0':'-');const lock=loLock(w);const cur=curWep().id===w.id;
+    row(c,'['+slot+'] '+w.name+(cur?' (in hand)':''),lock?'Starter gear':'Sell for $'+loSellPrice(w),'Hold','b',()=>{wepSelect(i);loPanel();});
+    const r=c.lastElementChild;
+    const mk=(t,fn,dis)=>{const b=document.createElement('button');b.className='btn s d';b.textContent=t;b.style.marginLeft='4px';if(dis){b.disabled=true;b.style.opacity='.4';}else b.onclick=fn;r.appendChild(b);};
+    mk('Up',()=>{const a=wepOwned();[a[i-1],a[i]]=[a[i],a[i-1]];loSave(a);loPanel();},i===0);
+    mk('Down',()=>{const a=wepOwned();[a[i+1],a[i]]=[a[i],a[i+1]];loSave(a);loPanel();},i===o.length-1);
+    if(!lock){if(confirmId===w.id)mk('Sure? Sell $'+loSellPrice(w),()=>{const a=wepOwned();const hold=curWep().id;SAVE.guns=SAVE.guns.filter(x=>x!==w.id);const rest=wepOwned();SAVE.slotOrder=rest.map(x=>x.id);G.cash+=loSellPrice(w);try{if(WS.ammo)delete WS.ammo[w.id];}catch(e){}if(hold===w.id)wepSelect(0);else{const k=rest.findIndex(x=>x.id===hold);if(k>=0)WS.i=k;}try{save();}catch(e){}feed('Sold '+w.name+' for $'+loSellPrice(w),'#9bff9b');loPanel();});else mk('Sell',()=>loPanel(w.id));}});
+  row(c,'Back','','Back','g',pausePanel);});}
+{const _pp=pausePanel;pausePanel=function(){_pp();try{const c=document.querySelector('#pnl .box');if(c&&!$('loB')){const b=document.createElement('button');b.id='loB';b.className='btn s b';b.textContent='Gun slots';b.style.cssText='margin:8px 8px 0 0';b.onclick=()=>loPanel();c.appendChild(b);}}catch(e){}};}
+
+// ===== BETTER CLOUDS (Irfan 2026-12-21): blocky puffy clouds in 3 layers that drift, tinted by time of day and rain. 3 draw calls. =====
+const CLD={built:false,layers:[],err:0,col:new THREE.Color()};
+function cldBuild(){try{if(W.clouds){W.clouds.visible=false;}}catch(e){}
+  const mat=()=>new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x666666,fog:true});
+  const M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3();
+  [[150,45,17,0.9,1.0],[210,34,24,0.5,1.3],[290,26,32,0.3,1.7]].forEach(([h,n,sz,sp,hs],li)=>{const cl=[];
+    for(let i=0;i<n;i++){const cx=rnd(-1500,1500),cz=rnd(-1500,1500),cy=h+rnd(-14,14);const base=rnd(0.8,1.4)*sz;const parts=[[0,0,0,base*3.2,base*0.7,base*2.0]];
+      const k=rint(4,8);for(let j=0;j<k;j++){const a=rnd(0,6.28),r=rnd(0.2,1.2)*base;const w=rnd(1.0,2.0)*base;parts.push([Math.cos(a)*r*1.5,rnd(0.25,0.9)*base,Math.sin(a)*r,w,rnd(0.6,1.2)*base,w*rnd(0.8,1.3)]);}
+      for(const p of parts)cl.push([cx+p[0],cy+p[1],cz+p[2],p[3],p[4],p[5]]);}
+    const im=new THREE.InstancedMesh(BOX,mat(),cl.length);cl.forEach((c,i)=>{P.set(c[0],c[1],c[2]);S.set(c[3],c[4],c[5]);M.compose(P,Q,S);im.setMatrixAt(i,M);});im.frustumCulled=false;im.castShadow=false;im.receiveShadow=false;
+    const g=new THREE.Group();g.add(im);scene.add(g);CLD.layers.push({g,im,sp,x:rnd(0,3000)});});
+  CLD.built=true;}
+function cldTick(dt){if(!G.started)return;if(!CLD.built)cldBuild();const hr=G.time/60;const el=Math.sin((hr-6)/12*Math.PI);const day=clamp(el*2.2+0.2,0,1);const dusk=clamp(1-Math.abs(el)*4,0,1);const c=CLD.col;c.setHex(0x232c44).lerp(new THREE.Color(0xffffff),day);c.lerp(new THREE.Color(0xff9a55),dusk*0.6);
+  const rain=clamp((SEC.rain||0),0,1);if(rain>0)c.lerp(new THREE.Color(0x6f7782),Math.min(1,rain));
+  for(const L of CLD.layers){L.x+=dt*L.sp*3;const gx=((L.x%3000)+3000)%3000-1500;L.g.position.x=gx;const m=L.im.material;m.color.copy(c);m.emissive.copy(c).multiplyScalar(0.55);}
+  CLD.rain=rain;}
+{const _w=wepTick;wepTick=function(dt){_w(dt);try{cldTick(dt);}catch(e){if(!CLD.err){CLD.err=1;console.warn('clouds',e);}}};}
+
 // =====================================================================================
 // HOOD MALL TOP FLOOR (Irfan 2026-12-11: "mall upper section why cant enter there please let me enter there").
 // Before, the 2nd floor was only a painted balcony. Now: an escalator on each side, a walkable balcony,
