@@ -15254,7 +15254,9 @@ function pzTick(dt){if(!G.started)return;
         else if(u>=0.98){PKS.tr=null;const s=SAVE.pk=SAVE.pk||{};if(s.rope!==G.day){s.rope=G.day;cash(60,pl.x,pl.z);try{hrAddXp(2);}catch(e){}save();popText('TA-DA!',pl.x,2.9,pl.z,'#7dff7d',1);feed('Tightrope done! +$60','#7dff7d');}else{popText('TA-DA! (prize already won today)',pl.x,2.9,pl.z,'#ffe060',1);}}}
       if(!T.started&&Math.hypot(pl.x-R.x0,pl.z-R.z)>9){PKS.tr=null;}}}
 }
+function pzIdPanel(){panel('Hood ID',c=>{c.insertAdjacentHTML('beforeend','<div style="border:3px solid #fff;border-radius:14px;padding:14px;background:linear-gradient(135deg,#3a4a8a,#1a2250);color:#fff;font:700 15px Arial,sans-serif;line-height:1.7"><div style="font:900 20px Impact,Arial Black,sans-serif;letter-spacing:1px;color:#ffd21f">HOODVILLE CITY ID</div>Name: Dex "Hood" Rivera<br>Age: <b style="color:#7dff7d">25</b> (young adult)<br>From: Southside, Hoodville City<br>Hoodie: Grandpa\'s grey one<br>Job: Professional hoodie wearer</div>');row(c,'Close','','Close','g',closePanels);});}
 function pzInit(){
+  {const _ph=phonePanel;phonePanel=function(){const r=_ph.apply(this,arguments);try{const c=document.querySelector('#pnl .box > div');if(c)row(c,'Hood ID','Your city ID card','Show','b',pzIdPanel);}catch(e){}return r;};}
   {const _l=extraLabel3;extraLabel3=function(d){const s=pzLabel(d);if(s)return s;return _l(d);};}
   {const _p=extraPlace3;extraPlace3=function(d){if(pzPlace(d))return true;return _p(d);};}
   {const _i=extraIcons3;extraIcons3=function(l){_i(l);try{pzIcons(l);}catch(e){}};}
