@@ -13264,6 +13264,52 @@ function clkInit(){
   {const _w=wepTick;wepTick=function(dt){_w(dt);try{clkTick(dt);}catch(e){if(!CLK.err){CLK.err=1;console.warn('citylake',e);}}};}
 }
 
+// FICTIONAL HACKING MINI-GAME (Irfan 2026-12-21): on the house computer. Everything here is made up: silly NPC names, fake account numbers, and
+// a simple arcade pattern game (copy the arrow pattern). No real techniques. Win = small cash once per day, then the police come to your house.
+const HK={t:0,warn:false,pend:0,err:0};
+const HK_NAMES=['Bubbles','Captain Noodle','Mr Pickles','Sir Waffles','Dr Spoon','Lady Muffin','Uncle Biscuit','Mrs Pancake'];
+const HK_LAST=['McGee','Von Snackenstein','Fluffington','Banana','Quackenbush','Pudding','Toastman'];
+const HK_ARR=[['ArrowUp','KeyW','UP'],['ArrowRight','KeyD','RIGHT'],['ArrowDown','KeyS','DOWN'],['ArrowLeft','KeyA','LEFT']];
+function hkSv(){sv();if(!SAVE.hack||typeof SAVE.hack!=='object')SAVE.hack={day:-1,n:0};return SAVE.hack;}
+function hkNew(Gm){const S=hkSv();Gm.paid=S.day!==G.day;Gm.nm=pick(HK_NAMES)+' '+pick(HK_LAST);Gm.acct='HG-'+rint(1000,9999);Gm.bal=rint(5,14)*100;Gm.loot=Math.min(500,Math.round(Gm.bal*0.6/10)*10);
+  Gm.round=0;Gm.lives=3;Gm.seq=[];Gm.phase='intro';Gm.pt=2.2;Gm.idx=0;Gm.inT=0;Gm.lit=-1;Gm.msg='';Gm.hl=0;Gm.score=0;return Gm;}
+function hkRound(Gm){Gm.round++;const n=2+Gm.round;Gm.seq=[];for(let i=0;i<n;i++)Gm.seq.push(rint(0,3));Gm.phase='show';Gm.pt=0.9;Gm.idx=0;Gm.lit=-1;}
+function hkStep(Gm,dt){Gm.t+=dt;if(Gm.hl>0)Gm.hl-=dt;
+  if(Gm.phase==='intro'){Gm.pt-=dt;if(Gm.pt<=0||gcP('Space','Enter'))hkRound(Gm);return;}
+  if(Gm.phase==='show'){Gm.pt-=dt;if(Gm.pt<=0){if(Gm.idx>=Gm.seq.length){Gm.phase='input';Gm.idx=0;Gm.inT=3+Gm.seq.length*1.6;Gm.lit=-1;return;}
+    if(Gm.lit===-1){Gm.lit=Gm.seq[Gm.idx];Gm.pt=0.55;play('click',0.3,1+Gm.lit*0.15);}else{Gm.lit=-1;Gm.idx++;Gm.pt=0.2;}}return;}
+  if(Gm.phase==='input'){Gm.inT-=dt;let k=-1;HK_ARR.forEach((a,i)=>{if(gcP(a[0],a[1]))k=i;});
+    if(k>=0){Gm.lit=k;Gm.hl=0.2;if(k===Gm.seq[Gm.idx]){play('coin',0.25,1+k*0.15);Gm.idx++;Gm.score+=5;if(Gm.idx>=Gm.seq.length){if(Gm.round>=3){hkWin(Gm);}else{Gm.phase='next';Gm.pt=1.0;Gm.msg='FIREWALL '+Gm.round+' DOWN';}}}else hkFail(Gm);}
+    else if(Gm.inT<=0)hkFail(Gm);return;}
+  if(Gm.phase==='next'){Gm.pt-=dt;if(Gm.pt<=0)hkRound(Gm);return;}}
+function hkFail(Gm){Gm.lives--;play('ui_err',0.3);if(Gm.lives<=0){Gm.phase='over';gcEnd(Gm,'LOCKED OUT');return;}Gm.msg='WRONG! TRY AGAIN';Gm.phase='next';Gm.pt=1.1;Gm.round--;}
+function hkWin(Gm){Gm.phase='over';const S=hkSv();if(Gm.paid){S.day=G.day;S.n++;cash(Gm.loot);Gm.overMsg='ACCESS GRANTED';Gm.score+=Gm.loot/10;try{hrAddHeat(12);hrAddXp(4);}catch(e){}HK.pend=1;HK.t=0;HK.warn=false;feed('You hacked '+Gm.nm+'. The police got an alert at your house...','#ff9a40');}
+  gcEnd(Gm,Gm.paid?'YOU WIN!':'YOU WIN!');if(Gm.paid)Gm.overMsg='ACCESS GRANTED: +$'+Gm.loot;else Gm.overMsg='PRACTICE WIN (daily vault empty)';}
+function hkDraw(g,Gm){g.fillStyle='#04120a';g.fillRect(0,0,480,320);g.fillStyle='#0a2a14';for(let y=0;y<320;y+=4)g.fillRect(0,y,480,1);
+  g.textAlign='left';g.font='bold 15px monospace';g.fillStyle='#4dff88';g.fillText('HOOD HACKER (totally made up!)',16,26);
+  g.font='13px monospace';g.fillStyle='#2fbf5f';g.fillText('Target: '+Gm.nm,16,48);g.fillText('Fake account: '+Gm.acct+'   Balance: $'+Gm.bal,16,66);
+  g.fillText(Gm.paid?'Prize: $'+Gm.loot+' (once a day)':'Daily vault empty: practice only',16,84);
+  g.fillStyle='#4dff88';g.fillText('FIREWALL '+Math.min(3,Math.max(1,Gm.round))+' of 3     LIVES '+'#'.repeat(Math.max(0,Gm.lives)),16,106);
+  const cols=['#ff5a5a','#5aa0ff','#ffd21f','#7dff7d'];const pos=[[240,150],[320,190],[240,230],[160,190]];
+  HK_ARR.forEach((a,i)=>{const on=Gm.lit===i&&(Gm.phase==='show'||Gm.hl>0);const [x,y]=pos[i];g.fillStyle=on?cols[i]:'#0f3a1c';g.fillRect(x-30,y-22,60,44);g.strokeStyle=cols[i];g.lineWidth=2;g.strokeRect(x-30,y-22,60,44);
+    g.fillStyle=on?'#000':cols[i];g.beginPath();if(i===0){g.moveTo(x,y-14);g.lineTo(x-12,y+8);g.lineTo(x+12,y+8);}else if(i===1){g.moveTo(x+14,y);g.lineTo(x-8,y-12);g.lineTo(x-8,y+12);}else if(i===2){g.moveTo(x,y+14);g.lineTo(x-12,y-8);g.lineTo(x+12,y-8);}else{g.moveTo(x-14,y);g.lineTo(x+8,y-12);g.lineTo(x+8,y+12);}g.fill();});
+  g.textAlign='center';g.font='bold 15px monospace';g.fillStyle='#fff';
+  const tip=Gm.phase==='intro'?'Watch the pattern, then copy it with the arrows':Gm.phase==='show'?'WATCH...':Gm.phase==='input'?'YOUR TURN ('+Gm.idx+'/'+Gm.seq.length+')':Gm.msg;g.fillText(tip,240,290);
+  if(Gm.phase==='input'){g.fillStyle='#0f3a1c';g.fillRect(140,298,200,8);g.fillStyle='#4dff88';g.fillRect(140,298,200*Math.max(0,Gm.inT)/(3+Gm.seq.length*1.6),8);}
+  g.textAlign='left';}
+function hkTick(dt){if(!G.started||!HK.pend)return;HK.t+=dt;
+  if(HK.t>9&&!HK.warn){HK.warn=true;feed('Knock knock! "Police! Open up!" (sneak out the back, or hide...)','#ff9a40');try{SFX.alarm();}catch(e){}}
+  if(HK.t>18){HK.pend=0;let inside=false;try{inside=typeof b3In==='function'&&b3In();}catch(e){}
+    if(inside){feed('The police burst in with a giant net!','#ff8080');try{busted();}catch(e){}}
+    else{try{setWantedAtLeast(3,'The police raided your house, but you were out!');for(let i=0;i<2;i++)spawnCopCar();}catch(e){}}}}
+function hkInit(){
+  GC_GAMES.push({id:'hack',name:'HOOD HACKER (fiction)',desc:'Copy the pattern to hack a made-up NPC. Police will come to your house!'});
+  {const _n=gcNew;gcNew=function(id){if(id==='hack'){return hkNew({id,name:'HOOD HACKER',score:0,t:0,over:false});}return _n.apply(this,arguments);};}
+  {const _s=gcStep;gcStep=function(Gm,dt){if(Gm.id==='hack'){hkStep(Gm,dt);return;}return _s.apply(this,arguments);};}
+  {const _d=gcDraw;gcDraw=function(g,Gm){if(Gm.id==='hack'){hkDraw(g,Gm);return;}return _d.apply(this,arguments);};}
+  {const _w=wepTick;wepTick=function(dt){_w(dt);try{hkTick(dt);}catch(e){if(!HK.err){HK.err=1;console.warn('hack',e);}}};}
+}
+
 // 40 MORE REAL GUNS (v176, Irfan 2026-12-18 "hundreds of real guns, realistic models"). Models: Quaternius "Guns Pack 50" CC0 (guns/g50_*.glb, embedded by build.py).
 // Names are the real gun each model is shaped like. Stats follow the gun type. Models load through realguns.js (RG_FIT).
 const G50=[
@@ -17084,7 +17130,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){try{magInit();}catch(e){console.warn('mag',e);}try{bluPre();grnPre();tuPre();hcPre();}catch(e){console.warn('bluPre',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}try{hg23Init();}catch(e){console.warn('hg23',e);}try{fdInit();}catch(e){console.warn('fd',e);}try{bmInit();}catch(e){console.warn('bm',e);}try{c2Init();}catch(e){console.warn('c2',e);}try{mpInit();}catch(e){console.warn('mp',e);}try{ctInit();}catch(e){console.warn('court',e);}try{hrInit();try{spInit();br3Init();boInit();clkInit();}catch(e){console.warn('sp',e);}}catch(e){console.warn('hoodrep',e);}try{offInit();}catch(e){console.warn('off',e);}try{rmInit();kbInit();alInit();cx2Init();bluInit();grnInit();tuInit();msInit();hcSetup();}catch(e){console.warn('rm',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){try{magInit();}catch(e){console.warn('mag',e);}try{bluPre();grnPre();tuPre();hcPre();}catch(e){console.warn('bluPre',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}try{hg23Init();}catch(e){console.warn('hg23',e);}try{fdInit();}catch(e){console.warn('fd',e);}try{bmInit();}catch(e){console.warn('bm',e);}try{c2Init();}catch(e){console.warn('c2',e);}try{mpInit();}catch(e){console.warn('mp',e);}try{ctInit();}catch(e){console.warn('court',e);}try{hrInit();try{spInit();br3Init();boInit();clkInit();hkInit();}catch(e){console.warn('sp',e);}}catch(e){console.warn('hoodrep',e);}try{offInit();}catch(e){console.warn('off',e);}try{rmInit();kbInit();alInit();cx2Init();bluInit();grnInit();tuInit();msInit();hcSetup();}catch(e){console.warn('rm',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
