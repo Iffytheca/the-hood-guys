@@ -13344,21 +13344,22 @@ function hqSv(){sv();if(!SAVE.quest||typeof SAVE.quest!=='object')SAVE.quest={ch
 function hqChapter(n){const bn=HQ_B1[(n-1)%HQ_B1.length]+(n>HQ_B1.length?' '+['Jr.','II','III','the Great'][Math.min(3,Math.floor((n-1)/HQ_B1.length)-1)]:'');
   const boss={name:bn,hp:10+n*3,col:HQ_COL[(n-1)%HQ_COL.length]};const reward=Math.min(4000,700+n*250);let title,steps;
   const kinds=['war','jail','case','heist'];const kind=n<=4?kinds[n-1]:kinds[(n-1)%4];
-  if(kind==='war'){title=n===1?'Crimson Rising':'Crew Trouble '+n;steps=[{k:'goto',at:'turf',txt:'Find the Crimson Crew clubhouse (the Q on your map)'},{k:'bonk',at:'turf',n:4+Math.min(n,8),txt:'Bonk Crimson Crew goons'},{k:'boss'}];}
+  if(kind==='war'){title=n===1?'Crimson Rising':'Crew Trouble '+n;steps=[...(n===1?[{k:'bonk',at:'near',n:3,txt:'Crimson Crew scouts jump you! Bonk 3 of them'}]:[]),{k:'goto',at:'turf',txt:'Find the Crimson Crew clubhouse (the Q on your map)'},{k:'bonk',at:'turf',n:4+Math.min(n,8),txt:'Bonk Crimson Crew goons'},{k:'boss'}];}
   else if(kind==='jail'){title=n===2?'Jailbreak':'Jail Trouble '+n;steps=[{k:'hold',at:'jailwall',sec:6,txt:'Sneak to the crack in the jail north wall and help your friend out',label:'Helping your friend squeeze out...',wanted:2},{k:'goto',at:'hideout',txt:'Take your friend to the hideout (H)'},{k:'boss'}];}
   else if(kind==='case'){title=n===3?'Case Closed':'Court Drama '+n;steps=[{k:'hold',at:'door',sec:3,txt:'Find evidence 1 of 3',label:'Searching for evidence...'},{k:'hold',at:'door',sec:3,txt:'Find evidence 2 of 3',label:'Searching for evidence...'},{k:'hold',at:'door',sec:3,txt:'Find evidence 3 of 3',label:'Searching for evidence...'},{k:'goto',at:'court',txt:'Bring the evidence to Hood Court'},{k:'boss'}];}
   else{title=n===4?'The Big Heist':'Big Score '+n;steps=[{k:'event',txt:'Pull off any heist (bank, shop, casino, truck, train or a Hood Rep job)'},{k:'goto',at:'hideout',txt:'Hide out at the hideout (H)'},{k:'boss'}];}
   return {n,title,steps,boss,reward};}
 function hqPlace(at){const pl=player;
+  if(at==='near')return {x:pl.x,z:pl.z,r:2,near:1};
   if(at==='turf'){const t=hqTurf();if(t)return {x:t.x,z:t.z,r:7};}
   if(at==='jailwall')return {x:JAIL.x,z:JAIL.z-JAIL.S-1.5,r:2.5};
   if(at==='hideout'||at==='court'){const d=W.interact.find(q=>q.kind===at);if(d)return {x:d.x,z:d.z,r:4};}
   try{const ds=FD.doors.filter(o=>(o.type==='shop'||o.type==='kebab')&&Math.hypot(o.x-pl.x,o.z-pl.z)>25);if(ds.length){const o=ds[Math.floor(Math.random()*ds.length)];return {x:o.x,z:o.z,r:2.5};}}catch(e){}
   const d=hrPickDoor();if(d)return {x:d.x+(d.face?0:0),z:d.z,r:2.5};return {x:pl.x+70,z:pl.z+40,r:2.5};}
-function hqStart(){const q=hqSv();HQ.ch=q.ch;HQ.st=Math.min(q.st,99);HQ.info=hqChapter(HQ.ch);if(HQ.st>=HQ.info.steps.length)HQ.st=0;hqArm();}
+function hqStart(){const q=hqSv();HQ.ch=q.ch;HQ.st=Math.min(q.st,99);if(!q.sh){q.sh=1;if(q.ch===1&&q.st>0)HQ.st=q.st=q.st+1;}HQ.info=hqChapter(HQ.ch);if(HQ.st>=HQ.info.steps.length)HQ.st=0;hqArm();}
 function hqArm(){hqClean();const s=HQ.info.steps[HQ.st];if(!s)return;HQ.cnt=0;HQ.ev=0;HQ.cd=0;
   if(s.k==='boss'){HQ.mk=null;hqBoss();}
-  else{HQ.mk=hqPlace(s.at||'door');HQ.beacon=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:0xffd060,transparent:true,opacity:0.28,depthWrite:false}));HQ.beacon.scale.set(2.4,40,2.4);HQ.beacon.position.set(HQ.mk.x,20,HQ.mk.z);scene.add(HQ.beacon);}}
+  else{HQ.mk=hqPlace(s.at||'door');if(HQ.mk.near){HQ.mk.x=player.x;HQ.mk.z=player.z;feed('Crimson Crew scouts jump you!','#ff8080');}else{HQ.beacon=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:0xffd060,transparent:true,opacity:0.28,depthWrite:false}));HQ.beacon.scale.set(2.4,40,2.4);HQ.beacon.position.set(HQ.mk.x,20,HQ.mk.z);scene.add(HQ.beacon);}}}
 function hqClean(){if(HQ.beacon){scene.remove(HQ.beacon);HQ.beacon=null;}for(const g of HQ.goons)hqGoonDrop(g);HQ.goons=[];if(HQ.boss){hqBossDrop();}try{dinoBarSet(null);}catch(e){}}
 function hqNext(){const q=hqSv();const s=HQ.info.steps[HQ.st];HQ.st++;q.st=HQ.st;try{SFX.win&&SFX.win();}catch(e){}
   if(HQ.st>=HQ.info.steps.length){hqClean();const r=HQ.info.reward;cash(r);try{hrAddXp(6+HQ.ch);}catch(e){}Jobs.add('quest',1);q.ch++;q.st=0;q.done++;showMsg('CHAPTER '+HQ.ch+' DONE!',2.4);feed('Story: "'+HQ.info.title+'" is done. +$'+r+'. A new chapter is waiting.','#ffe9a8');save();HQ.nextT=3;HQ.info=null;return;}
@@ -13404,6 +13405,7 @@ function hqTick(dt){if(!G.started)return;HQ.t+=dt;if(!HQ.sv){HQ.sv=1;try{hqStart
   const s=HQ.info.steps[HQ.st];const pl=G.car||player;
   for(let i=HQ.goons.length-1;i>=0;i--){const g=HQ.goons[i];hqGoonTick(g,dt);if(g.gone){hqGoonDrop(g);HQ.goons.splice(i,1);}}
   hqBossTick(dt);
+  if(HQ.mk&&HQ.mk.near){HQ.mk.x=pl.x;HQ.mk.z=pl.z;}
   if(s&&HQ.mk){const d=Math.hypot(pl.x-HQ.mk.x,pl.z-HQ.mk.z);
     if(s.k==='goto'&&d<HQ.mk.r+2)hqNext();
     else if(s.k==='bonk'){HQ.cd-=dt;if(d<45&&HQ.goons.filter(g=>!g.gone&&g.down<=0).length<4&&HQ.cd<=0){HQ.cd=1.8;hqGoon();}}
