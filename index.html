@@ -4473,7 +4473,7 @@ renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.05;
+renderer.toneMappingExposure=1.16;
 const scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0x9fc4e8,120,520);
 const camera=new THREE.PerspectiveCamera(62,1,0.3,1600);
@@ -4935,9 +4935,12 @@ function buildBackdrop(){const mg=new THREE.ConeGeometry(1,1,7);const mm=new THR
   const cm=new THREE.InstancedMesh(SPH,new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x777777}),50);for(let k=0;k<50;k++){_p.set(rnd(-1200,1200),rnd(160,240),rnd(-1200,1200));_s.set(rnd(30,70),rnd(8,14),rnd(20,40));_m.compose(_p,_q.identity(),_s);cm.setMatrixAt(k,_m);}scene.add(cm);W.clouds=cm;
   for(let k=0;k<500;k++){const a=rnd(0,Math.PI*2),r=rnd(300,880);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(x>290&&x<570&&Math.abs(z)<180)continue;if(z<-300&&z>-560&&Math.abs(x)<300)continue;if(Math.abs(x)<14||Math.abs(z)<14)continue;if(Math.abs(x)<275&&Math.abs(z)<275)continue;if(dist2(x,z,-560,560)<40*40)continue;if(inZone(x,z))continue;tree(x,z,rnd(1,1.8));}
   // trees: instanced
-  const N=TREES.trunk.length;const tm=new THREE.InstancedMesh(CYL,mat(0x6b4a2b),N),lm=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),mat(0x3f7f2f),N),lm2=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),mat(0x4f9a3a),N);
-  TREES.trunk.forEach(([x,z,s],k)=>{_p.set(x,1.5*s,z);_s.set(0.3*s,3*s,0.3*s);_m.compose(_p,_q.identity(),_s);tm.setMatrixAt(k,_m);_p.set(x,4.2*s,z);_s.set(2.2*s,2.4*s,2.2*s);_m.compose(_p,_q.identity(),_s);lm.setMatrixAt(k,_m);_p.set(x+0.6*s,5.4*s,z-0.3*s);_s.set(1.5*s,1.6*s,1.5*s);_m.compose(_p,_q.identity(),_s);lm2.setMatrixAt(k,_m);});
-  tm.castShadow=lm.castShadow=lm2.castShadow=true;scene.add(tm,lm,lm2);
+  const N=TREES.trunk.length;const IG=new THREE.IcosahedronGeometry(1,0);const tm=new THREE.InstancedMesh(CYL,mat(0x6b4a2b),N);
+  const LV=[[0x4aa03a,0,4.3,0,2.7],[0x66bb4c,1.5,3.7,0.5,1.8],[0x58ac42,-1.4,3.9,-0.7,1.8],[0x7ccf55,0.2,5.9,0,1.7],[0x3f9034,-0.3,3.3,1.5,1.5]].map(([c,ox,oy,oz,r])=>({m:new THREE.InstancedMesh(IG,alLin(c),N),ox,oy,oz,r}));
+  const _qy=new THREE.Quaternion(),_ay=new THREE.Vector3(0,1,0);
+  TREES.trunk.forEach(([x,z,s],k)=>{_p.set(x,1.5*s,z);_s.set(0.3*s,3*s,0.3*s);_m.compose(_p,_q.identity(),_s);tm.setMatrixAt(k,_m);_qy.setFromAxisAngle(_ay,(k*2.399)%6.283);
+    for(const L of LV){const c=Math.cos(k*2.399),sn=Math.sin(k*2.399);_p.set(x+(L.ox*c-L.oz*sn)*s,L.oy*s,z+(L.ox*sn+L.oz*c)*s);const r=L.r*s*(0.9+0.2*((k*7)%5)/5);_s.set(r,r*0.92,r);_m.compose(_p,_qy,_s);L.m.setMatrixAt(k,_m);}});
+  tm.castShadow=true;scene.add(tm);for(const L of LV){L.m.castShadow=true;scene.add(L.m);}
 }
 function buildWorld(){buildGround();buildCity();buildStreet();buildFarm();buildAirport();buildLair();buildExtras();buildExtras2();buildExtras3();buildBackdrop();}
 
@@ -10961,7 +10964,7 @@ function litApply(){const want=LIT.mode!=='off';if(renderer.shadowMap.enabled!==
 function litSun(){const hr=G.time/60;const el=Math.sin((hr-6)/12*Math.PI);const day=clamp(el*2.2+0.2,0,1);LIT.night=1-day;const pl=G.car||player;
   let az,e;if(el>-0.05){az=(hr-6)/12*Math.PI;e=clamp(0.3+el*0.9,0.3,1.1);}else{az=(hr-18)/12*Math.PI;e=0.9;}// moon at night
   const ce=Math.cos(e);sun.position.set(pl.x+Math.cos(az)*ce*150,Math.sin(e)*150,pl.z+ce*0.55*150);sun.target.position.set(pl.x,0,pl.z);sun.target.updateMatrixWorld();
-  if(!(b3In()||BC.in||FC.in||BR.in||(typeof SUB!=='undefined'&&SUB.in))){sun.intensity=0.12+day*2.0;hemi.intensity=0.2+day*0.42;if(!window.__fillL){window.__fillL=new THREE.DirectionalLight(0x9fc4ff,0);window.__fillL.position.set(-60,40,-40);scene.add(window.__fillL);}window.__fillL.intensity=day*0.28;if(day<0.3)sun.color.setHSL(0.62,0.35,0.75);else sun.color.setHSL(0.09,0.7-day*0.3,0.62+day*0.28);
+  if(!(b3In()||BC.in||FC.in||BR.in||(typeof SUB!=='undefined'&&SUB.in))){sun.intensity=0.12+day*2.0;hemi.intensity=0.24+day*0.5;if(!window.__fillL){window.__fillL=new THREE.DirectionalLight(0x9fc4ff,0);window.__fillL.position.set(-60,40,-40);scene.add(window.__fillL);}window.__fillL.intensity=day*0.28;if(day<0.3)sun.color.setHSL(0.62,0.35,0.75);else sun.color.setHSL(0.09,0.7-day*0.3,0.62+day*0.28);
     hemi.groundColor.setHSL(0.09,0.25,0.18+day*0.12);}}
 // every solid object casts and gets shadows (many were built without it); runs every 3 s so new things are covered too
 function litShadowAll(){const roots=[scene];if(typeof ZN!=='undefined')for(const g of Object.values(ZN.groups))if(g.parent!==scene)roots.push(g);
@@ -15174,6 +15177,20 @@ function nlPools(){if(!LIT.pools)return;const M=new THREE.Matrix4(),Q=new THREE.
   if(pts.length===NL.cnt)return;NL.cnt=pts.length;if(NL.pm){scene.remove(NL.pm);NL.pm.dispose();NL.pm=null;}if(!pts.length)return;
   const im=new THREE.InstancedMesh(LIT.pools.geometry,LIT.pools.material,pts.length);const s=new THREE.Vector3(9,1,9),q=new THREE.Quaternion();pts.forEach(([x,z],k)=>{P.set(x,0.07,z);M.compose(P,q,s);im.setMatrixAt(k,M);});im.frustumCulled=false;im.visible=false;scene.add(im);NL.pm=im;}
 {const _w2=wepTick;wepTick=function(dt){_w2(dt);if(!G.started)return;NL.pt+=dt;if(NL.pt>8){NL.pt=0;try{nlPools();nlGlow();}catch(e){}}if(NL.pm&&LIT.pools)NL.pm.visible=LIT.pools.visible;};}
+
+// ===== UI POLISH (Irfan 2026-12-21: brighter, more colourful, better HUD and main menu) =====
+(function(){const st=document.createElement('style');st.textContent=`
+#menu{background:radial-gradient(ellipse at 22% 18%,rgba(70,130,255,.38),rgba(11,13,18,0) 55%),radial-gradient(ellipse at 85% 80%,rgba(255,120,40,.28),rgba(11,13,18,0) 55%),linear-gradient(rgba(10,14,30,.55),rgba(10,14,30,.8))!important}
+#menu h1{background:linear-gradient(#fff0a0,#ffc928 55%,#ff9a1a);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 5px 0 #a04a00) drop-shadow(0 8px 24px #000);animation:hgTitle 3.2s ease-in-out infinite}
+@keyframes hgTitle{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+#menu .mbtns #bPlay{animation:hgPulse 1.8s ease-in-out infinite;box-shadow:0 0 0 0 rgba(255,179,71,.7)}
+@keyframes hgPulse{0%{box-shadow:0 0 0 0 rgba(255,179,71,.65)}70%{box-shadow:0 0 0 14px rgba(255,179,71,0)}100%{box-shadow:0 0 0 0 rgba(255,179,71,0)}}
+#menu .btn{transition:transform .12s,filter .12s}#menu .btn:hover{transform:translateY(-2px);filter:brightness(1.12)}
+#menu .kc{background:linear-gradient(#ffffff14,#ffffff08);backdrop-filter:blur(3px)}
+#menu .sub{text-shadow:0 2px 6px #000}
+#money{background:rgba(0,0,0,.4);border:2px solid #7dff7d55;border-radius:14px;padding:0 12px;line-height:1.15;box-shadow:0 3px 10px #0008}
+.btn{box-shadow:0 3px 8px #0007}
+`;document.head.appendChild(st);})();
 
 // =====================================================================================
 // HOOD MALL TOP FLOOR (Irfan 2026-12-11: "mall upper section why cant enter there please let me enter there").
