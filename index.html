@@ -4931,7 +4931,7 @@ function buildAirport(){const AZ=-420;
   const lp=[];for(let x=-270;x<=270;x+=15)lp.push([x,AZ-19],[x,AZ+19]);const lm=new THREE.InstancedMesh(BOX,new THREE.MeshBasicMaterial({color:0xffe060}),lp.length);lp.forEach(([x,z],k)=>{_p.set(x,0.2,z);_s.set(0.4,0.4,0.4);_m.compose(_p,_q.identity(),_s);lm.setMatrixAt(k,_m);});scene.add(lm);
 }
 // ---- backdrop: mountains, clouds, trees outside ----
-function buildBackdrop(){const mg=new THREE.ConeGeometry(1,1,7);const mm=new THREE.InstancedMesh(mg,new THREE.MeshLambertMaterial({color:0x6d7f8f}),60);for(let k=0;k<60;k++){let a=k/60*Math.PI*2+rnd(-0.03,0.03),r=rnd(1150,1350);const h=rnd(120,320);if(Math.cos(a)*r>700&&Math.abs(Math.sin(a)*r)<700)r=rnd(1700,1800);if(Math.cos(a)*r<-700&&Math.sin(a)*r<700&&Math.sin(a)*r>-1100)r=rnd(1900,2000);_p.set(Math.cos(a)*r,h/2-5,Math.sin(a)*r);_s.set(rnd(120,220),h,rnd(120,220));_m.compose(_p,_q.identity(),_s);mm.setMatrixAt(k,_m);}scene.add(mm);
+function buildBackdrop(){const mg=new THREE.ConeGeometry(1,1,7);const mm=new THREE.InstancedMesh(mg,new THREE.MeshLambertMaterial({color:0x6d7f8f}),60);for(let k=0;k<60;k++){let a=k/60*Math.PI*2+rnd(-0.03,0.03),r=rnd(1150,1350);const h=rnd(120,320);if(Math.cos(a)*r>700&&Math.abs(Math.sin(a)*r)<700)r=rnd(1700,1800);if(Math.cos(a)*r<-700&&Math.sin(a)*r<1000&&Math.sin(a)*r>-1100)r=rnd(1900,2000);_p.set(Math.cos(a)*r,h/2-5,Math.sin(a)*r);_s.set(rnd(120,220),h,rnd(120,220));_m.compose(_p,_q.identity(),_s);mm.setMatrixAt(k,_m);}scene.add(mm);
   const cm=new THREE.InstancedMesh(SPH,new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x777777}),50);for(let k=0;k<50;k++){_p.set(rnd(-1200,1200),rnd(160,240),rnd(-1200,1200));_s.set(rnd(30,70),rnd(8,14),rnd(20,40));_m.compose(_p,_q.identity(),_s);cm.setMatrixAt(k,_m);}scene.add(cm);W.clouds=cm;
   for(let k=0;k<500;k++){const a=rnd(0,Math.PI*2),r=rnd(300,880);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(x>290&&x<570&&Math.abs(z)<180)continue;if(z<-300&&z>-560&&Math.abs(x)<300)continue;if(Math.abs(x)<14||Math.abs(z)<14)continue;if(Math.abs(x)<275&&Math.abs(z)<275)continue;if(dist2(x,z,-560,560)<40*40)continue;if(inZone(x,z))continue;tree(x,z,rnd(1,1.8));}
   // trees: instanced
@@ -5032,7 +5032,7 @@ function buildPlane(v,bm){const b=v.body;const white=mat(0xf4f4f4);
 
 function vFwd(v){return{x:Math.sin(v.h),z:Math.cos(v.h)};}
 // control: thr -1..1, st -1..1 (positive = left), hb bool
-function vLimOk(x,z){return (x>780&&x<1520&&Math.abs(z)<430)||(z<-480&&z>-1060&&Math.abs(x)<380)||(x<-880&&x>-1520&&z>-1060&&z<300);}
+function vLimOk(x,z){return (x>780&&x<1520&&Math.abs(z)<430)||(z<-480&&z>-1060&&Math.abs(x)<380)||(x<-880&&x>-1520&&z>-1060&&z<830);}
 function driveVehicle(v,thr,st,hb,dt){const s=v.spec;if(v.broken){thr=0;st=0;}
   const onGround=v.air<=0;
   if(onGround){
@@ -14541,14 +14541,120 @@ function fvClear(){for(const p of FV.peds)if(PEDS.includes(p))removePed(p);FV.pe
 const FV_JOBS=[{id:'fvvisit',name:'Fairview Visitor',desc:'Visit Fairview, the north-west suburb.',goal:1,reward:150}];
 {const _w=wepTick;wepTick=function(dt){_w(dt);try{fvTick(dt);}catch(e){}};}
 
+// =====================================================================================
+// UPTOWN HOOD (Irfan 2026-12-20: "hood city is small, there is still massive forest, bigger city like other games"):
+// a big new downtown north of the old city. 13 x 6 blocks on the same 72 m grid (roads at 36 + 72k, so it lines up with the
+// city), two avenues join it to the old city. Buildings are merged into a few meshes (cheap on weak GPUs), with textured
+// facades from citytex.js. Real walking people (PEDS, so bonk, flee and pickpocket all work), cars driving the streets,
+// parked cars, street lamps, a few parks, and one tall Hood Tower in the middle. Voxel look, cartoon only.
+// =====================================================================================
+const SUDX=-1224,SUDZ=1296;
+const SU={built:false,near:false,g:null,peds:[],cars:[],blocks:[],par:[],t:0,spawnT:0,tower:null,light:null,cx:-1224,cz:540,x0:-1490,x1:-960,z0:300,z1:800};
+const SU_PAL=[{base:'#b8a58c',win:'#8fb8d8',lit:'#ffe9a0',awn:'#d83a3a'},{base:'#8f9aa8',win:'#6f9ccc',lit:'#fff0b0',awn:'#2a7ae8'},{base:'#c9857a',win:'#86b0d0',lit:'#ffe0a0',awn:'#f0b020'}];
+function suBucket(sec,key){const B=SU.bk;const k=sec+'|'+key;if(!B[k])B[k]={sec,key,pos:[],nor:[],uv:[],idx:[]};return B[k];}
+// add one box to merged buckets: sideKey for the 4 sides, 'roof' for the top
+function suBox(sec,sideKey,w,hh,d,cx,y0,cz,tileH){const g=new THREE.BoxGeometry(w,hh,d);const P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv;
+  const sc=[[d/8,hh/tileH],[d/8,hh/tileH],[w/8,d/8],[w/8,d/8],[w/8,hh/tileH],[w/8,hh/tileH]];
+  for(const f of[0,1,2,4,5]){const b=suBucket(sec,f===2?'roof':sideKey);const base=b.pos.length/3;
+    for(let v=0;v<4;v++){const i=f*4+v;b.pos.push(P.getX(i)+cx,P.getY(i)+y0+hh/2,P.getZ(i)+cz);b.nor.push(N.getX(i),N.getY(i),N.getZ(i));b.uv.push(U.getX(i)*sc[f][0],U.getY(i)*sc[f][1]);}
+    b.idx.push(base,base+2,base+1,base+2,base+3,base+1);}
+  g.dispose();}
+function suFinish(){const out=[];const mats={};for(let p=0;p<3;p++){const P=SU_PAL[p];mats['shop'+p]=new THREE.MeshLambertMaterial({map:ctShop(P,P.awn)});mats['fac'+p]=new THREE.MeshLambertMaterial({map:ctFacade(P)});}mats.roof=CT_ROOF;
+  for(const k in SU.bk){const b=SU.bk[k];const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.uv,2));g.setIndex(b.idx);g.computeBoundingSphere();
+    const m=new THREE.Mesh(g,mats[b.key]);m.castShadow=false;m.receiveShadow=true;SU.g.add(m);out.push(m);}
+  SU.bk=null;return out;}
+function suFree(cx,cz){for(const s of W.solids){if(s.x1<s.x0)continue;if(s.x1-s.x0<2.5&&s.z1-s.z0<2.5)continue;if(s.x1>cx-34&&s.x0<cx+34&&s.z1>cz-34&&s.z0<cz+34)return false;}
+  for(const d of W.interact)if(d.x>cx-34&&d.x<cx+34&&d.z>cz-34&&d.z<cz+34)return false;return true;}
+function suBuild(){SU.bk={};const g=new THREE.Group();g.name='sunsetpark';SU.g=g;scene.add(g);
+  hHideTrees(SU.x0,SU.z0,SU.x1,SU.z1);hHideTrees(-1490,260,-960,800);
+  // ground + roads
+  const gp=new THREE.Mesh(new THREE.PlaneGeometry(530,470),new THREE.MeshLambertMaterial({color:new THREE.Color(0x9a9a96).convertSRGBToLinear()}));gp.rotation.x=-Math.PI/2;gp.position.set(SUDX,0.02,536);gp.receiveShadow=true;g.add(gp);
+  const rt=canvasTex(64,256,(c)=>{c.fillStyle='#34363a';c.fillRect(0,0,64,256);c.fillStyle='#e8c23a';c.fillRect(30,0,4,256);c.fillStyle='#eee';c.fillRect(2,0,2,256);c.fillRect(60,0,2,256);},true);
+  const road=(x,z,len,rot)=>{const t=rt.clone();t.needsUpdate=true;t.repeat.set(1,len/32);const m=new THREE.Mesh(new THREE.PlaneGeometry(14,len),new THREE.MeshLambertMaterial({map:t}));m.rotation.x=-Math.PI/2;m.rotation.z=rot||0;m.position.set(x,0.05,z);m.receiveShadow=true;g.add(m);};
+  for(let m=-4;m<=3;m++)road(72*m+36+SUDX,540,450,0);for(let k=0;k<=6;k++)road(SUDX,756-72*k,520,Math.PI/2);
+  road(SUDX,288,76,0);
+  // blocks
+  const lamps=[],pTrees=[],cars=[];const CARC=[0xd83a3a,0x2a7ae8,0xf0b020,0x2aa860,0xeeeeee,0x222226,0xff7ac0,0x9a40c8];
+  for(let m=-3;m<=3;m++)for(let j=0;j<6;j++){const cx=72*m+SUDX,cz=720-72*j;const sec=Math.min(2,Math.floor((m+3)/2.4));
+    if(!suFree(cx,cz)){SU.blocks.push({cx,cz,skip:true});continue;}
+    const dc=Math.hypot(cx-SU.cx,cz-SU.cz)/200;const park=!(m===0&&j===3)&&Math.random()<0.12;SU.blocks.push({cx,cz,park});
+    for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]])lamps.push([cx+sx*30,cz+sz*30]);
+    // parked cars on the curb
+    for(const s of[-1,1]){if(Math.random()<0.7)cars.push([cx+s*31.5,cz+rnd(-20,20),0,pick(CARC)]);if(Math.random()<0.7)cars.push([cx+rnd(-20,20),cz+s*31.5,Math.PI/2,pick(CARC)]);}
+    if(park){const pl=new THREE.Mesh(new THREE.PlaneGeometry(54,54),new THREE.MeshLambertMaterial({color:new THREE.Color(0x4a9a3a).convertSRGBToLinear()}));pl.rotation.x=-Math.PI/2;pl.position.set(cx,0.06,cz);g.add(pl);
+      const pd=new THREE.Mesh(new THREE.CircleGeometry(8,22),new THREE.MeshLambertMaterial({color:new THREE.Color(0x3a8ad8).convertSRGBToLinear()}));pd.rotation.x=-Math.PI/2;pd.position.set(cx,0.08,cz);g.add(pd);try{XW.push({t:'c',x:cx,z:cz,r:8,d:1.0});}catch(e){}
+      for(let i=0;i<14;i++){const a=rnd(0,6.28),r=rnd(12,24);pTrees.push([cx+Math.cos(a)*r,cz+Math.sin(a)*r,rnd(0.9,1.4)]);}continue;}
+    const pal=Math.floor(Math.random()*3);
+    if(m===0&&j===3){const w=26,d=26,h=70;suBox(sec,'shop'+0,w,4.2,d,cx,0,cz,4);suBox(sec,'fac'+0,w,h-4.2,d,cx,4.2,cz,8);addSolid(cx-w/2,cz-d/2,cx+w/2,cz+d/2,h);SU.tower={x:cx,z:cz,h};continue;}
+    const lots=Math.random()<0.25?[[cx,cz,48,48]]:[[cx-14,cz-14,24,24],[cx+14,cz-14,24,24],[cx-14,cz+14,24,24],[cx+14,cz+14,24,24]];
+    for(const[lx,lz,lw,ld]of lots){const w=lw-rnd(0,5),d=ld-rnd(0,5);const h=Math.max(7,rnd(8,20)+(1-Math.min(1,dc))*rnd(6,30));const p=Math.random()<0.7?pal:Math.floor(Math.random()*3);
+      suBox(sec,'shop'+p,w,4.2,d,lx,0,lz,4);suBox(sec,'fac'+p,w,h-4.2,d,lx,4.2,lz,8);addSolid(lx-w/2,lz-d/2,lx+w/2,lz+d/2,h);
+      if(h>40&&Math.random()<0.5){suBox(sec,'fac'+p,w*0.4,10,d*0.4,lx,h,lz,8);}}}
+  SU.meshes=suFinish();
+  // street lamps
+  {const n=lamps.length;const pg=new THREE.BoxGeometry(0.25,6,0.25),hg=new THREE.BoxGeometry(1,0.3,1);const po=new THREE.InstancedMesh(pg,new THREE.MeshLambertMaterial({color:0x555560}),n),ho=new THREE.InstancedMesh(hg,new THREE.MeshBasicMaterial({color:0xfff2b0}),n);
+    const M=new THREE.Matrix4();lamps.forEach((l,i)=>{M.makeTranslation(l[0],3,l[1]);po.setMatrixAt(i,M);M.makeTranslation(l[0],6.1,l[1]);ho.setMatrixAt(i,M);});g.add(po);g.add(ho);}
+  // park trees
+  if(pTrees.length){const n=pTrees.length;const lin=c=>new THREE.MeshLambertMaterial({color:new THREE.Color(c).convertSRGBToLinear()});
+    const tr=new THREE.InstancedMesh(new THREE.BoxGeometry(0.5,3,0.5),lin(0x6b4a2b),n);
+    const L=[[2.5,3.0,2.9,0x2c7433],[2.0,2.7,4.5,0x36863c],[1.4,2.4,6.0,0x43a049]].map(([r,h,y,c])=>[new THREE.InstancedMesh(new THREE.ConeGeometry(r,h,8),lin(c),n),y]);
+    const M=new THREE.Matrix4(),S=new THREE.Matrix4();pTrees.forEach((t,i)=>{S.makeScale(t[2],t[2],t[2]);M.makeTranslation(t[0],1.5*t[2],t[1]).multiply(S);tr.setMatrixAt(i,M);for(const[m,y]of L){M.makeTranslation(t[0],y*t[2],t[1]).multiply(S);m.setMatrixAt(i,M);}addSolid(t[0]-0.4,t[1]-0.4,t[0]+0.4,t[1]+0.4,6);});g.add(tr);for(const[m]of L)g.add(m);}
+  // parked cars (one merged mesh with vertex colors)
+  {const pos=[],nor=[],col=[],idx=[];const add=(w,h,d,x,y,z,ry,c)=>{const bg=new THREE.BoxGeometry(w,h,d);const P=bg.attributes.position,N=bg.attributes.normal,base=pos.length/3;const cs=Math.cos(ry),sn=Math.sin(ry);const C=new THREE.Color(c).convertSRGBToLinear();
+      for(let i=0;i<P.count;i++){const px=P.getX(i),pz=P.getZ(i);pos.push(x+px*cs+pz*sn,y+P.getY(i),z-px*sn+pz*cs);const nx=N.getX(i),nz=N.getZ(i);nor.push(nx*cs+nz*sn,N.getY(i),-nx*sn+nz*cs);col.push(C.r,C.g,C.b);}
+      const ix=bg.index;for(let i=0;i<ix.count;i++)idx.push(ix.getX(i)+base);bg.dispose();};
+    SU.pk=cars.map(c=>({x:c[0],z:c[1],ry:c[2],c:c[3],v:null,gone:false}));
+    const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));bg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));bg.setIndex(idx);bg.computeBoundingSphere();
+    if(pos.length)g.add(new THREE.Mesh(bg,new THREE.MeshLambertMaterial({vertexColors:true})));}
+  // tower: antenna + blinking light + sign
+  if(SU.tower){const t=SU.tower;const a=box(0.8,22,0.8,0x888890,t.x,t.h+11,t.z,g);SU.light=box(1.8,1.8,1.8,sBas(0xff2020),t.x,t.h+23,t.z,g);
+    const s=makeSign('SUNSET TOWER','#17324f','#ffd24a',16,3);scene.remove(s);s.position.set(t.x,t.h-6,t.z+15.2);g.add(s);}
+  const sg=makeSign('SUNSET PARK','#17324f','#ffd24a',8,1.6);scene.remove(sg);sg.position.set(-1236,3.8,300);g.add(sg);box(0.3,3.8,0.3,0x666666,-1236,1.9,300,g);
+  SU.built=true;}
+// ---- life: people and cars, only while you are in or near Uptown ----
+function suInside(x,z,pad){return x>SU.x0-pad&&x<SU.x1+pad&&z>SU.z0-pad&&z<SU.z1+pad;}
+function suSpawnPed(){const pl=player;const okb=SU.blocks.filter(b=>!b.skip&&!b.park&&Math.hypot(b.cx-pl.x,b.cz-pl.z)<150&&Math.hypot(b.cx-pl.x,b.cz-pl.z)>35);if(!okb.length)return null;const b=pick(okb);
+  const bi=Math.round((b.cx+216)/72),bj=Math.round((b.cz+216)/72);const p=spawnPed('ped',undefined,undefined,{bi,bj,s:rnd(0,212)});p.sp=true;return p;}
+const SU_X=[],SU_Z=[];for(let m=-4;m<=3;m++)SU_X.push(72*m+36+SUDX);for(let k=0;k<=6;k++)SU_Z.push(756-72*k);
+function suSpawnCar(){const pl=player;let tries=0;while(tries++<12){const a=rint(1,SU_X.length-2),b=rint(1,SU_Z.length-2);const x=SU_X[a],z=SU_Z[b];if(Math.hypot(x-pl.x,z-pl.z)<50||Math.hypot(x-pl.x,z-pl.z)>220)continue;
+    const v=makeVehicle(pick(['sedan','sedan','van','taxi','sedan']),x,z,0,pick([0xd83a3a,0x2a7ae8,0xf0b020,0x2aa860,0xeeeeee,0x222226]));v.ai='event';v.sp={a,b,da:pick([1,-1]),db:0,ta:a,tb:b};
+    if(Math.random()<0.5){v.sp.da=0;v.sp.db=pick([1,-1]);}
+    v.sp.ta=clamp(a+v.sp.da,0,SU_X.length-1);v.sp.tb=clamp(b+v.sp.db,0,SU_Z.length-1);if(v.sp.ta===a&&v.sp.tb===b)v.sp.da*=-1;v.h=Math.atan2(v.sp.da,v.sp.db);return v;}return null;}
+function suDrive(v,dt){const u=v.sp;const tx=SU_X[u.ta],tz=SU_Z[u.tb];const dx=u.ta-u.a,dz=u.tb-u.b;const rx=-dz*3.6,rz=dx*3.6;const gx=tx+rx,gz=tz+rz;
+  if(dist2(v.x,v.z,tx,tz)<12*12){const opts=[[1,0],[-1,0],[0,1],[0,-1]].filter(([p,q])=>!(p===-dx&&q===-dz)&&u.ta+p>=0&&u.ta+p<SU_X.length&&u.tb+q>=0&&u.tb+q<SU_Z.length);const[p,q]=pick(opts.length?opts:[[-dx,-dz]]);u.a=u.ta;u.b=u.tb;u.ta+=p;u.tb+=q;}
+  const th=Math.atan2(gx-v.x,gz-v.z);const df=angDiff(v.h,th);let thr=Math.abs(df)>0.5?0.3:0.55;
+  // stop for the player or another car right ahead
+  const f=vFwd(v);for(const o of V){if(o===v)continue;const ox=o.x-v.x,oz=o.z-v.z;const ah=ox*f.x+oz*f.z;if(ah>0&&ah<9&&Math.abs(ox*f.z-oz*f.x)<2.6){thr=-0.4;break;}}
+  driveVehicle(v,thr,clamp(df*2.5,-1,1),thr<0,dt);}
+function suTick(dt){if(!G.started)return;if(!SU.built){if(SU.tryT===undefined)SU.tryT=0;SU.tryT+=dt;if(SU.tryT<2.5||typeof UP==='undefined'||!UP.built)return;SU.built=true;try{suBuild();for(const j of SU_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);}catch(e){console.warn('sunsetpark',e);}return;}
+  if(!SU.g)return;SU.t+=dt;const pl=G.car||player;const inD=suInside(pl.x,pl.z,0),nearD=suInside(pl.x,pl.z,260);
+  if(nearD!==SU.near){SU.near=nearD;SU.g.visible=nearD;}
+  if(SU.light)SU.light.visible=(Math.floor(SU.t*1.5)%2)===0;
+  if(inD)Jobs.add('spvisit',1);
+  if(!nearD){if(SU.peds.length||SU.cars.length)suClear();return;}
+  SU.spawnT-=dt;
+  if(SU.spawnT<=0){SU.spawnT=0.25;SU.peds=SU.peds.filter(p=>PEDS.includes(p));
+    if(SU.peds.length<30){const p=suSpawnPed();if(p)SU.peds.push(p);}
+    for(const p of SU.peds){if(p.state==='walk'&&Math.hypot(p.x-pl.x,p.z-pl.z)>190){const q=suSpawnPed();if(q){removePed(p);SU.peds[SU.peds.indexOf(p)]=q;}}}
+    SU.cars=SU.cars.filter(v=>V.includes(v));if(SU.cars.length<9){const v=suSpawnCar();if(v)SU.cars.push(v);}
+    for(const v of SU.cars){if(Math.hypot(v.x-pl.x,v.z-pl.z)>300&&v!==G.car){removeVehicleSafe(v);}}}
+  SU.pkT=(SU.pkT||0)-dt;if(SU.pkT<=0&&SU.pk){SU.pkT=0.4;let n=0;if(window.HHPIN)window.HHPIN=window.HHPIN.filter(v=>V.includes(v));
+    for(const e of SU.pk){if(e.gone)continue;const d=Math.hypot(e.x-pl.x,e.z-pl.z);
+      if(e.v){if(e.v===G.car||!V.includes(e.v)||!e.v.pin){e.gone=true;e.v=null;continue;}if(d>170){removeVehicleSafe(e.v);e.v=null;}}
+      else if(d<120&&n<3){try{const t=pick(['sedan','sedan','taxi','van','pickup','sedan']);const v=makeVehicle(t,e.x,e.z,e.ry,e.c);v.ai=null;v.keep=true;v.pin=[e.x,e.z,e.ry];(window.HHPIN=window.HHPIN||[]).push(v);e.v=v;n++;}catch(err){e.gone=true;}}}}
+  for(const v of SU.cars)if(v.sp&&v!==G.car&&!v.broken)suDrive(v,dt);}
+function suClear(){for(const p of SU.peds)if(PEDS.includes(p))removePed(p);SU.peds=[];for(const v of SU.cars)if(v!==G.car)removeVehicleSafe(v);SU.cars=[];}
+const SU_JOBS=[{id:'spvisit',name:'Sunset Park Visitor',desc:'Visit Sunset Park, the south-west suburb.',goal:1,reward:150}];
+{const _w=wepTick;wepTick=function(dt){_w(dt);try{suTick(dt);}catch(e){}};}
+
 // ===== TURF WARS (2026-12-21): take over city blocks from the Crimson Crew, own them, earn money, defend them =====
-// 14 turfs in Westgate and Fairview. E at a flag: fight 3 waves of goons (the last wave has a boss). Owned turfs pay money
+// 14 turfs in Westgate, Fairview and Sunset Park. E at a flag: fight 3 waves of goons (the last wave has a boss). Owned turfs pay money
 // (collect at any of your flags or in the phone). Now and then the Crew attacks one of your turfs: defend it or lose it.
 const TW={built:false,t:0,tryT:0,flags:[],fight:null,atk:null,atkT:0,cdT:0,gs:[],bannerMats:null};
 function twSv(){sv();if(!SAVE.tw||typeof SAVE.tw!=='object')SAVE.tw={own:{},bank:0,last:0,n:0};return SAVE.tw;}
 function twOwned(){const S=twSv();return Object.keys(S.own).filter(k=>S.own[k]).length;}
 function twBuild(){
-  const blocks=[];for(const[nm,D]of[['Westgate',WG],['Fairview',FV]]){const ok=D.blocks.filter(b=>!b.skip&&!b.park&&!(Math.abs(b.cx-D.cx)<1&&Math.abs(b.cz-D.cz)<40));const pick7=[];for(let i=0;i<ok.length&&pick7.length<7;i+=Math.max(1,Math.floor(ok.length/7)))pick7.push(ok[i]);for(const b of pick7)blocks.push({nm,cx:b.cx,cz:b.cz});}
+  const blocks=[];for(const[nm,D]of[['Westgate',WG],['Fairview',FV],['Sunset Park',SU]]){const ok=D.blocks.filter(b=>!b.skip&&!b.park&&!(Math.abs(b.cx-D.cx)<1&&Math.abs(b.cz-D.cz)<40));const pick7=[];for(let i=0;i<ok.length&&pick7.length<7;i+=Math.max(1,Math.floor(ok.length/7)))pick7.push(ok[i]);for(const b of pick7)blocks.push({nm,cx:b.cx,cz:b.cz});}
   const g=new THREE.Group();g.name='turf';scene.add(g);TW.g=g;
   const red=new THREE.MeshBasicMaterial({color:0xd02020,fog:false,side:THREE.DoubleSide}),blue=new THREE.MeshBasicMaterial({color:0x2a7ae8,fog:false,side:THREE.DoubleSide});TW.bannerMats={red,blue};
   blocks.forEach((b,i)=>{const x=b.cx+28.6,z=b.cz+28.6;const id='t'+i;
@@ -14558,7 +14664,7 @@ function twBuild(){
     TW.flags.push({id,i,nm:b.nm,cx:b.cx,cz:b.cz,x,z,pole,ban,tag,it});});
   TW.built=true;twPaint();
   for(const j of TW_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);}
-const TW_JOBS=[{id:'twcap',name:'Turf Boss',desc:'Take over 5 turfs from the Crimson Crew.',goal:5,reward:600},{id:'twall',name:'Mayor of the Hood',desc:'Own all 14 turfs.',goal:14,reward:5000}];
+const TW_JOBS=[{id:'twcap',name:'Turf Boss',desc:'Take over 5 turfs from the Crimson Crew.',goal:5,reward:600},{id:'twall',name:'Mayor of the Hood',desc:'Own all 21 turfs.',goal:21,reward:5000}];
 function twPaint(){const S=twSv();for(const f of TW.flags){const own=!!S.own[f.id];f.ban.material=own?TW.bannerMats.blue:TW.bannerMats.red;}}
 function twFlag(id){return TW.flags.find(f=>f.id===id);}
 function twLabel(d){if(d.kind!=='tw_flag')return null;const S=twSv(),f=twFlag(d.tw);if(!f)return '';if(TW.fight&&TW.fight.id===f.id)return 'Turf fight! Bonk the goons ('+TW.fight.wave+'/3)';
@@ -14580,21 +14686,22 @@ function twStartFight(f){const S=twSv();TW.fight={id:f.id,f,wave:0,max:(TW.atk&&
   feed(TW.fight.def?'Defending your turf!':'Turf fight! Beat the Crimson Crew goons.','#ff9070');try{if(G.wanted<1)setWantedAtLeast(1,'Turf fight!');}catch(e){}}
 function twEnd(win){const F=TW.fight;if(!F)return;const S=twSv();for(const g of TW.gs)if(!g.gone)hqGoonDrop(g);TW.gs=[];TW.fight=null;try{dinoBarSet(null);}catch(e){}
   if(win){if(F.def){TW.atk=null;showMsg('TURF DEFENDED!',3);cash(120,player.x,player.z);hrAddXp(4);feed('You held your turf. +$120','#9bff9b');}
-    else{S.own[F.id]=1;S.n=(S.n||0)+1;twPaint();const n=twOwned();const rew=100+20*n;cash(rew,player.x,player.z);hrAddXp(6);showMsg('TURF CAPTURED! ('+n+'/14)',3);feed('Turf '+(F.f.i+1)+' is yours. +$'+rew+'. Owned turfs pay money over time!','#9bff9b');try{Jobs.add('twcap',1);Jobs.add('twall',1);}catch(e){}}
+    else{S.own[F.id]=1;S.n=(S.n||0)+1;twPaint();const n=twOwned();const rew=100+20*n;cash(rew,player.x,player.z);hrAddXp(6);showMsg('TURF CAPTURED! ('+n+'/21)',3);feed('Turf '+(F.f.i+1)+' is yours. +$'+rew+'. Owned turfs pay money over time!','#9bff9b');try{Jobs.add('twcap',1);Jobs.add('twall',1);}catch(e){}}
     TW.cdT=20;}
   else{showMsg('Turf fight lost...',2.5);TW.cdT=25;}try{save();}catch(e){}}
 function twAttackTick(dt){const S=twSv();if(MODE.id!=='normal'&&MODE.id!=='story')return;
   if(TW.atk){TW.atk.t-=dt;if(TW.atk.t<=0&&!TW.fight){const f=twFlag(TW.atk.id);S.own[TW.atk.id]=0;TW.atk=null;twPaint();feed('The Crimson Crew took back Turf '+(f.i+1)+'.','#ff8080');}return;}
   TW.atkT-=dt;if(TW.atkT<=0){TW.atkT=rnd(420,720);const own=TW.flags.filter(f=>S.own[f.id]);if(!own.length||G.paused||TW.fight)return;const f=pick(own);TW.atk={id:f.id,t:150};feed('Crimson Crew is attacking your turf in '+f.nm+' (Turf '+(f.i+1)+')! Go defend it.','#ff8080');}}
 function twTick(dt){if(!G.started)return;
-  if(!TW.built){TW.tryT+=dt;if(TW.tryT<3||typeof WG==='undefined'||!WG.built||typeof FV==='undefined'||!FV.built)return;TW.tryT=0;try{twBuild();}catch(e){console.warn('turf',e);TW.built=true;}return;}
+  if(!TW.built){TW.tryT+=dt;if(TW.tryT<3||typeof WG==='undefined'||!WG.built||typeof FV==='undefined'||!FV.built||typeof SU==='undefined'||!SU.built)return;TW.tryT=0;try{twBuild();}catch(e){console.warn('turf',e);TW.built=true;}return;}
   TW.t+=dt;const S=twSv();const pl=G.car||player;if(TW.cdT>0)TW.cdT-=dt;
   // income: $30 per minute per turf, bank holds up to $300 per turf
   const own=twOwned();if(own){S.bank=Math.min(300*own,(S.bank||0)+own*0.5*dt);}
   if(TW.g)TW.g.visible=Math.hypot(pl.x+1224,pl.z+380)<1000;
   const F=TW.fight;
   if(F){F.t+=dt;const d=Math.hypot(player.x-F.f.cx,player.z-F.f.cz);
-    if(player.hp<=1||G.car||d>80||player.state!=='foot'){twEnd(false);}
+    if(player.state!=='foot')F.bad=(F.bad||0)+dt;else F.bad=0;
+    if(player.hp<=1||G.car||d>80||F.bad>4){twEnd(false);}
     else{const alive=TW.gs.filter(g=>!g.gone&&g.down<=0).length;
       if(TW.gs.length&&!alive){F.gap+=dt;if(F.gap>2.2){if(F.wave>=F.max)twEnd(true);else twWave();}}
       else if(!TW.gs.length){F.gap-=dt;if(F.gap<=0)twWave();}
@@ -14603,7 +14710,7 @@ function twTick(dt){if(!G.started)return;
   if(!TW.hud){const el=TW.hud=document.createElement('div');el.style.cssText='position:fixed;left:12px;top:244px;z-index:5;background:rgba(0,0,0,.55);color:#9bd0ff;font:900 12px Arial;padding:4px 10px;border-radius:8px;pointer-events:none;display:none';document.body.appendChild(el);}
   const shw=TW.atk&&!TW.fight;TW.hud.style.display=shw?'':'none';if(shw)TW.hud.textContent='TURF UNDER ATTACK! '+Math.ceil(TW.atk.t)+' s - go to Turf '+(twFlag(TW.atk.id).i+1);}
 function twPanel(){const S=twSv();panel('TURF WARS',c=>{const n=twOwned();
-  c.insertAdjacentHTML('beforeend','<div style="line-height:1.5;margin-bottom:8px">Take over blocks from the Crimson Crew in Westgate and Fairview. Owned turfs: <b>'+n+' / 14</b>. Each turf pays about $30 a minute (up to $300 each).</div>');
+  c.insertAdjacentHTML('beforeend','<div style="line-height:1.5;margin-bottom:8px">Take over blocks from the Crimson Crew in Westgate, Fairview and Sunset Park. Owned turfs: <b>'+n+' / 21</b>. Each turf pays about $30 a minute (up to $300 each).</div>');
   row(c,'Collect turf money','In the bank: $'+Math.floor(S.bank),'Collect','g',()=>{twCollect();twPanel();},Math.floor(S.bank)<=0);
   if(TW.atk)row(c,'TURF UNDER ATTACK!','Defend Turf '+(twFlag(TW.atk.id).i+1)+' within '+Math.ceil(TW.atk.t)+' s','Show me','d',()=>{closePanels();const f=twFlag(TW.atk.id);guideGo({id:'twatk',name:'Turf '+(f.i+1),how:'Press E at the flag to defend.',at:()=>[f.x,f.z]});});
   const pl=player;const list=TW.flags.map(f=>({f,d:Math.hypot(f.x-pl.x,f.z-pl.z)})).sort((a,b)=>a.d-b.d);
