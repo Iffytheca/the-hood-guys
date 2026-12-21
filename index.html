@@ -14859,6 +14859,104 @@ function hlInit(){
   {const _w=wepTick;wepTick=function(dt){_w(dt);try{hlTick(dt);}catch(e){if(!HL.err){HL.err=1;console.warn('hoodland',e);}}};}}
 hlInit();
 
+// ===== CITY EASTER EGGS (2026-12-21): hidden funny things in Red Cap City, Blue Cap City and Tutu City. Each one works differently. =====
+// RED CAP: bald statue (hit it), the weather-vane cap (shoot it), the Cap Ghost (night only).
+// BLUE CAP: Old Fisherman (fish), thief seagull (chase it), Captain's parrot + treasure chest (clue hunt).
+// TUTU: the four dance tiles (step in order), the DO NOT TWIRL door, the shy swan (catch it).
+const CYE={built:false,tryT:0,t:0,s:{},fx:[],err:0};
+function cySv(){sv();if(!SAVE.cye||typeof SAVE.cye!=='object')SAVE.cye={f:{},ghost:0,fish:0};return SAVE.cye;}
+function cyFlag(k){return !!cySv().f[k];}
+function cySet(k){cySv().f[k]=1;try{save();}catch(e){}}
+function cyCol(c){return new THREE.Color(c).convertSRGBToLinear();}
+function cyMat(c){return new THREE.MeshLambertMaterial({color:cyCol(c)});}
+function cyBox(w,h,d,c,x,y,z,par){const o=new THREE.Mesh(BOX,cyMat(c));o.scale.set(w,h,d);o.position.set(x,y,z);o.castShadow=true;(par||scene).add(o);return o;}
+function cyReward(n,msg,x,z,job){cash(n,x,z);if(msg)feed(msg,'#9bff9b');try{hrAddXp(3);if(job)Jobs.add(job,1);}catch(e){}}
+function cyBuild(){
+  const I=(x,z,k,n,r)=>W.interact.push({x,z,r:r||3.5,kind:k,name:n});
+  // ---------- RED CAP CITY ----------
+  {const x=2702,z=17;const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+    cyBox(4,1.2,4,0x777780,0,0.6,0,g);cyBox(2.2,3.4,1.4,0x8a1a1a,0,2.9,0,g);cyBox(1.5,1.5,1.5,0xe0b090,0,5.4,0,g);const cap=cyBox(1.7,0.5,1.7,0xd02020,0,6.4,0,g);const brim=cyBox(1.7,0.15,1.2,0xd02020,0,6.2,1.1,g);
+    cyBox(0.7,2.4,0.7,0x8a1a1a,-1.5,3,0,g);cyBox(0.7,2.4,0.7,0x8a1a1a,1.5,3,0,g);addSolid(x-2,z-2,x+2,z+2,5);
+    const t=textSprite('GENERAL SNAPBACK (the hat is for the photo)','#ffd0d0',0.5);t.position.set(0,8,0);g.add(t);
+    const S={hits:0,cap,brim,g,done:cyFlag('rstatue')};CYE.s.statue=S;
+    if(S.done){cap.visible=brim.visible=false;}
+    S.xt={get on(){return !S.done;},get x(){return x;},y:3,get z(){return z;},r:2.4,hh:3,hit(){S.hits++;popText(['BONK','OOF','HEY!','STOP IT','NOT THE HAT','...'][Math.min(5,S.hits-1)],x,7,z,'#ff9a9a',0.9);if(S.hits>=6){S.done=true;cap.visible=brim.visible=false;cySet('rstatue');popText('HE IS BALD!',x,8,z,'#ffd21f',1.3);cyReward(150,'The statue lost its cap. It was glued on. Nobody expected a bald general. +$150',x,z,'cyegg');}}};XT.push(S.xt);}
+  {const rx=2467,rz=-11,top=48;const g=new THREE.Group();g.position.set(rx,top,rz);scene.add(g);cyBox(0.3,5,0.3,0x888890,0,2.5,0,g);const arm=new THREE.Group();arm.position.y=5;g.add(arm);cyBox(0.15,0.15,3.2,0x888890,0,0,0,arm);const cp=cyBox(1.2,0.6,1.2,0xd02020,0,0.5,1.5,arm);cyBox(1.2,0.12,0.8,0xd02020,0,0.3,2.2,arm);
+    const S={arm,g,done:cyFlag('rvane'),spin:0};CYE.s.vane=S;
+    S.xt={get on(){return !S.done;},get x(){return rx;},y:top+5,get z(){return rz;},r:1.6,hh:1.6,hit(){S.done=true;S.spin=6;cySet('rvane');popText('DING!',rx,top+8,rz,'#ffd21f',1.2);cyReward(120,'You shot the weather-vane cap. It spins forever now. +$120',rx,rz,'cyegg');}};XT.push(S.xt);}
+  I(2640,-17,'cy_ghost','Cap Ghost',3);
+  CYE.s.ghost={x:2640,z:-17,P:null,on:false};
+  // ---------- BLUE CAP CITY ----------
+  {const x=-4085,z=68;const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cyBox(6,0.4,3,0x8a5a2a,0,0.2,0,g);cyBox(0.3,1.2,0.3,0x8a5a2a,-2.7,0.9,-1.2,g);cyBox(0.3,1.2,0.3,0x8a5a2a,2.7,0.9,-1.2,g);cyBox(1.1,1.1,1.1,0x555560,2,0.8,0.8,g);
+    const P=makePerson({shirt:0xe0c040,pants:0x335577,cap:0x224466,skin:0xd8a880});P.root.position.set(-1,0.4,0);P.root.rotation.y=-1.2;g.add(P.root);
+    const t=textSprite('OLD FISHERMAN','#ffe9a8',0.5);t.position.set(0,3.3,0);g.add(t);I(x,z,'cy_fish','Old Fisherman',4);CYE.s.fish={cd:0};addSolid(x-3,z-1.5,x+3,z+1.5,1);}
+  {const g=new THREE.Group();scene.add(g);const P=cyBox(0.5,0.5,0.9,0xffffff,0,0,0,g);cyBox(0.25,0.25,0.35,0xffa020,0,-0.05,0.55,g);cyBox(1.5,0.15,0.5,0xdddddd,0,0.1,0,g);
+    CYE.s.gull={g,x:-4366,z:102,state:cyFlag('bgull')?'gone':'perch',t:0,y:3.2};g.position.set(-4366,3.2,102);if(cyFlag('bgull'))g.visible=false;cyBox(0.25,3,0.25,0x555560,-4366,1.5,102.5);
+    const xt={get on(){const s=CYE.s.gull;return s.state==='flee'||s.state==='perch';},get x(){return CYE.s.gull.g.position.x;},get y(){return CYE.s.gull.g.position.y;},get z(){return CYE.s.gull.g.position.z;},r:0.9,hh:0.9,hit(){const s=CYE.s.gull;if(s.state==='flee'){s.state='gone';g.visible=false;cySet('bgull');cyReward(60,'You bonked the thief seagull and got your coins back. +$60',s.g.position.x,s.g.position.z,'cyegg');}}};CYE.s.gull.xt=xt;XT.push(xt);}
+  {const x=-4434,z=0;const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cyBox(0.4,2.4,0.4,0x8a5a2a,0,1.2,0,g);cyBox(0.9,0.2,0.9,0x8a5a2a,0,2.5,0,g);const b=cyBox(0.6,0.7,0.5,0x2aa860,0,3,0,g);cyBox(0.4,0.4,0.4,0xd83a3a,0,3.55,0.1,g);cyBox(0.15,0.2,0.3,0xffc040,0,3.5,0.4,g);cyBox(0.15,0.8,0.2,0x1a7a40,0,2.5,-0.3,g);
+    const t=textSprite('CAPTAIN\'S PARROT','#9bffb0',0.45);t.position.set(0,4.4,0);g.add(t);I(x,z,'cy_parrot','Parrot',3.5);CYE.s.parrot={n:cySv().f.parrot?3:0};
+    const cx=-4298,cz=85;const ch=new THREE.Group();ch.position.set(cx,0,cz);scene.add(ch);cyBox(1.6,0.9,1.1,0x8a5a2a,0,0.45,0,ch);cyBox(1.7,0.25,1.2,0xffc040,0,1,0,ch);cyBox(0.3,0.3,0.15,0xffd21f,0,0.7,0.6,ch);ch.visible=!!cySv().f.parrot&&!cySv().f.bchest;CYE.s.chest={g:ch};I(cx,cz,'cy_chest','Treasure chest',3);}
+  // ---------- TUTU CITY ----------
+  {const bx=102,bz=4417;const tiles=[];const spots=[[-3,-3],[3,-3],[3,3],[-3,3]];spots.forEach((sp,i)=>{const m=cyBox(4,0.12,4,[0xff9ad8,0xffb0e0,0xff9ad8,0xffb0e0][i],bx+sp[0],0.08,bz+sp[1]);const t=textSprite(String(i+1),'#ffffff',0.9);t.position.set(bx+sp[0],0.5,bz+sp[1]);scene.add(t);tiles.push({m,x:bx+sp[0],z:bz+sp[1]});});
+    const sg=textSprite('FOUR FEET, FOUR BEATS','#ffd0f0',0.5);sg.position.set(bx,3.5,bz-6);scene.add(sg);cyBox(0.2,3,0.2,0x888890,bx,1.5,bz-6);
+    CYE.s.tiles={tiles,next:0,last:-1,cd:0};}
+  {const x=-102,z=4485;const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cyBox(3,4.4,0.5,0x333340,0,2.2,0,g);cyBox(2.2,3.6,0.4,0xff7ac8,0,1.9,0.2,g);cyBox(0.3,0.3,0.3,0xffd21f,0.8,1.9,0.5,g);
+    const t=textSprite('DO NOT TWIRL','#ff3030',0.7);t.position.set(0,5.3,0);g.add(t);I(x,z+1,'cy_door','Do not twirl door',3.5);addSolid(x-1.5,z-0.4,x+1.5,z+0.4,4);}
+  {const sx=170,sz=4417;const g=new THREE.Group();g.position.set(sx,0,sz);scene.add(g);cyBox(1.1,0.9,1.8,0xffffff,0,0.9,0,g);cyBox(0.35,1.4,0.35,0xffffff,0,1.9,0.9,g);cyBox(0.55,0.5,0.8,0xffffff,0,2.7,1.2,g);cyBox(0.3,0.2,0.5,0xff8a20,0,2.65,1.8,g);const tu=cyBox(1.5,0.2,1.5,0xff7ac8,0,0.95,0,g);
+    CYE.s.swan={g,x:sx,z:sz,done:cyFlag('tswan'),t:0,caught:0};if(CYE.s.swan.done)g.visible=false;I(sx,sz,'cy_swan','Shy swan',2.6);}
+  if(!JOBS.some(j=>j.id==='cyegg'))JOBS.push({id:'cyegg',name:'Egg Hunter',desc:'Find hidden easter eggs in the faraway cities.',goal:9,reward:1000});
+  CYE.built=true;}
+function cyLabel(d){const k=d.kind;if(!k||k.indexOf('cy_')!==0)return null;const f=cySv().f;
+  if(k==='cy_ghost')return CYE.s.ghost.on?'E: Say BOO back':'';if(k==='cy_fish')return 'E: Fish with the Old Fisherman ($0)';if(k==='cy_parrot')return f.bchest?'The parrot is asleep.':'E: Talk to the parrot';
+  if(k==='cy_chest')return (f.parrot&&!f.bchest)?'E: Open the treasure chest':'';if(k==='cy_door')return 'E: Open the door (it says DO NOT TWIRL)';if(k==='cy_swan')return f.tswan?'':'E: Say hi to the swan';return '';}
+function cyPlace(d){const k=d.kind;if(!k||k.indexOf('cy_')!==0)return false;const S=cySv(),f=S.f;
+  if(k==='cy_ghost'){const g=CYE.s.ghost;if(!g.on)return true;if(S.ghost===G.day){showMsg('The ghost is tired of you.',2);return true;}S.ghost=G.day;g.on=false;if(g.P)g.P.root.visible=false;popText('BOO!',g.x,3,g.z,'#fff',1.3);cyReward(200,'You scared the Cap Ghost. It dropped its sheet and its tiny red cap. +$200',g.x,g.z,'cyegg');return true;}
+  if(k==='cy_fish'){const F=CYE.s.fish;if(F.cd>0){showMsg('The fish are still thinking. Try again soon.',2);return true;}F.cd=60;const r=Math.random();let t,n=0;
+    if(r<0.3){t='an old BOOT. The fisherman says it is his.';}else if(r<0.55){t='a RUBBER DUCK. It squeaks. +$10';n=10;}else if(r<0.8){t='a tiny crab wearing a tiny blue cap. +$25';n=25;}else if(r<0.95){t='a GOLDEN FISH! +$120';n=120;}else{t='a message in a bottle: "Please send snacks." +$40';n=40;}
+    showMsg('You caught '+t,3.5);if(n)cash(n,player.x,player.z);if(!f.fish){f.fish=1;try{Jobs.add('cyegg',1);hrAddXp(3);}catch(e){}try{save();}catch(e){}}return true;}
+  if(k==='cy_parrot'){const P=CYE.s.parrot;if(f.bchest){showMsg('Squawk! (the parrot is snoring)',2);return true;}P.n++;const L=['Squawk! Nice cap!','Pieces of eight! Pieces of eight! ...I forgot the rest.','Squawk! The treasure is where the sand meets the street, north-east of me!'];
+    if(P.n<3){showMsg(L[P.n-1],3);}else{showMsg(L[2],4);if(!f.parrot){f.parrot=1;CYE.s.chest.g.visible=true;feed('The parrot spilled the secret. Look for a chest north-east of the parrot.','#9bffb0');try{save();}catch(e){}}}return true;}
+  if(k==='cy_chest'){if(!f.parrot||f.bchest)return true;f.bchest=1;CYE.s.chest.g.visible=false;cyReward(250,'You found the Captain\'s treasure: 250 gold coins and a very old sandwich. +$250',d.x,d.z,'cyegg');return true;}
+  if(k==='cy_door'){if(CYE.s.door&&CYE.s.door>G.t)return true;if(f.tdoorD===G.day){showMsg('The door says: "I TOLD YOU."',2.5);return true;}f.tdoorD=G.day;
+    if(!G.car&&player.state==='foot'&&!CYE.fl){CYE.fl={t:0,T:4.5,x:player.x,z:player.z};popText('WHEEEEE',player.x,3,player.z,'#ff9ad8',1.2);}return true;}
+  if(k==='cy_swan'){const w=CYE.s.swan;if(w.done)return true;w.t=6;showMsg('HONK! The swan is shy. Catch it!',2.5);return true;}
+  return false;}
+function cyTick(dt){if(!G.started)return;
+  if(!CYE.built){CYE.tryT+=dt;if(CYE.tryT<3)return;try{cyBuild();}catch(e){console.warn('cityeggs',e);CYE.built=true;}return;}
+  CYE.t+=dt;const pl=G.car||player;const F=CYE.s.fish;if(F&&F.cd>0)F.cd-=dt;
+  const near=(x,z,r)=>Math.hypot(pl.x-x,pl.z-z)<r;
+  // red: weather vane spin
+  const V=CYE.s.vane;if(V&&near(V.g.position.x,V.g.position.z,150)){if(V.spin>0){V.spin=Math.max(0,V.spin-dt*0.4);}V.arm.rotation.y+=dt*(V.done?(0.8+V.spin):0.15);}
+  // red: ghost at night
+  const gh=CYE.s.ghost;if(gh&&rccIn()){const hr=G.time/60;const night=hr>=1&&hr<4.5&&cySv().ghost!==G.day;
+    if(night&&!gh.on){gh.on=true;if(!gh.P){const P=makePerson({shirt:0xffffff,pants:0xffffff,cap:0xd02020,skin:0xffffff});gh.P=P;scene.add(P.root);}gh.P.root.visible=true;}
+    if(!night&&gh.on){gh.on=false;if(gh.P)gh.P.root.visible=false;}
+    if(gh.on){gh.x=2640+Math.cos(CYE.t*0.4)*5;gh.z=-17+Math.sin(CYE.t*0.4)*5;gh.P.root.position.set(gh.x,0.6+Math.sin(CYE.t*2)*0.25,gh.z);gh.P.root.rotation.y=CYE.t*0.4+1.5;try{gh.P.root.traverse(o=>{if(o.material&&o.material.transparent!==true){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=0.55;}});}catch(e){}
+      const it=W.interact.find(d=>d.kind==='cy_ghost');if(it){it.x=gh.x;it.z=gh.z;}}}
+  // blue: gull
+  const G2=CYE.s.gull;if(G2&&G2.state!=='gone'&&near(G2.x,G2.z,200)){
+    if(G2.state==='perch'){G2.g.position.set(G2.x,3.2+Math.sin(CYE.t*3)*0.04,G2.z);if(!G2.sleep&&Math.hypot(pl.x-G2.x,pl.z-G2.z)<3.2&&G.cash>=20){G.cash-=20;G2.state='flee';G2.t=0;G2.vx=rnd(-1,1);G2.vz=rnd(-1,1);G2.carry=20;popText('MINE!',G2.x,4.4,G2.z,'#fff',1.1);feed('A seagull stole $20! Bonk it to get it back!','#ffb0a0');}}
+    else if(G2.state==='flee'){G2.t+=dt;const a=Math.atan2(G2.g.position.x-pl.x,G2.g.position.z-pl.z);G2.g.position.x+=Math.sin(a)*5.5*dt;G2.g.position.z+=Math.cos(a)*5.5*dt;G2.g.position.y=2.4+Math.abs(Math.sin(G2.t*6))*1.2;G2.g.rotation.y=a;
+      if(G2.t>14){G2.state='gone';G2.g.visible=false;showMsg('The seagull got away with your $20!',3);}}}
+  // blue: nothing else ticks. tutu: dance tiles
+  const T=CYE.s.tiles;if(T&&near(102,4417,60)){T.cd-=dt;let on=-1;if(!G.car&&player.state==='foot')T.tiles.forEach((t,i)=>{if(Math.abs(player.x-t.x)<2&&Math.abs(player.z-t.z)<2)on=i;});
+    T.tiles.forEach((t,i)=>{t.m.material.color.copy(cyCol(i===on?0xffffff:i%2?0xffb0e0:0xff9ad8));});
+    if(on>=0&&on!==T.last){T.last=on;if(on===T.next){T.next++;popText('*'+(on+1)+'*',T.tiles[on].x,2,T.tiles[on].z,'#ffd0f0',0.9);if(T.next>=4){T.next=0;if(!cyFlag('ttiles')){cySet('ttiles');cyReward(100,'PERFECT PIROUETTE! The tiles play a tiny ballet tune. +$100',player.x,player.z,'cyegg');}else{popText('Encore!',player.x,3,player.z,'#ffd0f0',1);cash(10,player.x,player.z);}if(!CYE.fl)CYE.fl={t:0,T:2.2,x:player.x,z:player.z};}}
+      else if(T.cd<=0){T.next=on===0?1:0;T.cd=1;popText('OOPS',player.x,2.6,player.z,'#ff9a9a',0.8);}}
+    if(on<0)T.last=-1;}
+  // tutu: swan
+  const W2=CYE.s.swan;if(W2&&!W2.done&&near(W2.x,W2.z,150)){if(W2.t>0){W2.t-=dt;const a=Math.atan2(W2.g.position.x-pl.x,W2.g.position.z-pl.z);let nx=W2.g.position.x+Math.sin(a)*4.2*dt,nz=W2.g.position.z+Math.cos(a)*4.2*dt;if(Math.hypot(nx-W2.x,nz-W2.z)<26){W2.g.position.x=nx;W2.g.position.z=nz;}W2.g.rotation.y=a;W2.g.position.y=Math.abs(Math.sin(CYE.t*8))*0.3;
+      const it=W.interact.find(d=>d.kind==='cy_swan');if(it){it.x=W2.g.position.x;it.z=W2.g.position.z;}
+      if(Math.hypot(pl.x-W2.g.position.x,pl.z-W2.g.position.z)<1.6&&!G.car){W2.done=true;W2.g.visible=false;cySet('tswan');popText('HONK!',pl.x,3,pl.z,'#fff',1.2);cyReward(80,'You caught the shy swan. It left a golden feather. +$80',pl.x,pl.z,'cyegg');}}}
+  // tutu twirl flight
+  const f=CYE.fl;if(f){if(G.car||player.state==='down'){CYE.fl=null;}else{f.t+=dt;const u=f.t/f.T;player.x=f.x;player.z=f.z;player.y=Math.max(0,Math.sin(Math.min(1,u)*Math.PI)*5);player.vy=0;try{player.h+=dt*14;player.P.root.rotation.y=player.h;}catch(e){}
+      if(u>=1){CYE.fl=null;player.y=Math.max(heightAt(f.x,f.z),0);popText('*dizzy*',player.x,2.8,player.z,'#ffe060',0.9);if(!cyFlag('tdoor')){cySet('tdoor');cyReward(50,'You twirled. The door was right. +$50',player.x,player.z,'cyegg');}}}}}
+function cyInit(){
+  {const _l=extraLabel3;extraLabel3=function(d){const s=cyLabel(d);if(s!==null)return s;return _l(d);};}
+  {const _p=extraPlace3;extraPlace3=function(d){if(cyPlace(d))return true;return _p(d);};}
+  {const _w=wepTick;wepTick=function(dt){_w(dt);try{cyTick(dt);}catch(e){if(!CYE.err){CYE.err=1;console.warn('cityeggs',e);}}};}}
+cyInit();
+
 // =====================================================================================
 // HOOD MALL TOP FLOOR (Irfan 2026-12-11: "mall upper section why cant enter there please let me enter there").
 // Before, the 2nd floor was only a painted balcony. Now: an escalator on each side, a walkable balcony,
