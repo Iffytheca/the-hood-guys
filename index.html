@@ -154,9 +154,9 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
   <div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 2.0 - THE BLACK MARKET UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 287)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 288)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 287";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 288";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -10156,12 +10156,12 @@ function volGem(){const s=b3Sv();if(s.gem){feed('You already have the Fire Gem. 
 // =====================================================================================
 // 4) HOOD MALL
 // =====================================================================================
-const MALL={X:650,Z:-2600,in:false,door:{x:-355,z:-95},W:24,Lh:90};
+const MALL={X:650,Z:-2600,in:false,door:{x:-355,z:-95},W:24,Lh:90,ext:100};
 const MALL_HOODS=[{id:'mallh',name:'Hood Mall Hoodie',price:3000},{id:'goldm',name:'Golden Bling Hoodie',price:20000},{id:'diamond',name:'Diamond Hoodie',price:50000}];
 function mallBuild(){const D=MALL.door;// outside building in the city
   mxlBuild(D);addPlace('mallin',D.x,D.z+1.5,3.5,'Hood Mall');
   // inside (its own place)
-  const X=MALL.X,Z=MALL.Z,W=MALL.W,L=MALL.Lh;mallInterior(X,Z,W,L);
+  const X=MALL.X,Z=MALL.Z,W=MALL.W,L=MALL.Lh;mallInterior(X,Z,W,L);mxaBuild(X,Z,W,L);
   // fountain in the middle
   const fo=new THREE.Mesh(new THREE.CylinderGeometry(4,4.4,0.9,24),mat(0x9a8a78));fo.position.set(X,0.45,Z+2);scene.add(fo);const wt=new THREE.Mesh(new THREE.CircleGeometry(3.6,24),new THREE.MeshLambertMaterial({color:0x1a8ad0}));wt.rotation.x=-Math.PI/2;wt.position.set(X,0.92,Z+2);scene.add(wt);addSolid(X-3.6,Z-1.6,X+3.6,Z+5.6,0.9,'mall');
   const jet=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.5,4,8),new THREE.MeshBasicMaterial({color:0xbfeeff,transparent:true,opacity:0.6}));jet.position.set(X,3,Z+2);scene.add(jet);MALL.jet=jet;addPlace('mallwish',X,Z+7,2.5,'Wishing Fountain');
@@ -10215,7 +10215,7 @@ function b3HoodieDeco(P,id){const B=P.body,H=P.head,AL=P.armL,AR=P.armR,F=0.183,
   if(k==='rocket'){rocketPanel();return true;}if(k==='moonhome'){fadeDo(()=>{b3Leave(MOON.pad.x,MOON.pad.z+9,0);showMsg('HOME SWEET HOOD',2);});return true;}if(k==='moonflag'){moonFlag();return true;}if(k==='mooncheese'){moonCheese(d);return true;}
   if(k==='moonalien'){const t=pick(['"Blorp! Nice hoodie, Earth kid."','"Have you seen my cheese? Somebody keeps taking it."','"I came here for the quiet. Then YOU showed up."','"Take me to your... burger stand."','"Zorp zorp. That means hello. Or goodbye. I forget."']);popText('!',MOON.alien.position.x,3,MOON.alien.position.z,'#7dff7d',1);feed('Alien: '+t,'#7dff7d');play('magic',0.4,1.6);return true;}
   if(k==='ferry'){ferryPanel(false);return true;}if(k==='volferry'){ferryPanel(true);return true;}if(k==='volgem'){volGem();return true;}
-  if(k==='mallin'){if(G.car)return true;fadeDo(()=>{b3Enter(MALL,MALL.X,MALL.Z+MALL.Lh/2-9,Math.PI,'HOOD MALL');play('shop_door',0.5);});return true;}if(k==='mallout'){fadeDo(()=>{b3Leave(MALL.door.x,MALL.door.z+4,0);});return true;}if(k==='mallwish'){mallWish();return true;}
+  if(k==='mallin'){if(G.car)return true;fadeDo(()=>{b3Enter(MALL,MALL.X,MALL.Z+MALL.Lh/2+MALL.ext-9,Math.PI,'HOOD MALL');play('shop_door',0.5);});return true;}if(k==='mallout'){fadeDo(()=>{b3Leave(MALL.door.x,MALL.door.z+4,0);});return true;}if(k==='mallwish'){mallWish();return true;}
   if(/^mall/.test(k)){mallPanel(k);return true;}return _p(d);};}
 {const _i=extraIcons3;extraIcons3=function(l){_i(l);l.push([UW.dive.x,UW.dive.z,'DV','#4af'],[MOON.pad.x,MOON.pad.z,'RK','#fff'],[VOL.ferry.x,VOL.ferry.z,'FY','#f84'],[MALL.door.x,MALL.door.z,'ML','#f5b']);};}
 function b3Init(){for(const j of B3_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);
@@ -10321,9 +10321,10 @@ function m2Room(X,Z){const z0=Z-45.6,z1=Z-75,zc=(z0+z1)/2,D=z0-z1,W=24;
     g.strokeStyle='rgba(30,120,255,.9)';g.lineWidth=12;g.beginPath();g.moveTo(30,20);g.lineTo(226,110);g.moveTo(226,20);g.lineTo(30,110);g.stroke();});
   const nm=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.2),new THREE.MeshBasicMaterial({map:ns}));nm.position.set(X+4,2.4,z0+0.62);scene.add(nm);
   for(let i=0;i<5;i++){const bl=new THREE.Mesh(new THREE.SphereGeometry(0.35,10,8),mat(pick([0xff3f8e,0xffc800,0x1fa8ff,0x2fd04f])));bl.position.set(X+(i%2?3:-3)+rnd(-0.5,0.5),4+rnd(0,1.2),z0+1.2);scene.add(bl);}}
-function m2Clamp(pl){const X=MALL.X,Z=MALL.Z,L=MALL.Lh,back=Z-L/2;
+function m2Clamp(pl){const X=MALL.X,Z=MALL.Z,L=MALL.Lh,back=Z-L/2,zS=Z+L/2;
   if(pl.z<back-0.3){pl.x=clamp(pl.x,X-11,X+11);pl.z=Math.max(pl.z,Z-74);if(Math.abs(pl.x-X)>2.2)pl.z=Math.min(pl.z,back-0.9);}
-  else{pl.x=clamp(pl.x,X-MALL.W/2+1,X+MALL.W/2-1);pl.z=Math.min(pl.z,Z+L/2-1);if(Math.abs(pl.x-X)>2.2)pl.z=Math.max(pl.z,back+1);}}
+  else if(pl.z>=zS+0.6){pl.x=clamp(pl.x,X-39,X+39);pl.z=Math.min(pl.z,zS+MALL.ext-1);}
+  else{pl.x=clamp(pl.x,X-MALL.W/2+1,X+MALL.W/2-1);if(Math.abs(pl.x-X)>5.5)pl.z=Math.min(pl.z,zS-1);else pl.z=Math.min(pl.z,zS+0.55);if(Math.abs(pl.x-X)>2.2)pl.z=Math.max(pl.z,back+1);}}
 const M2_TALK=['"Nice hoodie!"','"Is that the kid from the news?"','"I spent ALL my money on the Diamond Hoodie."','"The claw machine hates me."','"Have you tried the cart race? I got 31 seconds."','"Do NOT touch the Golden Plushie. Trust me."','"I only came for the food court."','"My feet hurt. Malls are big."','"Wait... did that fountain just wink at me?"'];
 function m2TalkTick(dt){HM2.talkT-=dt;if(HM2.talkT>0||!MALL.peds)return;for(const p of MALL.peds){const o=p.m.root.position;if(Math.hypot(o.x-player.x,o.z-player.z)<2.6){popText(pick(M2_TALK),o.x,2.6,o.z,'#ffffff',0.6);HM2.talkT=6;return;}}}
 // ------------------------------------------------------------------ hooks
@@ -10345,7 +10346,7 @@ function mallInterior(X,Z,W,L){
   const run=new THREE.Mesh(new THREE.PlaneGeometry(1.2,L-6),mat(0x7a2a3a));run.rotation.x=-Math.PI/2;run.position.set(X,0.035,Z);scene.add(run);
   // outer walls (solid)
   for(const s of[-1,1]){box(0.6,12,L,0xb8a890,X+s*(W/2+0.3),6,Z);addSolid(X+s*(W/2)-0.3+(s<0?-0.3:0),Z-L/2,X+s*(W/2)+0.6,Z+L/2,12,'mall');}
-  for(const sd of[-1,1]){box(W/2-2.2,12,0.6,0xb8a890,X+sd*(W/4+1.1),6,Z-L/2-0.3);addSolid(sd<0?X-W/2:X+2.2,Z-L/2-0.6,sd<0?X-2.2:X+W/2,Z-L/2,12,'mall');}box(4.4,7,0.6,0xb8a890,X,8.5,Z-L/2-0.3);box(4.6,0.3,0.7,0xc9a227,X,5,Z-L/2-0.3);for(const sd of[-1,1])box(0.3,5,0.7,0xc9a227,X+sd*2.2,2.5,Z-L/2-0.3);box(W,12,0.6,0xb8a890,X,6,Z+L/2+0.3);addSolid(X-W/2,Z+L/2,X+W/2,Z+L/2+0.6,12,'mall');
+  for(const sd of[-1,1]){box(W/2-2.2,12,0.6,0xb8a890,X+sd*(W/4+1.1),6,Z-L/2-0.3);addSolid(sd<0?X-W/2:X+2.2,Z-L/2-0.6,sd<0?X-2.2:X+W/2,Z-L/2,12,'mall');}box(4.4,7,0.6,0xb8a890,X,8.5,Z-L/2-0.3);box(4.6,0.3,0.7,0xc9a227,X,5,Z-L/2-0.3);for(const sd of[-1,1])box(0.3,5,0.7,0xc9a227,X+sd*2.2,2.5,Z-L/2-0.3);for(const sd of[-1,1]){box(W/2-6,12,0.6,0xb8a890,X+sd*(6+(W/2-6)/2),6,Z+L/2+0.3);addSolid(sd<0?X-W/2:X+6,Z+L/2,sd<0?X-6:X+W/2,Z+L/2+0.6,12,'mall');}// wide archway to the Grand Atrium
   // ceiling with a long skylight and light panels
   for(const s of[-1,1]){const c=new THREE.Mesh(new THREE.PlaneGeometry(W/2-3,L),mat(0x6e6660));c.rotation.x=Math.PI/2;c.position.set(X+s*(W/4+1.5),12,Z);scene.add(c);}
   const sky=new THREE.Mesh(new THREE.PlaneGeometry(6,L),new THREE.MeshBasicMaterial({color:0x8fc8f0}));sky.rotation.x=Math.PI/2;sky.position.set(X,12.4,Z);scene.add(sky);
@@ -10386,10 +10387,7 @@ function mallInterior(X,Z,W,L){
   for(const[bx,bz]of[[-4.2,-25],[4.2,-25],[-4.2,0],[4.2,15],[-4.2,26]]){const x=X+bx,z=Z+bz;box(0.7,0.12,2.2,0x8a5a2a,x,0.55,z);box(0.12,0.6,2.2,0x8a5a2a,x+(bx<0?-0.32:0.32),0.9,z);for(const e of[-0.9,0.9])box(0.6,0.5,0.12,0x333333,x,0.25,z+e);}
   // hanging banners from the ceiling
   for(const[t,c,bz]of[['BIG SALE!','#d6286f',-22],['HOOD MALL','#1f63d0',12],['WELCOME!','#1f9a3a',38]]){box(0.05,1.6,0.05,0x333333,X-2,11.1,Z+bz);box(0.05,1.6,0.05,0x333333,X+2,11.1,Z+bz);m2Sign(t,c,'#fff',4.4,1.4,X,9.6,Z+bz,0,true);}
-  // the entrance: glass doors with a frame and a green EXIT sign
-  for(const e of[-1,1]){const d=new THREE.Mesh(new THREE.PlaneGeometry(2.4,4.2),new THREE.MeshLambertMaterial({color:0x8fd0f8,transparent:true,opacity:0.5,side:THREE.DoubleSide}));d.position.set(X+e*1.25,2.1,Z+L/2-0.02);scene.add(d);}
-  box(5.4,0.4,0.4,0x3a3a3a,X,4.4,Z+L/2-0.1);for(const e of[-2.6,2.6])box(0.25,4.4,0.3,0x3a3a3a,X+e,2.2,Z+L/2-0.1);m2Sign('EXIT','#14833b','#fff',2.2,0.7,X,5.2,Z+L/2-0.05,Math.PI);
-  addPlace('mallout',X,Z+L/2-2.5,3,'Exit');
+  // (the real exit is now at the far end of the Grand Atrium, see mallatrium.js)
   // mall map board
   box(0.3,2.2,1.6,0x2a2a35,X-4.6,1.1,Z+38);const mt=canvasTex(128,160,(g)=>{g.fillStyle='#f4f0e8';g.fillRect(0,0,128,160);g.fillStyle='#222';g.font='900 16px Arial';g.textAlign='center';g.fillText('MALL MAP',64,18);const rows=[['HOODIES','#d6286f','FOOD','#e0700a'],['TOYS','#1f63d0','CLAW','#1f9a3a'],['PHOTO','#7a2fc0','GAMES','#c79a00']];rows.forEach((r,i)=>{g.fillStyle=r[1];g.fillRect(6,30+i*38,50,30);g.fillStyle=r[3];g.fillRect(72,30+i*38,50,30);g.fillStyle='#fff';g.font='900 11px Arial';g.fillText(r[0],31,49+i*38);g.fillText(r[2],97,49+i*38);});g.fillStyle='#c00';g.beginPath();g.arc(64,150,5,0,7);g.fill();});
   const mp=new THREE.Mesh(new THREE.PlaneGeometry(1.4,1.8),new THREE.MeshBasicMaterial({map:mt}));mp.position.set(X-4.44,1.3,Z+38);mp.rotation.y=Math.PI/2;scene.add(mp);}
@@ -10491,6 +10489,88 @@ function mxlBuild(D){
   const t0=D.x-15,t1=D.x+15;addSolid(x0+34,zB,t0,zF,16,'mallx');addSolid(t1,zB,x1-34,zF,16,'mallx');addSolid(t0,zB,t1,zF-28,16,'mallx');addSolid(t0,zF-28,t1,zF,26,'mallx');
   mxlLot();
 }
+
+// ===== HOOD MALL GRAND ATRIUM (Irfan 2026-12-21: "make it way bigger like a real mall"). Prefix mxa.
+// A big new hall built on to the FRONT of the old mall hall (the old hall is now the "North Hall"). The wall between them has a wide archway.
+// Atrium: x +-40, z from Z+L/2 to Z+L/2+MALL.ext. The real exit is now at the far (south) end.
+const MXA={HW:40,peds:[],jets:[],built:false};
+function mxaSign(t,bg,w,h,x,y,z,ry,both){return m2Sign(t,bg,'#fff',w,h,x,y,z,ry,both);}
+function mxaShop(side,name,kind,col,z,X,HW){
+  const bx=X+side*(HW-0.1),fx=X+side*(HW-7),ry=-side*Math.PI/2;
+  const bw=new THREE.Mesh(new THREE.PlaneGeometry(14,6),mat(col));bw.position.set(bx-side*0.05,3,z);bw.rotation.y=ry;scene.add(bw);
+  const sf=new THREE.Mesh(new THREE.PlaneGeometry(7,14),mat(0xd8ccb8));sf.rotation.x=-Math.PI/2;sf.position.set(X+side*(HW-3.5),0.04,z);scene.add(sf);
+  for(const e of[-7,7])box(0.7,6,0.7,0xc9a227,fx,3,z+e);box(0.6,1.4,14.7,col,fx,5.2,z);box(0.7,0.14,14.7,0xc9a227,fx,5.95,z);box(0.7,0.14,14.7,0xc9a227,fx,4.5,z);
+  mxaSign(name,hmHex(col),7.5,1.15,fx-side*0.35,5.2,z,side<0?Math.PI/2:-Math.PI/2);
+  // shelves on the back wall and a counter by the front
+  for(const e of[-4.5,0,4.5]){const sh=X+side*(HW-0.7);box(0.8,3.4,3.4,0x6a4a2a,sh,1.7,z+e);for(let r=0;r<3;r++)for(let q=0;q<4;q++)box(0.5,0.45,0.55,pick([0xe74c3c,0xf1c40f,0x2ecc71,0x3498db,0x9b59b6,0xff7f50,0xffffff]),sh-side*0.1,0.8+r*1.0,z+e-1.2+q*0.8);}
+  box(1.8,1.1,5,0xf4f0e8,X+side*(HW-9),0.55,z);box(1.9,0.1,5.1,col,X+side*(HW-9),1.12,z);
+  const m=makePerson({hood:true,shirt:col,pants:0x2a3550,skin:pick([0xf0c8a0,0xc8956a,0x8a5a3a])});m.root.position.set(X+side*(HW-10.3),0,z);m.root.rotation.y=-side*Math.PI/2;scene.add(m.root);
+  addPlace(kind,X+side*(HW-12.5),z,3.2,name);
+}
+function mxaBuild(X,Z,W,L){
+  if(MXA.built)return;MXA.built=true;
+  const HW=MXA.HW,ext=MALL.ext,zS=Z+L/2,zE=zS+ext,zc=(zS+zE)/2,H=16;
+  // floor
+  const fl=canvasTex(256,256,(g)=>{for(let i=0;i<4;i++)for(let j=0;j<4;j++){g.fillStyle=(i+j)%2?'#c9b9a0':'#efe6d6';g.fillRect(i*64,j*64,64,64);g.strokeStyle='rgba(60,40,20,.3)';g.lineWidth=2;g.strokeRect(i*64+1,j*64+1,62,62);}},true);fl.repeat.set(HW*2/10,ext/10);
+  const f=new THREE.Mesh(new THREE.PlaneGeometry(HW*2,ext),new THREE.MeshLambertMaterial({map:fl}));f.rotation.x=-Math.PI/2;f.position.set(X,0.02,zc);scene.add(f);
+  // coloured path down the middle
+  const run=new THREE.Mesh(new THREE.PlaneGeometry(6,ext),mat(0x7a2a3a));run.rotation.x=-Math.PI/2;run.position.set(X,0.035,zc);scene.add(run);
+  // walls: sides, far end, and the front wall pieces either side of the archway
+  for(const s of[-1,1]){box(0.6,H,ext,0xb8a890,X+s*(HW+0.3),H/2,zc);addSolid(X+s*HW-(s<0?0.6:0),zS,X+s*HW+(s>0?0.6:0),zE,H,'mallx');}
+  box(HW*2+1.2,H,0.6,0xb8a890,X,H/2,zE+0.3);addSolid(X-HW,zE,X+HW,zE+0.6,H,'mallx');
+  for(const s of[-1,1]){const a=6,b=HW,w=b-a,cx=X+s*(a+w/2);if(s*0===0){}
+    // (the old hall's front wall only reaches |x|=12, so build the rest of this wall here)
+    box(HW-12,H,0.6,0xb8a890,X+s*(12+(HW-12)/2),H/2,zS+0.3);addSolid(s<0?X-HW:X+12,zS,s<0?X-12:X+HW,zS+0.6,H,'mallx');}
+  // ceiling with three long skylights and light panels
+  const ce=new THREE.Mesh(new THREE.PlaneGeometry(HW*2,ext),mat(0x6e6660));ce.rotation.x=Math.PI/2;ce.position.set(X,H,zc);scene.add(ce);
+  for(const x of[-24,0,24]){const sk=new THREE.Mesh(new THREE.PlaneGeometry(7,ext-6),new THREE.MeshBasicMaterial({color:0x8fc8f0}));sk.rotation.x=Math.PI/2;sk.position.set(X+x,H-0.05,zc);scene.add(sk);
+    for(let i=0;i<=ext/10;i++)box(7.4,0.3,0.3,0x4a4440,X+x,H-0.2,zS+3+i*10*(ext-6)/ext);}
+  for(let i=0;i<10;i++)for(const x of[-12,12,-34,34]){const lp=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.9),new THREE.MeshBasicMaterial({color:0xfff4d8}));lp.rotation.x=Math.PI/2;lp.position.set(X+x,H-0.06,zS+6+i*10);scene.add(lp);}
+  // pillars
+  for(const x of[-18,18])for(let i=0;i<6;i++){const z=zS+10+i*17;box(1.5,H,1.5,0xe6dccb,X+x,H/2,z);box(1.9,0.5,1.9,0xc9a227,X+x,0.25,z);box(1.9,0.5,1.9,0xc9a227,X+x,H-0.5,z);addSolid(X+x-0.8,z-0.8,X+x+0.8,z+0.8,H,'mallx');}
+  // shops down the west side, food stalls down the east side
+  [['ARCADE','mxaarc',0x7a2fc0],['CINEMA','mxacin',0x2a2a60],['PET SHOP','mxapet',0xb8650f],['GADGET HUB','mxagad',0x1f6a9a],['HOODIE OUTLET','mallhood',0xd6286f]].forEach(([n,k,c],i)=>mxaShop(-1,n,k,c,zS+14+i*17,X,HW));
+  [['PIZZA PALACE','mxafood',0xc0392b],['BURGER BARN','mxafood',0xe0700a],['TACO TOWN','mxafood',0x2c8a3a],['ICE CREAM','mxafood',0xe070b0],['SMOOTHIE BAR','mxafood',0x8a3ab0]].forEach(([n,k,c],i)=>mxaShop(1,n,k,c,zS+14+i*17,X,HW));
+  // food court tables (east middle) and the big fountain (centre)
+  for(let r=0;r<5;r++)for(let c=0;c<2;c++){const tx=X+22+c*8,tz=zS+14+r*17;box(2.2,0.18,2.2,0xf4f0e8,tx,1.05,tz);box(0.3,1,0.3,0x555555,tx,0.5,tz);addSolid(tx-1.1,tz-1.1,tx+1.1,tz+1.1,1.2,'mallx');
+    for(const[a,b]of[[-1.8,0],[1.8,0],[0,-1.8],[0,1.8]])box(0.9,0.5,0.9,pick([0xd6286f,0x1f63d0,0xe0a000,0x1f9a3a]),tx+a,0.28,tz+b);}
+  {const fz=zS+ext*0.5;const fo=new THREE.Mesh(new THREE.CylinderGeometry(7,7.6,1,28),mat(0x9a8a78));fo.position.set(X,0.5,fz);scene.add(fo);
+    const wt=new THREE.Mesh(new THREE.CircleGeometry(6.6,28),new THREE.MeshLambertMaterial({color:0x1a8ad0}));wt.rotation.x=-Math.PI/2;wt.position.set(X,1.02,fz);scene.add(wt);
+    box(1.4,4,1.4,0xe6dccb,X,3,fz);for(let k=0;k<4;k++){const a=k*Math.PI/2;box(1.8,0.4,1.8,0xc9a227,X+Math.cos(a)*3,1.4,fz+Math.sin(a)*3);}
+    const jet=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.6,5,8),new THREE.MeshBasicMaterial({color:0xbfeeff,transparent:true,opacity:0.6}));jet.position.set(X,6,fz);scene.add(jet);MXA.jets.push(jet);
+    addSolid(X-7,fz-7,X+7,fz+7,1,'mallx');
+    mxaSign('GRAND ATRIUM','#1f63d0',9,1.8,X,12.5,fz-8,Math.PI,true);}
+  // benches and potted trees along the middle path
+  for(let i=0;i<5;i++)for(const s of[-1,1]){const z=zS+12+i*17+8.5;box(3.2,0.5,1,0x6a4a2a,X+s*5,0.5,z);box(3.2,0.8,0.3,0x6a4a2a,X+s*5+s*0.4,1,z);
+    const px=X+s*10,pz=z;box(1.8,1,1.8,0x8a5a3a,px,0.5,pz);box(0.4,3,0.4,0x6a4a2a,px,2.4,pz);for(let k=0;k<5;k++)box(1.6,0.5,1.6,0x2f9a3a,px+rnd(-0.5,0.5),3.8+k*0.1,pz+rnd(-0.5,0.5)).rotation.y=rnd(0,3);addSolid(px-0.9,pz-0.9,px+0.9,pz+0.9,4,'mallx');}
+  // hanging banners and signs
+  for(const[t,c,dz]of[['SHOPS WEST','#1f63d0',20],['FOOD COURT EAST','#e0700a',20],['SALE SALE SALE','#d6286f',55],['HOOD MALL','#1f9a3a',85]])mxaSign(t,c,6.5,1.5,X,12,zS+dz,0,true);
+  mxaSign('GRAND ATRIUM','#1f63d0',7,1.4,X,7.6,zS+0.9,0,true);
+  // archway header above the opening so it looks finished from both sides
+  box(12.4,H-5.5,0.7,0xb8a890,X,5.5+(H-5.5)/2,zS+0.3);box(12.6,0.4,0.8,0xc9a227,X,5.5,zS+0.3);
+  // exit at the far end: glass doors, frame, EXIT sign
+  for(const e of[-1,1]){const d=new THREE.Mesh(new THREE.PlaneGeometry(2.8,4.6),new THREE.MeshLambertMaterial({color:0x8fd0f8,transparent:true,opacity:0.5,side:THREE.DoubleSide}));d.position.set(X+e*1.5,2.3,zE-0.02);scene.add(d);}
+  box(6.4,0.5,0.5,0x3a3a3a,X,4.7,zE-0.1);for(const e of[-3,3])box(0.3,4.7,0.4,0x3a3a3a,X+e,2.35,zE-0.1);m2Sign('EXIT','#14833b','#fff',2.4,0.8,X,5.6,zE-0.05,Math.PI);
+  addPlace('mallout',X,zE-2.5,3,'Exit');
+  // the big MALL MAP at the archway
+  mxaSign('MALL MAP: NORTH HALL (shops, bounce zone) / ATRIUM (arcade, cinema, pets, food)','#333355',9,1.6,X-9,3.2,zS+0.7,0);
+  // shoppers
+  for(let i=0;i<18;i++){const m=makePerson({});box(0.4,0.5,0.15,pick([0xff5ab0,0xffd21f,0x5ad0ff]),0,-0.85,0.1,m.armR);m.root.position.set(X+rnd(-30,30),0,zS+rnd(8,ext-8));scene.add(m.root);MXA.peds.push({m,a:rnd(0,6),sp:rnd(1.1,2),bx:rnd(-26,26),bz:zS+rnd(14,ext-14)});}
+}
+function mxaTick(dt){for(const j of MXA.jets)j.scale.y=1+Math.sin(G.t*4)*0.15;if(!MALL.in||!MXA.built)return;
+  for(const p of MXA.peds){p.a+=dt*0.12*p.sp;const x=MALL.X+p.bx+Math.sin(p.a*1.3)*5,z=p.bz+Math.sin(p.a)*12;const o=p.m.root;const h=Math.atan2(x-o.position.x,z-o.position.z);o.position.set(x,0,z);o.rotation.y=h;const s=Math.sin(G.t*8*p.sp)*0.5;p.m.legL.rotation.x=s;p.m.legR.rotation.x=-s;}
+  if(player.z>MALL.Z+MALL.Lh/2+MALL.ext-40&&!MXA.seen){MXA.seen=1;}}
+{const _t=mallTick;mallTick=function(dt){_t(dt);mxaTick(dt);};}
+// ---- shops that are new in the atrium ----
+const MXA_FOOD={'PIZZA PALACE':[['Cheese Slice',10,30],['Big Pizza',22,80]],'BURGER BARN':[['Hood Burger',14,50],['Double Bonk Burger',26,100]],'TACO TOWN':[['Taco',6,20],['Taco Box',16,60]],'ICE CREAM':[['One Scoop',5,15],['Mega Sundae',14,50]],'SMOOTHIE BAR':[['Berry Smoothie',8,25],['Green Mystery Smoothie',12,45]]};
+function mxaPanel(k,name){
+  if(k==='mxafood'){panel(name,c=>{for(const[nm,p,hp]of MXA_FOOD[name]||[])row(c,nm,'+'+hp+' health - $'+p,'Eat','g',()=>{if(G.cash<p){feed('Not enough cash.');return;}cash(-p);mallSpend(p);player.hp=Math.min(100,player.hp+hp);play('burp',0.5);popText('YUM!',player.x,2.6,player.z,'#ffd21f',0.8);mxaPanel(k,name);},player.hp>=100);});}
+  else if(k==='mxaarc')panel('ARCADE',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Whack-a-Hoodie! $5 a go. You might win cash.</div>');row(c,'Whack-a-Hoodie','Pays $0, $10, $25 or $100','Play $5','g',()=>{if(G.cash<5){feed('Not enough cash.');return;}cash(-5);mallSpend(5);play('coin',0.4);const r=Math.random();if(r<0.04){cash(100);showMsg('JACKPOT! +$100',2.2);}else if(r<0.2){cash(25);showMsg('Great whacking! +$25',2);}else if(r<0.5){cash(10);showMsg('Nice! +$10',1.8);}else showMsg(pick(['The hoodie dodged!','Too slow!','So close!']),1.6);mxaPanel(k,name);});});
+  else if(k==='mxacin')panel('CINEMA',c=>{for(const[t,d]of[['BONK: The Movie','A hoodie guy finds a bat. He bonks a lot. Review: 5 stars.'],['Rex Goes Shopping','A giant dino tries on 40 hoodies. Review: he looked great in green.'],['The Great Donut Heist','Pigeons steal every donut. Review: tasty!']])row(c,t,d,'Watch $10','g',()=>{if(G.cash<10){feed('Not enough cash.');return;}cash(-10);mallSpend(10);player.hp=Math.min(100,player.hp+20);showMsg('You watched '+t+'. +20 health, popcorn everywhere.',3);play('coin',0.4);});});
+  else if(k==='mxapet')panel('PET SHOP',c=>{c.insertAdjacentHTML('beforeend','<div style="line-height:1.5;margin-bottom:8px">Hamsters, parrots, a very tired turtle and a puppy. The sign says: "NOT FOR SALE. THEY ARE WORKERS."</div>');row(c,'Pet the puppy','Free','Pet','g',()=>{popText('WOOF!',player.x,2.6,player.z,'#ffd9a0',0.9);player.hp=Math.min(100,player.hp+5);play('coin',0.3);});row(c,'Talk to the parrot','He repeats things','Talk','b',()=>{showMsg(pick(['"BONK!"','"Nice hoodie!"','"Rex is behind you!"','"Squawk. Pizza."']),2.2);});});
+  else if(k==='mxagad')panel('GADGET HUB',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Accessories go in your bag (press I) and you wear them from there.</div>');for(const[id,p]of[['sunglasses',150],['glasses8',300],['headphones',400],['watch',800],['chain',2500]])stBuy(c,id,p,()=>mxaPanel(k,name));});}
+{const _l=extraLabel3;extraLabel3=function(d){if(/^mxa/.test(d.kind))return 'Press E: '+d.name;return _l(d);};}
+{const _p=extraPlace3;extraPlace3=function(d){if(/^mxa/.test(d.kind)){mxaPanel(d.kind,d.name);return true;}return _p(d);};}
 
 // ===== SCHOOL BUS + A MORE ALIVE CITY (2026-12-08, Irfan: "add bus to game like school bus there are children and driver you can
 // explode or destroy bus or sit inside sneaking to see what field trip are they going to or what school they are going to and add more to make game feel alive")
