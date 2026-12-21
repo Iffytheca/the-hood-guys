@@ -154,9 +154,9 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
   <div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 2.0 - THE BLACK MARKET UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 283)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 284)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 283";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 284";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -15488,6 +15488,13 @@ function cuTick(dt){if(!G.started)return;CU.fcd-=dt;CU.cowCd-=dt;CU.dinoCd-=dt;c
  for(let i=CU.rain.length-1;i>=0;i--){const q=CU.rain[i];q.vy-=9*dt;q.m.position.y+=q.vy*dt;q.m.rotation.y+=q.sp*dt;if(q.m.position.y<0.3){scene.remove(q.m);CU.rain.splice(i,1);}}
  for(let i=CU.float.length-1;i>=0;i--){const f=CU.float[i];f.t+=dt;if(f.p.state==='fly'||f.p.state==='down'){CU.float.splice(i,1);continue;}f.p.y=Math.min(3,f.t*3);if(f.t>3.5){f.p.y=0;CU.float.splice(i,1);}}}
 {const _w=wepTick;wepTick=function(dt){_w(dt);try{cuTick(dt);}catch(e){if(!CU.err){CU.err=1;console.warn('cursed',e);}}};}
+
+// ===== TEMPORARY TEST TOOL (Irfan, 2026-12-21): spawns a Lamborghini and the Cursed Lamborghini next to you. DELETE THIS FILE (and 'testspawn.js' in build.py) when testing is done. =====
+function tsSpawn(){const pl=G.car||player;const fx=Math.sin(Cam.yaw),fz=Math.cos(Cam.yaw);const rx=-fz,rz=fx;
+ const a=makeVehicle('lambo',pl.x+fx*9+rx*4,pl.z+fz*9+rz*4,Cam.yaw,0xffcc00);const b=makeVehicle('cursed',pl.x+fx*9-rx*4,pl.z+fz*9-rz*4,Cam.yaw,0x3a0a5a);
+ for(const v of[a,b]){v.keep=true;v.owned=true;}feed('TEST: a Lamborghini and the CURSED Lamborghini are parked in front of you.','#9ff');}
+{const _p=pausePanel;pausePanel=function(){_p.apply(this,arguments);try{const bx=document.querySelector('#pnl .box');if(bx){const b=document.createElement('button');b.className='btn s';b.textContent='TEST: spawn both Lamborghinis';b.style.margin='6px 0';b.onclick=()=>{try{closePanels();}catch(e){}tsSpawn();};bx.appendChild(b);}}catch(e){}};}
+{const _w=wepTick;wepTick=function(dt){_w(dt);try{if(G.started&&!G.paused&&pressed('F9'))tsSpawn();}catch(e){}};}
 
 // =====================================================================================
 // HOOD MALL TOP FLOOR (Irfan 2026-12-11: "mall upper section why cant enter there please let me enter there").
