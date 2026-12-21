@@ -13368,7 +13368,7 @@ function hqStep(g,dx,dz){const mv=Math.hypot(dx,dz);const tryM=(mx,mz)=>{const q
   let q=tryM(dx,dz);if(Math.hypot(q.x-g.x,q.z-g.z)<mv*0.5){const a=tryM(dx,0),b=tryM(0,dz);const da=Math.hypot(a.x-g.x,a.z-g.z),db=Math.hypot(b.x-g.x,b.z-g.z);
     if(Math.max(da,db)>mv*0.5)q=da>db?a:b;else{if(!g.sd)g.sd=Math.random()<0.5?1:-1;const px=-dz*g.sd,pz=dx*g.sd;q=tryM(px*2,pz*2);}}
   g.x=q.x;g.z=q.z;}
-function hqGoonTick(g,dt){if(g.down>0){g.down-=dt;if(g.down<=0.4){g.gone=true;}return;}const pl=G.car||player;const d=Math.hypot(pl.x-g.x,pl.z-g.z);
+function hqGoonTick(g,dt){if(g.down>0){if(!g.lay){g.lay=1;hqLay(g.P);}g.down-=dt;if(g.down<=0.4){g.gone=true;}return;}const pl=G.car||player;const d=Math.hypot(pl.x-g.x,pl.z-g.z);
   if(g.stun>0){g.stun-=dt;g.P.root.position.set(g.x,Math.max(heightAt(g.x,g.z),0),g.z);return;}
   if(d<45&&d>1.7){let tx=pl.x,tz=pl.z;const a=Math.atan2(tx-g.x,tz-g.z);g.h=a;hqStep(g,Math.sin(a)*3.9*dt,Math.cos(a)*3.9*dt);try{animPerson(g.P,G.t*9,0.9,dt,true);}catch(e){}}
   g.cd-=dt;if(d<2.1&&g.cd<=0&&!G.car&&player.state==='foot'){g.cd=2.6;player.hp-=4;popText('BONK!',g.x,2.5,g.z,'#ff8040',0.9);try{knockPlayer(0.8,g.x,g.z);}catch(e){}}
@@ -13437,6 +13437,7 @@ function hqTurf(){if(HQ.turf!==undefined)return HQ.turf;HQ.turf=null;
     const sg=textSprite('CRIMSON CREW','#ff4040',1.2);sg.position.set(0,6,8);g.add(sg);
     HQ.turf={x:X,z:Z};}catch(e){console.warn('turf',e);}
   return HQ.turf;}
+function hqLay(P){try{P.legL.rotation.x=0;P.legR.rotation.x=0;P.armL.rotation.x=0;P.armR.rotation.x=0;}catch(e){}}
 
 // 40 MORE REAL GUNS (v176, Irfan 2026-12-18 "hundreds of real guns, realistic models"). Models: Quaternius "Guns Pack 50" CC0 (guns/g50_*.glb, embedded by build.py).
 // Names are the real gun each model is shaped like. Stats follow the gun type. Models load through realguns.js (RG_FIT).
@@ -15019,8 +15020,8 @@ function sepList(){const pl=G.car||player;const L=[];const add=(o,root,r,k)=>{if
   try{if(BABY&&BABY.P&&!(typeof PET!=='undefined'&&PET.ride))add(BABY,BABY.P.root,0.9,'pet');}catch(e){}
   try{if(typeof XP!=='undefined'&&XP.o&&XP.id!=='parrot'&&!XP.ride)add(XP,XP.o,0.4,'pet');}catch(e){}
   try{if(typeof DOG!=='undefined'&&DOG.o&&SAVE.dog)add(DOG,DOG.o,0.4,'pet');}catch(e){}
-  try{for(const r of HR.rivals)if(r.st!=='gone')add(r,r.P.root,0.45,'rob');}catch(e){}
-  try{for(const g of HQ.goons)if(!g.gone)add(g,g.P.root,0.45,'rob');}catch(e){}
+  try{for(const r of HR.rivals)if(r.st!=='gone'&&!(r.down>0))add(r,r.P.root,0.45,'rob');}catch(e){}
+  try{for(const g of HQ.goons)if(!g.gone&&!(g.down>0)&&!(g.stun>0))add(g,g.P.root,0.45,'rob');}catch(e){}
   return L;}
 function sepTick(dt){if(!G.started||G.paused)return;dt=Math.min(dt,0.1);const L=sepList();SEP.n=L.length;const pl=G.car?null:player;
   const moved=new Set();
@@ -15056,7 +15057,7 @@ function ambuTick(dt){if(!G.started||G.paused)return;const E=AMBU.ev;
   E.age+=dt;const pl=player;
   for(const o of E.list){if(o.gone)continue;const d=Math.hypot(pl.x-o.x,pl.z-o.z);
     if(o.stun>0){o.stun-=dt;continue;}
-    if(o.down>0){o.down-=dt;o.P.root.position.set(o.x,Math.max(heightAt(o.x,o.z),0),o.z);if(E.kind==='gang'&&o.down<=0.3&&false)o.gone=true;continue;}
+    if(o.down>0){if(!o.lay){o.lay=1;hqLay(o.P);}o.down-=dt;o.P.root.position.set(o.x,Math.max(heightAt(o.x,o.z),0),o.z);if(E.kind==='gang'&&o.down<=0.3&&false)o.gone=true;continue;}
     let dir;if(E.kind==='thief')dir=Math.atan2(o.x-pl.x,o.z-pl.z);else dir=Math.atan2(pl.x-o.x,pl.z-o.z);
     const sp=E.kind==='thief'?(d<30?5.6:0):3.3;if(sp>0&&(E.kind==='thief'||d>1.7)){o.h=dir;hqStep(o,Math.sin(dir)*sp*dt,Math.cos(dir)*sp*dt);try{animPerson(o.P,G.t*9,0.9,dt,true);}catch(e){}}
     o.cd-=dt;if(E.kind==='gang'&&d<2.1&&o.cd<=0&&player.state==='foot'){o.cd=2.6;player.hp-=4;popText('BONK!',o.x,2.5,o.z,'#ff8040',0.9);try{knockPlayer(0.8,o.x,o.z);}catch(e){}}
