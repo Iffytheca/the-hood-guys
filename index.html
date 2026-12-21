@@ -15405,6 +15405,30 @@ function tkInit(){
   if(W.airport)W.parked.push({type:'semi',x:W.airport.x+30,z:W.airport.z+30,h:0,col:0xe0a020});}catch(e){console.warn('trucks',e);}
 }
 
+// ===== VOID SAFETY (2026-12-21, v281): Irfan ended up standing in an empty blue void (off the edge of the map). If you stand outside every known piece of land for 3 seconds you are teleported back to the hideout. =====
+const VS={t:0,warn:0};
+function vsLand(x,z){
+ if(x>-1560&&x<1560&&z>-1020&&z<1260)return true;                       // main city, districts, Heights, Westgate, Uptown, Hood Land
+ if(Math.hypot(x-2600,z)<340||Math.hypot(x+4400,z)<340||Math.hypot(x,z-4400)<340)return true; // Red Cap, Blue Cap, Tutu cities
+ if(x>1380&&x<1870&&z>170&&z<500)return true;                              // Area 51 island and its causeway
+ if(x>1380&&x<1560)return z>290&&z<370||(z>-1020&&z<1260);                 // causeway start
+ return false;}
+function vsTick(dt){if(!G.started||G.paused)return;const pl=G.car||player;
+ if(G.car&&(G.car.type==='plane'||G.car.type==='heli'||G.car.air>1||G.car.y>6)){VS.t=0;return;}
+ try{if(typeof jetInside==='function'&&jetInside()){VS.t=0;return;}}catch(e){}
+ try{if(typeof A5!=='undefined'&&A5.u&&A5.u.ab){VS.t=0;return;}if(typeof FZ!=='undefined'&&FZ.u&&FZ.u.ab){VS.t=0;return;}}catch(e){}
+ if(player.state!=='foot'&&!G.car){VS.t=0;return;}
+ // interiors live far away on purpose: skip anything that is not on the open map
+ for(const n of['RM','BR','BC','MECH','JAIL','SUB','UW','MOON','VOL','MALL','BM','GRC','SCL','HSE','DC','DJ','GX_R','RUSH','LAB','HK'])try{const o=eval(n);if(o&&o.in){VS.t=0;return;}}catch(e){}
+ const lost=!vsLand(pl.x,pl.z)&&Math.max(Math.abs(pl.x),Math.abs(pl.z))<6000;
+ if(!lost&&pl.y>-20){VS.t=0;return;}
+ VS.t+=dt;if(VS.t<3)return;VS.t=0;
+ const h=(W.hideout&&{x:W.hideout.x,z:W.hideout.z})||{x:0,z:60};
+ if(G.car){G.car.x=h.x+6;G.car.z=h.z+6;G.car.spd=0;G.car.y=0;G.car.vy=0;}
+ player.x=h.x;player.z=h.z+3;player.y=Math.max(heightAt(player.x,player.z),0);player.vy=0;player.state='foot';
+ feed('You fell off the edge of the world and landed back at your hideout.','#ffe9a8');showMsg('Back in the city!',2.5);}
+{const _w=wepTick;wepTick=function(dt){_w(dt);try{vsTick(dt);}catch(e){if(!VS.err){VS.err=1;console.warn('safety',e);}}};}
+
 // =====================================================================================
 // HOOD MALL TOP FLOOR (Irfan 2026-12-11: "mall upper section why cant enter there please let me enter there").
 // Before, the 2nd floor was only a painted balcony. Now: an escalator on each side, a walkable balcony,
