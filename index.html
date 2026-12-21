@@ -13337,7 +13337,7 @@ function hqSv(){sv();if(!SAVE.quest||typeof SAVE.quest!=='object')SAVE.quest={ch
 function hqChapter(n){const bn=HQ_B1[(n-1)%HQ_B1.length]+(n>HQ_B1.length?' '+['Jr.','II','III','the Great'][Math.min(3,Math.floor((n-1)/HQ_B1.length)-1)]:'');
   const boss={name:bn,hp:10+n*3,col:HQ_COL[(n-1)%HQ_COL.length]};const reward=Math.min(4000,700+n*250);let title,steps;
   const kinds=['war','jail','case','heist'];const kind=n<=4?kinds[n-1]:kinds[(n-1)%4];
-  if(kind==='war'){title=n===1?'Crimson Rising':'Crew Trouble '+n;steps=[{k:'goto',at:'turf',txt:'Find the Crimson Crew clubhouse (the Q on your map)'},{k:'bonk',n:4+Math.min(n,8),txt:'Bonk Crimson Crew goons'},{k:'boss'}];}
+  if(kind==='war'){title=n===1?'Crimson Rising':'Crew Trouble '+n;steps=[{k:'goto',at:'turf',txt:'Find the Crimson Crew clubhouse (the Q on your map)'},{k:'bonk',at:'turf',n:4+Math.min(n,8),txt:'Bonk Crimson Crew goons'},{k:'boss'}];}
   else if(kind==='jail'){title=n===2?'Jailbreak':'Jail Trouble '+n;steps=[{k:'hold',at:'jailwall',sec:6,txt:'Sneak to the crack in the jail north wall and help your friend out',label:'Helping your friend squeeze out...',wanted:2},{k:'goto',at:'hideout',txt:'Take your friend to the hideout (H)'},{k:'boss'}];}
   else if(kind==='case'){title=n===3?'Case Closed':'Court Drama '+n;steps=[{k:'hold',at:'door',sec:3,txt:'Find evidence 1 of 3',label:'Searching for evidence...'},{k:'hold',at:'door',sec:3,txt:'Find evidence 2 of 3',label:'Searching for evidence...'},{k:'hold',at:'door',sec:3,txt:'Find evidence 3 of 3',label:'Searching for evidence...'},{k:'goto',at:'court',txt:'Bring the evidence to Hood Court'},{k:'boss'}];}
   else{title=n===4?'The Big Heist':'Big Score '+n;steps=[{k:'event',txt:'Pull off any heist (bank, shop, casino, truck, train or a Hood Rep job)'},{k:'goto',at:'hideout',txt:'Hide out at the hideout (H)'},{k:'boss'}];}
@@ -13356,14 +13356,22 @@ function hqNext(){const q=hqSv();const s=HQ.info.steps[HQ.st];HQ.st++;q.st=HQ.st
   if(HQ.st>=HQ.info.steps.length){hqClean();const r=HQ.info.reward;cash(r);try{hrAddXp(6+HQ.ch);}catch(e){}Jobs.add('quest',1);q.ch++;q.st=0;q.done++;showMsg('CHAPTER '+HQ.ch+' DONE!',2.4);feed('Story: "'+HQ.info.title+'" is done. +$'+r+'. A new chapter is waiting.','#ffe9a8');save();HQ.nextT=3;HQ.info=null;return;}
   feed('Story: step done.','#9dff9d');save();hqArm();}
 // ---- goons
-function hqGoon(){const m=HQ.mk;if(!m)return;const a=Math.random()*6.28,d=rnd(4,11);const P=makePerson({shirt:0x8a1a1a,pants:0x222222,cap:0x330000});const G0={P,x:m.x+Math.cos(a)*d,z:m.z+Math.sin(a)*d,h:0,down:0,age:0,cd:0,gone:false};P.root.position.set(G0.x,0,G0.z);scene.add(P.root);
+function hqGoon(){const m=HQ.mk;if(!m)return;let sx=0,sz=0;for(let t=0;t<12;t++){const a=Math.random()*6.28,d=rnd(14,20);sx=player.x+Math.cos(a)*d;sz=player.z+Math.sin(a)*d;let bad=false;for(const s of W.solids)if(s.x1>sx-1&&s.x0<sx+1&&s.z1>sz-1&&s.z0<sz+1){bad=true;break;}if(!bad)break;}
+  const P=makePerson({shirt:0x8a1a1a,pants:0x222222,cap:0x330000});const G0={P,x:sx,z:sz,h:0,down:0,age:0,cd:1,gone:false,hp:2,stun:0};hqGoonBar(G0);P.root.position.set(G0.x,0,G0.z);scene.add(P.root);
   const tg=textSprite('Crimson Crew','#ff7070',0.34);tg.position.y=2.3;P.root.add(tg);
   G0.xt={get on(){return !G0.gone&&G0.down<=0;},get x(){return G0.x;},y:1,get z(){return G0.z;},r:0.7,hh:1.1,hit(){hqGoonHit(G0);}};XT.push(G0.xt);HQ.goons.push(G0);}
-function hqGoonHit(g){if(g.down>0)return;g.down=2.2;g.P.root.rotation.z=1.4;popText(pick(['OOF!','BONK!','MY CAP!']),g.x,2.5,g.z,'#ff8040',0.9);HQ.cnt++;const s=HQ.info&&HQ.info.steps[HQ.st];if(s&&s.k==='bonk'&&HQ.cnt>=s.n)hqNext();}
+function hqGoonBar(g){const bg=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:0x222222}));bg.scale.set(0.9,0.12,0.05);bg.position.y=2.1;const fg=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:0xff4040}));fg.scale.set(0.84,0.08,0.06);fg.position.y=2.1;g.P.root.add(bg);g.P.root.add(fg);g.bar=fg;}
+function hqGoonBarSet(g){if(g.bar){const f=Math.max(0,g.hp/2);g.bar.scale.x=0.84*f+0.001;g.bar.position.x=-0.42*(1-f);}}
+function hqGoonHit(g){if(g.down>0)return;g.hp--;hqGoonBarSet(g);if(g.hp>0){g.stun=0.7;popText(pick(['OOF!','OW!','BONK!']),g.x,2.5,g.z,'#ffb060',0.8);return;}g.down=2.2;g.P.root.rotation.z=1.4;popText(pick(['OOF!','BONK!','MY CAP!']),g.x,2.5,g.z,'#ff8040',0.9);HQ.cnt++;const s=HQ.info&&HQ.info.steps[HQ.st];if(s&&s.k==='bonk'&&HQ.cnt>=s.n)hqNext();}
 function hqGoonDrop(g){g.gone=true;const i=XT.indexOf(g.xt);if(i>=0)XT.splice(i,1);try{scene.remove(g.P.root);}catch(e){}}
+function hqStep(g,dx,dz){const mv=Math.hypot(dx,dz);const tryM=(mx,mz)=>{const q={x:g.x+mx,z:g.z+mz};collide(q,0.4,1.7);return q;};
+  let q=tryM(dx,dz);if(Math.hypot(q.x-g.x,q.z-g.z)<mv*0.5){const a=tryM(dx,0),b=tryM(0,dz);const da=Math.hypot(a.x-g.x,a.z-g.z),db=Math.hypot(b.x-g.x,b.z-g.z);
+    if(Math.max(da,db)>mv*0.5)q=da>db?a:b;else{if(!g.sd)g.sd=Math.random()<0.5?1:-1;const px=-dz*g.sd,pz=dx*g.sd;q=tryM(px*2,pz*2);}}
+  g.x=q.x;g.z=q.z;}
 function hqGoonTick(g,dt){if(g.down>0){g.down-=dt;if(g.down<=0.4){g.gone=true;}return;}const pl=G.car||player;const d=Math.hypot(pl.x-g.x,pl.z-g.z);
-  if(d<32&&d>1.6){const a=Math.atan2(pl.x-g.x,pl.z-g.z);g.h=a;const q={x:g.x+Math.sin(a)*3.2*dt,z:g.z+Math.cos(a)*3.2*dt};collide(q,0.4,0);g.x=q.x;g.z=q.z;try{animPerson(g.P,G.t*8,0.8,dt,true);}catch(e){}}
-  g.cd-=dt;if(d<1.8&&g.cd<=0&&!G.car){g.cd=2.4;player.hp-=2;popText('POKE!',g.x,2.5,g.z,'#ff8040',0.7);}
+  if(g.stun>0){g.stun-=dt;g.P.root.position.set(g.x,Math.max(heightAt(g.x,g.z),0),g.z);return;}
+  if(d<45&&d>1.7){let tx=pl.x,tz=pl.z;const a=Math.atan2(tx-g.x,tz-g.z);g.h=a;hqStep(g,Math.sin(a)*3.9*dt,Math.cos(a)*3.9*dt);try{animPerson(g.P,G.t*9,0.9,dt,true);}catch(e){}}
+  g.cd-=dt;if(d<2.1&&g.cd<=0&&!G.car&&player.state==='foot'){g.cd=2.6;player.hp-=4;popText('BONK!',g.x,2.5,g.z,'#ff8040',0.9);try{knockPlayer(0.8,g.x,g.z);}catch(e){}}
   g.P.root.position.set(g.x,Math.max(heightAt(g.x,g.z),0),g.z);g.P.root.rotation.y=g.h;}
 // ---- boss
 function hqBoss(){const B=HQ.info.boss;const pl=player;const a=Math.random()*6.28;const P=makePerson({shirt:B.col,pants:0x222233,cap:B.col,skin:0xe0b090});P.root.scale.setScalar(1.7);
@@ -13390,7 +13398,7 @@ function hqTick(dt){if(!G.started)return;HQ.t+=dt;if(!HQ.sv){HQ.sv=1;try{hqStart
   hqBossTick(dt);
   if(s&&HQ.mk){const d=Math.hypot(pl.x-HQ.mk.x,pl.z-HQ.mk.z);
     if(s.k==='goto'&&d<HQ.mk.r+2)hqNext();
-    else if(s.k==='bonk'){HQ.cd-=dt;if(d<45&&HQ.goons.filter(g=>!g.gone&&g.down<=0).length<3&&HQ.cd<=0){HQ.cd=2.5;hqGoon();}}
+    else if(s.k==='bonk'){HQ.cd-=dt;if(d<45&&HQ.goons.filter(g=>!g.gone&&g.down<=0).length<4&&HQ.cd<=0){HQ.cd=1.8;hqGoon();}}
     else if(s.k==='hold'&&d<HQ.mk.r+1.5&&!holdAct&&!G.car&&player.state==='foot'){hint('Press E: '+(s.label||'Do it'));if(pressed('KeyE')||Touch.useP){Touch.useP=false;holdAct={kind:'hq',d:HQ.mk,t:0,need:s.sec,label:s.label||'Working...'};$('bar').classList.remove('hide');if(s.wanted)setWantedAtLeast(s.wanted,'Guards spotted you!');}}}
   if(s&&s.k==='event'&&HQ.ev>0)hqNext();
   hqHud();}
@@ -13413,7 +13421,7 @@ function hqInit(){
 // ---- Crimson Crew clubhouse: the REAL turf for chapter 1 (a yard with a shack, fence, flags and a sign), not a random door
 function hqTurf(){if(HQ.turf!==undefined)return HQ.turf;HQ.turf=null;
   try{const free=(x,z)=>{if(typeof CLK!=='undefined'&&Math.hypot((x-CLK.x)/(CLK.rx+16),(z-CLK.z)/(CLK.rz+16))<1)return false;if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.R+20)return false;if(Math.abs(heightAt(x,z))>0.3)return false;for(const s of W.solids)if(s.x1>x-17&&s.x0<x+17&&s.z1>z-17&&s.z0<z+17)return false;return true;};
-    let best=null;for(let r=285;r<=345&&!best;r+=15)for(let k=0;k<24&&!best;k++){const a=Math.PI*1.1+k*Math.PI*2/24;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(free(x,z))best={x,z};}
+    let best=null;{const bk=W.interact.find(o=>o.kind==='bank');if(bk){for(const c of[[0,-16],[-24,-16],[24,-16],[0,-8],[0,-24]]){let ok=true;for(const s of W.solids)if(s.x1>c[0]-11&&s.x0<c[0]+11&&s.z1>c[1]-11&&s.z0<c[1]+11){ok=false;break;}if(ok){best={x:c[0],z:c[1]};break;}}}}for(let r=285;r<=345&&!best;r+=15)for(let k=0;k<24&&!best;k++){const a=Math.PI*1.1+k*Math.PI*2/24;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(free(x,z))best={x,z};}
     if(!best)return null;const X=best.x,Z=best.z;try{hHideTrees(X-14,Z-14,X+14,Z+14);}catch(e){}
     const g=new THREE.Group();g.position.set(X,0,Z);scene.add(g);const L=(h)=>alLin(h);
     alBox(20,0.12,20,0x4a3a3a,0,0.06,0,g);
@@ -15022,7 +15030,7 @@ function sepTick(dt){if(!G.started||G.paused)return;dt=Math.min(dt,0.1);const L=
       const push=Math.min(0.07,(min-d)*Math.min(1,dt*9)*0.5);a.o.x-=nx*push;a.o.z-=nz*push;b.o.x+=nx*push;b.o.z+=nz*push;moved.add(a);moved.add(b);}
     if(pl){const dx=a.o.x-pl.x,dz=a.o.z-pl.z;const min=a.r+0.45;const d=Math.hypot(dx,dz);if(d<min&&d>0.001){const push=Math.min(0.07,(min-d)*Math.min(1,dt*9));a.o.x+=dx/d*push;a.o.z+=dz/d*push;moved.add(a);}}
     if(a.k==='rob')moved.add(a);}
-  for(const a of moved){const q={x:a.o.x,z:a.o.z};try{collide(q,a.k==='pet'?0.5:0.4,0);}catch(e){continue;}a.o.x=q.x;a.o.z=q.z;if(a.root&&a.root.position){a.root.position.x=q.x;a.root.position.z=q.z;}}}
+  for(const a of moved){const q={x:a.o.x,z:a.o.z};try{collide(q,a.k==='pet'?0.5:0.4,a.k==='rob'?1.7:0);}catch(e){continue;}a.o.x=q.x;a.o.z=q.z;if(a.root&&a.root.position){a.root.position.x=q.x;a.root.position.z=q.z;}}}
 function sepInit(){const _w=wepTick;wepTick=function(dt){_w(dt);try{sepTick(dt);}catch(e){if(!SEP.err){SEP.err=1;console.warn('sep',e);}}};}
 
 // ===== STREET EVENTS (v246, Irfan: "even with the goal why it feels boring"). Surprises while you roam: gang ambush and a runaway thief. Bloodless, funny, short. =====
@@ -15031,13 +15039,13 @@ function ambuPerson(col,name,x,z){const P=makePerson({shirt:col,pants:0x222222,c
 function ambuMk(o){o.xt={get on(){return !o.gone&&o.down<=0;},get x(){return o.x;},y:1,get z(){return o.z;},r:0.75,hh:1.1,hit(){ambuHit(o);}};XT.push(o.xt);}
 function ambuDrop(o){o.gone=true;const i=XT.indexOf(o.xt);if(i>=0)XT.splice(i,1);try{scene.remove(o.P.root);}catch(e){}}
 function ambuEnd(msg,col){const E=AMBU.ev;if(!E)return;for(const o of E.list)ambuDrop(o);AMBU.ev=null;AMBU.t=rnd(70,110);if(msg)feed(msg,col||'#ffe9a8');}
-function ambuHit(o){if(o.down>0||!AMBU.ev)return;o.down=2.5;o.P.root.rotation.z=1.4;const E=AMBU.ev;
+function ambuHit(o){if(o.down>0||!AMBU.ev)return;if(AMBU.ev.kind==='gang'){o.hp--;hqGoonBarSet(o);if(o.hp>0){o.stun=0.7;popText(pick(['OOF!','OW!','BONK!']),o.x,2.5,o.z,'#ffb060',0.8);return;}}o.down=2.5;o.P.root.rotation.z=1.4;const E=AMBU.ev;
   popText(pick(E.kind==='thief'?['MY BAG!','OOF!','NOOO!']:['OOF!','BONK!','MY CAP!']),o.x,2.5,o.z,'#ff8040',0.9);
   if(E.kind==='thief'){cash(90,o.x,o.z);try{hrAddXp(3);}catch(e){}ambuEnd('You got the stolen bag back! +$90','#7dff7d');}
   else if(E.list.every(g=>g.down>0||g.gone)){cash(70,o.x,o.z);try{hrAddXp(4);}catch(e){}setTimeout(()=>ambuEnd('The Crimson Crew ran home. +$70','#7dff7d'),900);}}
 function ambuStart(){const pl=player;if(G.car)return false;
   const ambush=Math.random()<0.6,list=[];const a0=Math.random()*6.28;
-  if(ambush){for(let i=0;i<3;i++){const a=a0+i*0.9,d=rnd(16,22);const x=pl.x+Math.cos(a)*d,z=pl.z+Math.sin(a)*d;const P=ambuPerson(0x8a1a1a,'Crimson Crew',x,z);const o={P,x,z,h:0,down:0,cd:1+i*0.5,gone:false};ambuMk(o);list.push(o);}
+  if(ambush){for(let i=0;i<3;i++){const a=a0+i*0.9,d=rnd(16,22);const x=pl.x+Math.cos(a)*d,z=pl.z+Math.sin(a)*d;const P=ambuPerson(0x8a1a1a,'Crimson Crew',x,z);const o={P,x,z,h:0,down:0,cd:1+i*0.5,gone:false,hp:2,stun:0};hqGoonBar(o);ambuMk(o);list.push(o);}
     AMBU.ev={kind:'gang',list,age:0};feed('Crimson Crew ambush! Bonk all three.','#ff9070');}
   else{const d=rnd(20,26);const x=pl.x+Math.cos(a0)*d,z=pl.z+Math.sin(a0)*d;const P=ambuPerson(0x2a2a2a,'Bag Thief',x,z);const bag=box(0.4,0.4,0.25,0xffd21f,0,1.0,-0.3,P.root);const o={P,x,z,h:0,down:0,cd:0,gone:false};ambuMk(o);list.push(o);
     AMBU.ev={kind:'thief',list,age:0};feed('A thief grabbed a bag and ran! Catch and bonk them.','#ff9070');}
@@ -15047,10 +15055,11 @@ function ambuTick(dt){if(!G.started||G.paused)return;const E=AMBU.ev;
     if(AMBU.t<=0){if(busy||inZoneAny())AMBU.t=8;else if(ambuStart())AMBU.n++;else AMBU.t=8;}return;}
   E.age+=dt;const pl=player;
   for(const o of E.list){if(o.gone)continue;const d=Math.hypot(pl.x-o.x,pl.z-o.z);
+    if(o.stun>0){o.stun-=dt;continue;}
     if(o.down>0){o.down-=dt;o.P.root.position.set(o.x,Math.max(heightAt(o.x,o.z),0),o.z);if(E.kind==='gang'&&o.down<=0.3&&false)o.gone=true;continue;}
     let dir;if(E.kind==='thief')dir=Math.atan2(o.x-pl.x,o.z-pl.z);else dir=Math.atan2(pl.x-o.x,pl.z-o.z);
-    const sp=E.kind==='thief'?(d<30?5.6:0):3.3;if(sp>0&&(E.kind==='thief'||d>1.6)){o.h=dir;const q={x:o.x+Math.sin(dir)*sp*dt,z:o.z+Math.cos(dir)*sp*dt};collide(q,0.4,0);o.x=q.x;o.z=q.z;try{animPerson(o.P,G.t*9,0.9,dt,true);}catch(e){}}
-    o.cd-=dt;if(E.kind==='gang'&&d<1.8&&o.cd<=0){o.cd=2.4;player.hp-=3;popText('POKE!',o.x,2.5,o.z,'#ff8040',0.7);}
+    const sp=E.kind==='thief'?(d<30?5.6:0):3.3;if(sp>0&&(E.kind==='thief'||d>1.7)){o.h=dir;hqStep(o,Math.sin(dir)*sp*dt,Math.cos(dir)*sp*dt);try{animPerson(o.P,G.t*9,0.9,dt,true);}catch(e){}}
+    o.cd-=dt;if(E.kind==='gang'&&d<2.1&&o.cd<=0&&player.state==='foot'){o.cd=2.6;player.hp-=4;popText('BONK!',o.x,2.5,o.z,'#ff8040',0.9);try{knockPlayer(0.8,o.x,o.z);}catch(e){}}
     o.P.root.position.set(o.x,Math.max(heightAt(o.x,o.z),0),o.z);o.P.root.rotation.y=o.h;}
   const far=Math.min(...E.list.filter(o=>!o.gone).map(o=>Math.hypot(pl.x-o.x,pl.z-o.z)),999);
   if(E.age>(E.kind==='thief'?40:60)||far>70||G.car||G.wanted>=3){ambuEnd(E.kind==='thief'?'The thief got away...':null);}}
