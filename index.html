@@ -7809,6 +7809,19 @@ function cheaterDeco(P){const B=P.body,H=P.head,F=0.183,BK=-0.183;
 setInterval(()=>{try{if(CX.trial&&!SAVE.cheater&&performance.now()>CX.trial)cxTrialEnd();}catch(e){}},500);
 
 
+// ===== Save to file / Load from file (2026-12-21) =====
+// Exports the SIGNED save text. Import only accepts text whose signature matches (so editing the file = rejected).
+function sfExport(){try{save();const x=localStorage.getItem(gK()+'x');if(!x){showMsg('Nothing to save yet.');return;}
+  const blob=new Blob([x],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hood-guys-save.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);showMsg('Save file downloaded. Keep it safe!');}catch(e){showMsg('Could not save the file.');}}
+function sfImport(){const inp=document.createElement('input');inp.type='file';inp.accept='.txt,text/plain';inp.onchange=()=>{const f=inp.files&&inp.files[0];if(!f)return;if(f.size>3e6){showMsg('That file is too big.');return;}
+  const r=new FileReader();r.onload=()=>{try{const xx=String(r.result||'');const i=xx.indexOf('|');const xs=xx.slice(0,i),xj=xx.slice(i+1);
+    if(i<=0||xs!==gSig(xj)){showMsg('That is not a real Hood Guys save file.');return;}
+    const o=JSON.parse(xj);if(!o||typeof o!=='object'||typeof o.cash!=='number'){showMsg('That save file looks broken.');return;}
+    gWrite(xj);MD.dead=true;showMsg('Save loaded! Restarting...');setTimeout(()=>location.reload(),900);}catch(e){showMsg('Could not read that file.');}};r.readAsText(f);};inp.click();}
+{const _p=pausePanel;pausePanel=function(){const r=_p.apply(this,arguments);try{const c=document.querySelector('#pnl .box > div');if(c){
+  row(c,'Save to a file','Download your progress so you can keep a copy','Save file','g',sfExport);
+  row(c,'Load from a file','Pick a save file you saved before','Load file','b',sfImport);}}catch(e){}return r;};}
+
 // ===== GAME MODES (2026-12-06) =====
 // Pick a mode on the main menu (MODES button). Every mode except Free Roam is unlocked with WINS.
 // Wins = badges earned (in Free Roam and in modes, Hardcore badges count double, Creative never counts) + 3 for every mode won.
