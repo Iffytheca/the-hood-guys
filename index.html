@@ -15149,6 +15149,23 @@ function cldTick(dt){if(!G.started)return;if(!CLD.built)cldBuild();const hr=G.ti
   CLD.rain=rain;}
 {const _w=wepTick;wepTick=function(dt){_w(dt);try{cldTick(dt);}catch(e){if(!CLD.err){CLD.err=1;console.warn('clouds',e);}}};}
 
+// ===== NIGHT LIGHTS FOR EVERY TOWN (Irfan 2026-12-21: other towns should light up like Hood City) =====
+// Red Cap City, Blue Cap City, Tutu City and Hood Heights get street lamps (the same glowing lamp material as Hood City) and glowing windows at night.
+const NL={t:0,done:false,n:0};
+function nlRegions(){return[{x0:1800,x1:3400,z0:-200,z1:200,name:'red',ox:2600,oz:0,H:180},{x0:-5200,x1:-3600,z0:-200,z1:200,name:'blue',ox:-4400,oz:0,H:180},{x0:-200,x1:200,z0:3600,z1:5200,name:'tutu',ox:0,oz:4400,H:180}];}
+function nlBuild(){const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),P=new THREE.Vector3();const poles=[];
+  for(const r of[[2600,0],[-4400,0],[0,4400]]){const OX=r[0],OZ=r[1];for(let i=0;i<5;i++)for(let j=0;j<5;j++){const bx=OX-180+36+72*i,bz=OZ-180+36+72*j;for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]])poles.push([bx+sx*30,bz+sz*30]);}}
+  // Hood Heights: along its main streets
+  for(let x=1020;x<=1440;x+=60)for(const z of[-330,-110,110,330])poles.push([x,z]);
+  const CYLG=new THREE.CylinderGeometry(0.15,0.15,1,6);const pm=new THREE.InstancedMesh(CYLG,new THREE.MeshLambertMaterial({color:0x4a4d52}),poles.length),hm=new THREE.InstancedMesh(BOX,lampMat,poles.length);
+  poles.forEach(([x,z],k)=>{P.set(x,3.5,z);S.set(1,7,1);M.compose(P,Q,S);pm.setMatrixAt(k,M);P.set(x,7,z);S.set(0.9,0.3,0.9);M.compose(P,Q,S);hm.setMatrixAt(k,M);});
+  for(const m of[pm,hm]){m.frustumCulled=false;scene.add(m);}NL.n=poles.length;
+  // glowing windows: buildings in the far towns and Hood Heights reuse their window texture as a night glow
+  const seen=new Set();const inR=(x,z)=>(x>1800&&x<3400&&Math.abs(z)<220)||(x<-3600&&x>-5200&&Math.abs(z)<220)||(z>3600&&z<5200&&Math.abs(x)<220)||(x>980&&x<1480&&Math.abs(z)<380);
+  scene.traverse(o=>{if(!o.isMesh||!o.material)return;const m=o.material;if(Array.isArray(m)||!m.map||!m.isMeshLambertMaterial||seen.has(m)||LIT_MATS.includes(m))return;const p=new THREE.Vector3();o.getWorldPosition(p);if(!inR(p.x,p.z))return;if(m.map.image&&m.map.image.height<64)return;seen.add(m);m.emissiveMap=m.map;m.emissive=new THREE.Color(0xc8a060);m.emissiveIntensity=0;m.needsUpdate=true;LIT_MATS.push(m);});
+  NL.glow=seen.size;}
+{const _w=wepTick;wepTick=function(dt){_w(dt);if(!G.started||NL.done)return;NL.t+=dt;if(NL.t>6){NL.done=true;try{nlBuild();}catch(e){console.warn('nightlights',e);}}};}
+
 // =====================================================================================
 // HOOD MALL TOP FLOOR (Irfan 2026-12-11: "mall upper section why cant enter there please let me enter there").
 // Before, the 2nd floor was only a painted balcony. Now: an escalator on each side, a walkable balcony,
