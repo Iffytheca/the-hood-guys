@@ -13180,6 +13180,57 @@ function spInit(){
   {const _w=wepTick;wepTick=function(dt){_w(dt);try{spTick(dt);}catch(e){if(!SP.err){SP.err=1;console.warn('spray',e);}}};}
 }
 
+// MORE BRIDGES (Irfan 2026-12-21: "add actual bridges and a lake the bridge cross it"): two more real bridges over the Hood Lake,
+// parallel to the old wooden one. South: a wide stone ROAD bridge (cars + people, arches underneath). North: a red steel TRUSS bridge.
+const BR2=[
+ {name:'HOOD ROAD BRIDGE',dz:46,w:9,y:2.6,ramp:12,deck:0x8a8a92,side:0xb0aca0,rail:0x6e6a62,arch:true,truss:false},
+ {name:'STEEL ARCH BRIDGE',dz:-46,w:5,y:3.4,ramp:12,deck:0x5a5e66,side:0xc83a2a,rail:0xc83a2a,arch:false,truss:true}];
+function br2Y(b,x,z){if(Math.abs(z-b.z)>b.w/2+0.2||x<b.x0||x>b.x1)return 0;return b.y*Math.min(1,Math.min(x-b.x0,b.x1-x)/b.ramp);}
+function br2Build(b){const L=b.x1-b.x0,cx=(b.x0+b.x1)/2,z=b.z,deck=alLin(b.deck),side=alLin(b.side),rail=alLin(b.rail);
+  const mid=new THREE.Mesh(BOX,deck);mid.scale.set(L-2*b.ramp,0.5,b.w);mid.position.set(cx,b.y-0.25,z);mid.receiveShadow=true;scene.add(mid);
+  const ang=Math.atan2(b.y,b.ramp),rl=Math.hypot(b.ramp,b.y);for(const s of[-1,1]){const r=new THREE.Mesh(BOX,deck);r.scale.set(rl,0.5,b.w);r.position.set(b.x0*(s<0?1:0)+b.x1*(s>0?1:0)-s*b.ramp/2,b.y/2-0.25,z);r.rotation.z=-s*ang*-1*-1;scene.add(r);}
+  // lane stripe on road bridge
+  if(b.arch){const st=new THREE.Mesh(BOX,alLin(0xf2e08a));st.scale.set(L-2*b.ramp,0.02,0.15);st.position.set(cx,b.y+0.02,z);scene.add(st);}
+  // side walls / rails
+  const mp=MB();
+  for(const s of[-1,1])for(let x=b.x0;x<b.x1;x+=3){const xe=Math.min(x+3,b.x1);const ya=br2Y(b,x,z),yb=br2Y(b,xe,z);const r=new THREE.Mesh(BOX,side);const len=Math.hypot(xe-x,yb-ya);r.scale.set(len,b.arch?0.9:0.2,b.arch?0.5:0.2);r.position.set((x+xe)/2,(ya+yb)/2+(b.arch?0.65:1.1),z+s*(b.w/2-0.1));r.rotation.z=Math.atan2(yb-ya,xe-x);scene.add(r);}
+  if(b.truss){ // red steel frame on the flat middle: posts + top beams + X braces
+    const x0=b.x0+b.ramp+2,x1=b.x1-b.ramp-2;for(let x=x0;x<=x1;x+=5)for(const s of[-1,1])alBox(0.3,3.6,0.3,rail,x,b.y+1.8,z+s*(b.w/2-0.15));
+    for(const s of[-1,1]){alBox(x1-x0,0.3,0.3,rail,(x0+x1)/2,b.y+3.6,z+s*(b.w/2-0.15));
+      for(let x=x0;x<x1;x+=5){const d=new THREE.Mesh(BOX,rail);d.scale.set(Math.hypot(5,3.4),0.16,0.16);d.position.set(x+2.5,b.y+1.8,z+s*(b.w/2-0.15));d.rotation.z=Math.atan2(3.4,5)*((Math.round((x-x0)/5)%2)?-1:1);scene.add(d);}}
+    for(let x=x0;x<=x1;x+=10)alBox(0.2,0.2,b.w,rail,x,b.y+3.55,z);}
+  if(b.arch){ // stone arches: columns and a rounded curve of boxes under the deck
+    for(let x=b.x0+b.ramp+6;x<b.x1-b.ramp-5;x+=16){for(const s of[-1,1])alBox(1.6,b.y+1.8,1.6,side,x,(b.y-1.8)/2-0.1,z+s*(b.w/2-1));alBox(2.6,0.9,b.w,side,x,b.y-0.9,z);}
+    for(let x=b.x0+b.ramp+6;x<b.x1-b.ramp-5;x+=8)for(const s of[-1,1]){const l=alBox(0.35,1.4,0.35,0x2a2a2e,x,b.y+1.4,z+s*(b.w/2-0.3));const bb=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:0xfff2c0}));bb.scale.setScalar(0.28);bb.position.set(x,b.y+2.25,z+s*(b.w/2-0.3));scene.add(bb);}}
+  // solids: side rails so you cannot walk off the sides
+  for(const s of[-1,1])addSolid(b.x0+b.ramp,z+s*(b.w/2+0.05)-0.15,b.x1-b.ramp,z+s*(b.w/2+0.05)+0.15,b.y+1.0,'rail');
+  const sg=makeSign(b.name,b.truss?'#7a1a10':'#555560','#ffe9a8',5,0.9);sg.position.set(b.x0-1.5,3,z);sg.rotation.y=-Math.PI/2;scene.add(sg);}
+function br2Init(){const _t=wepTick;let done=false;wepTick=function(dt){_t(dt);if(done||!G.started)return;done=true;try{
+  for(const c of BR2){const dz=c.dz,hl=Math.sqrt(LAKE.R*LAKE.R-dz*dz);c.z=LAKE.z+dz;c.x0=LAKE.x-hl-10;c.x1=LAKE.x+hl+10;br2Build(c);}
+  const _h=heightAt;heightAt=function(x,zz){let h=_h(x,zz);for(const c of BR2){if(Math.abs(zz-c.z)<c.w/2+0.2&&x>c.x0&&x<c.x1){const y=br2Y(c,x,zz);if(y>h||inLake(x,zz,0))h=Math.max(h,y);}}return h;};
+}catch(e){console.warn('bridges2',e);}};}
+
+// FUNNY PHYSICS (Irfan 2026-12-21): bouncy trampoline pads (they launch you, cars and peds), and extra-silly launches when people get bonked. Bloodless, nobody hurt.
+const BO={pads:[],cd:0,err:0,built:false};
+function boBuild(){const rot=[0xff3b8a,0x2fd0ff,0xffd21f,0x6cff4a,0xb45cff];let n=0;
+  for(let k=0;k<40&&BO.pads.length<8;k++){const a=k*0.9+0.4,R=LAKE.R+16+(k%3)*6,x=LAKE.x+Math.cos(a)*R,z=LAKE.z+Math.sin(a)*R;
+    if(solidHeightAt(x,z)>0.5||inLake(x,z,-4)||onRoad(x,z))continue;if(BO.pads.some(p=>Math.hypot(p.x-x,p.z-z)<12))continue;
+    const g=new THREE.Group();g.position.set(x,Math.max(heightAt(x,z),0),z);const c=rot[n%rot.length];n++;
+    const base=alBox(3.2,0.45,3.2,0x2a2a30,0,0.22,0,g),top=alBox(2.6,0.2,2.6,c,0,0.52,0,g);for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]])alBox(0.3,0.5,0.3,0x777780,sx*1.3,0.25,sz*1.3,g);
+    scene.add(g);BO.pads.push({x,z,g,top,sq:0,y:g.position.y});}
+  const sg=makeSign('TRAMPOLINES','#2a2a30','#ffe9a8',3.6,0.7);sg.position.set(LAKE.x,3,LAKE.z-LAKE.R-12);scene.add(sg);}
+function boTick(dt){if(!G.started)return;if(!BO.built){BO.built=true;boBuild();}
+  if(BO.cd>0)BO.cd-=dt;
+  for(const p of BO.pads){if(p.sq>0){p.sq-=dt;const k=Math.max(0,p.sq/0.5);p.top.position.y=0.52-0.18*Math.sin(k*3.1)*1;p.top.scale.y=0.2*(1+0.0);}
+    if(dist2(p.x,p.z,player.x,player.z)<1.7*1.7&&G.car==null&&player.state==='foot'&&player.y<p.y+1.1&&BO.cd<=0){player.vy=17;player.y=p.y+0.9;BO.cd=0.35;p.sq=0.5;popText(pick(['BOING!','WHEEE!','BOYOYOING!']),player.x,3,player.z,'#ffe14a',1);try{SFX.bonk&&SFX.bonk();}catch(e){}}
+    for(const v of V){if(v.broken||v.vy===undefined||v.type==='plane'||v.y>p.y+1.2)continue;if(dist2(p.x,p.z,v.x,v.z)<2.2*2.2&&!(v.boT>G.t)){v.boT=G.t+1.2;v.vy=13;v.air=0.001;v.y+=0.4;p.sq=0.5;popText('BOING!',v.x,3.4,v.z,'#ffe14a',1);}}
+    for(const q of PEDS){if(q.state==='fly'||q.state==='down'||q.state==='up'||q.kind==='cop'&&false)continue;if(dist2(p.x,p.z,q.x,q.z)<1.6*1.6&&!(q.boT>G.t)){q.boT=G.t+1.5;p.sq=0.5;try{knockPed(q,rnd(-2,2),15,rnd(-2,2));}catch(e){}popText('WHEEE!',q.x,3,q.z,'#ffe14a',0.9);}}}}
+function boInit(){
+  {const _k=knockPed;knockPed=function(p,vx,vy,vz,why){// silly launch: bonked people fly a bit higher and call out
+    const k=(p&&p.kind!=='cop'&&vy>3&&vy<14)?1.35:1;const r=_k.call(this,p,vx*1.1,vy*k,vz*1.1,why);if(k>1&&p&&G.t>(BO.sT||0)){BO.sT=G.t+1.4;popText(pick(['BOINK!','WHEEEE!','NOT AGAIN!','SPROING!','I BELIEVE I CAN FLY!']),p.x,3.4,p.z,'#ffe14a',0.9);}return r;};}
+  {const _w=wepTick;wepTick=function(dt){_w(dt);try{boTick(dt);}catch(e){if(!BO.err){BO.err=1;console.warn('boing',e);}}};}
+}
+
 // 40 MORE REAL GUNS (v176, Irfan 2026-12-18 "hundreds of real guns, realistic models"). Models: Quaternius "Guns Pack 50" CC0 (guns/g50_*.glb, embedded by build.py).
 // Names are the real gun each model is shaped like. Stats follow the gun type. Models load through realguns.js (RG_FIT).
 const G50=[
@@ -17000,7 +17051,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   for(const v of V)if(v.forSale&&SAVE.cars.includes(v.type))v.owned=true;
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   G.paused=false;}
-function init(){try{magInit();}catch(e){console.warn('mag',e);}try{bluPre();grnPre();tuPre();hcPre();}catch(e){console.warn('bluPre',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}try{hg23Init();}catch(e){console.warn('hg23',e);}try{fdInit();}catch(e){console.warn('fd',e);}try{bmInit();}catch(e){console.warn('bm',e);}try{c2Init();}catch(e){console.warn('c2',e);}try{mpInit();}catch(e){console.warn('mp',e);}try{ctInit();}catch(e){console.warn('court',e);}try{hrInit();try{spInit();}catch(e){console.warn('sp',e);}}catch(e){console.warn('hoodrep',e);}try{offInit();}catch(e){console.warn('off',e);}try{rmInit();kbInit();alInit();cx2Init();bluInit();grnInit();tuInit();msInit();hcSetup();}catch(e){console.warn('rm',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){try{magInit();}catch(e){console.warn('mag',e);}try{bluPre();grnPre();tuPre();hcPre();}catch(e){console.warn('bluPre',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}try{hg23Init();}catch(e){console.warn('hg23',e);}try{fdInit();}catch(e){console.warn('fd',e);}try{bmInit();}catch(e){console.warn('bm',e);}try{c2Init();}catch(e){console.warn('c2',e);}try{mpInit();}catch(e){console.warn('mp',e);}try{ctInit();}catch(e){console.warn('court',e);}try{hrInit();try{spInit();br2Init();boInit();}catch(e){console.warn('sp',e);}}catch(e){console.warn('hoodrep',e);}try{offInit();}catch(e){console.warn('off',e);}try{rmInit();kbInit();alInit();cx2Init();bluInit();grnInit();tuInit();msInit();hcSetup();}catch(e){console.warn('rm',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
