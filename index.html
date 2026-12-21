@@ -73,7 +73,7 @@ button{font:inherit;color:#fff;cursor:pointer;border:0}
 @media (max-width:860px){#menu{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "g" "s" "b" "m" "k";justify-items:center;text-align:center;row-gap:10px;align-content:start}#menu h1{align-self:center}#hgGuy{width:min(240px,60vw)}#menu .mbtns{justify-content:center}#menu .sub{font-size:15px}}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
 #money{position:absolute;top:10px;right:14px;font:900 30px Impact,"Arial Black",sans-serif;color:#7dff7d;text-shadow:0 2px 0 #000,0 0 8px #000}
-#stars{position:absolute;top:48px;right:14px;display:flex;gap:4px;filter:drop-shadow(0 1px 1.5px #000) drop-shadow(0 0 1px #000)}
+#stars{position:absolute;top:48px;right:22px;display:flex;gap:4px;filter:drop-shadow(0 1px 1.5px #000) drop-shadow(0 0 1px #000)}
 #stars .st{width:26px;height:26px;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);background:#b8c0d4a0}
 #stars .st.on{background:#ffd21f;box-shadow:0 0 6px #fff}
 #stars.flash .st.on{animation:fl .5s infinite}
@@ -81,7 +81,7 @@ button{font:inherit;color:#fff;cursor:pointer;border:0}
 #hp{position:absolute;top:84px;right:14px;width:160px;height:12px;background:#0008;border:2px solid #000;border-radius:6px;overflow:hidden}
 #hp i{display:block;height:100%;background:linear-gradient(#7dff7d,#2fb32f);width:100%}
 #clock{position:absolute;top:102px;right:14px;font-weight:800;font-size:15px;text-shadow:0 2px 2px #000}
-#mini{position:absolute;left:12px;top:12px;width:180px;height:180px;border-radius:50%;border:3px solid #000a;background:#1b2a1b;box-shadow:0 2px 10px #0009}
+#mini{position:absolute;left:20px;top:20px;width:180px;height:180px;border-radius:50%;border:3px solid #000a;background:#1b2a1b;box-shadow:0 2px 10px #0009}
 #msg{position:absolute;top:22%;left:0;right:0;text-align:center;font:900 clamp(26px,6vw,54px) Impact,"Arial Black",sans-serif;color:#ffd21f;text-shadow:0 4px 0 #000,0 0 20px #000;opacity:0;transition:opacity .3s}
 #sub{position:absolute;bottom:22%;left:0;right:0;text-align:center;font-weight:700;font-size:18px;text-shadow:0 2px 3px #000}
 #hint{position:absolute;bottom:14%;left:50%;transform:translateX(-50%);background:#000b;padding:8px 16px;border-radius:20px;font-weight:700;font-size:16px;opacity:0;transition:opacity .2s;white-space:nowrap}
@@ -95,9 +95,9 @@ button{font:inherit;color:#fff;cursor:pointer;border:0}
 #feed{position:absolute;left:14px;top:204px;display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px}
 #feed div{background:#000a;padding:4px 10px;border-radius:8px;animation:fd 4s forwards}
 @keyframes fd{0%{opacity:0;transform:translateX(-20px)}8%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
-#wep{position:absolute;top:128px;right:14px;font:900 17px Impact,"Arial Black",sans-serif;color:#ffd21f;text-shadow:0 2px 0 #000,0 0 6px #000;letter-spacing:1px}
+#wep{position:absolute;top:128px;right:22px;font:900 17px Impact,"Arial Black",sans-serif;color:#ffd21f;text-shadow:0 2px 0 #000,0 0 6px #000;letter-spacing:1px}
 body.gp #obj{opacity:.35}body.gp #hrpill{opacity:0!important}body.msgup #hrpill{opacity:0!important}
-#obj{position:absolute;top:154px;right:14px;max-width:260px;text-align:right;font-size:14px;font-weight:700;color:#ffe9a8;text-shadow:0 2px 2px #000}
+#obj{position:absolute;top:154px;right:22px;max-width:260px;text-align:right;font-size:14px;font-weight:700;color:#ffe9a8;text-shadow:0 2px 2px #000}
 .panel{position:fixed;inset:0;z-index:40;background:#000c;display:flex;align-items:center;justify-content:center;padding:14px}
 .panel .box{background:#1d212c;border:3px solid #ffb347;border-radius:16px;padding:18px;max-width:720px;width:100%;max-height:92vh;overflow:auto;position:relative}
 .panel .x{position:absolute;top:8px;right:10px;background:#c33;width:38px;height:38px;border-radius:50%;font-weight:900;font-size:20px}
@@ -13098,7 +13098,7 @@ function hrTick(dt){if(!G.started)return;HR.t+=dt;const tier=hrTier();
     if(R.st!=='gone2'&&R.st!=='gone'){R.P.root.position.set(R.x,heightAt(R.x,R.z),R.z);R.P.root.rotation.y=R.h;try{animPerson(R.P,HR.t*6,R.down>0?0:0.9,dt,true);}catch(e){}}
     if(R.st==='gone2'||R.age>70||d>130||tier<1){hrRivalDrop(R);HR.rivals.splice(i,1);}}
   // little heat/rank pill (only when something is going on)
-  const show=HR.heat>=10||HR.job;if(!HR.el){const e=document.createElement('div');e.id='hrpill';e.style.cssText='position:fixed;left:50%;top:46px;transform:translateX(-50%);z-index:4;font:700 12px Arial;color:#fff;background:rgba(0,0,0,.55);padding:3px 9px;border-radius:8px;pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .4s';document.body.appendChild(e);HR.el=e;}
+  const show=HR.heat>=10||HR.job;if(!HR.el){const e=document.createElement('div');e.id='hrpill';e.style.cssText='position:fixed;left:50%;top:80px;transform:translateX(-50%);z-index:4;font:700 12px Arial;color:#fff;background:rgba(0,0,0,.55);padding:3px 9px;border-radius:8px;pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .4s';document.body.appendChild(e);HR.el=e;}
   const hidden=BR.in||BC.in||(typeof rccIn==='function'&&rccIn())||HCRT_hide();
   if(show&&!hidden){const t=Math.round(HR.heat)+'|'+(HR.job?1:0)+'|'+hrRank();if(HR.lt!==t){HR.lt=t;HR.el.innerHTML='<span style="color:'+['#7dff7d','#ffe060','#ff9a40','#ff4040'][hrTier()]+'">HEAT: '+HR_TIER[hrTier()]+'</span> | '+HR_RANKS[hrRank()][0]+(HR.job?' | JOB: '+HR.job.name:'');}HR.el.style.opacity=1;}else HR.el.style.opacity=0;
 }
@@ -13393,7 +13393,7 @@ function hqTick(dt){if(!G.started)return;HQ.t+=dt;if(!HQ.sv){HQ.sv=1;try{hqStart
     else if(s.k==='hold'&&d<HQ.mk.r+1.5&&!holdAct&&!G.car&&player.state==='foot'){hint('Press E: '+(s.label||'Do it'));if(pressed('KeyE')||Touch.useP){Touch.useP=false;holdAct={kind:'hq',d:HQ.mk,t:0,need:s.sec,label:s.label||'Working...'};$('bar').classList.remove('hide');if(s.wanted)setWantedAtLeast(s.wanted,'Guards spotted you!');}}}
   if(s&&s.k==='event'&&HQ.ev>0)hqNext();
   hqHud();}
-function hqHud(){let el=HQ.el;if(!el){el=HQ.el=document.createElement('div');el.id='hqhud';el.style.cssText='position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:5;font:700 13px Arial,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000;background:#0009;border:1px solid #ffd06088;border-radius:12px;padding:3px 12px;pointer-events:none;max-width:min(560px,60vw);text-align:center;display:none';document.body.appendChild(el);}
+function hqHud(){let el=HQ.el;if(!el){el=HQ.el=document.createElement('div');el.id='hqhud';el.style.cssText='position:fixed;top:108px;left:50%;transform:translateX(-50%);z-index:5;font:700 13px Arial,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000;background:#0009;border:1px solid #ffd06088;border-radius:12px;padding:3px 12px;pointer-events:none;max-width:min(560px,60vw);text-align:center;display:none';document.body.appendChild(el);}
   const s=HQ.info&&HQ.info.steps[HQ.st];let t='';if(s&&G.started&&!G.paused){t='STORY '+HQ.ch+': '+hqText(s);}if(t!==el._t){el._t=t;el.textContent=t;el.style.display=t?'block':'none';}}
 function hqText(s){if(s.k==='bonk')return s.txt+' ('+HQ.cnt+'/'+s.n+')';if(s.k==='boss')return 'Defeat '+HQ.info.boss.name+'!';return s.txt;}
 function hqPanel(){panel('Hood Story',c=>{const q=hqSv(),I=HQ.info,s=I&&I.steps[HQ.st];
