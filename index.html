@@ -13384,7 +13384,7 @@ function hqGoon(){const m=HQ.mk;if(!m)return;let sx=0,sz=0;for(let t=0;t<12;t++)
   const tg=textSprite('Crimson Crew','#ff7070',0.34);tg.position.y=2.3;P.root.add(tg);
   G0.xt={get on(){return !G0.gone&&G0.down<=0;},get x(){return G0.x;},y:1,get z(){return G0.z;},r:0.7,hh:1.1,hit(){hqGoonHit(G0);}};XT.push(G0.xt);HQ.goons.push(G0);}
 function hqGoonBar(g){const bg=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:0x222222}));bg.scale.set(0.9,0.12,0.05);bg.position.y=2.1;const fg=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:0xff4040}));fg.scale.set(0.84,0.08,0.06);fg.position.y=2.1;g.P.root.add(bg);g.P.root.add(fg);g.bar=fg;}
-function hqGoonBarSet(g){if(g.bar){const f=Math.max(0,g.hp/2);g.bar.scale.x=0.84*f+0.001;g.bar.position.x=-0.42*(1-f);}}
+function hqGoonBarSet(g){if(g.bar){const f=Math.max(0,g.hp/(g.hpMax||2));g.bar.scale.x=0.84*f+0.001;g.bar.position.x=-0.42*(1-f);}}
 function hqGoonHit(g){if(g.down>0)return;g.hp--;hqGoonBarSet(g);if(g.hp>0){g.stun=0.7;popText(pick(['OOF!','OW!','BONK!']),g.x,2.5,g.z,'#ffb060',0.8);return;}g.down=2.2;g.P.root.rotation.z=1.4;popText(pick(['OOF!','BONK!','MY CAP!']),g.x,2.5,g.z,'#ff8040',0.9);HQ.cnt++;const s=HQ.info&&HQ.info.steps[HQ.st];if(s&&s.k==='bonk'&&HQ.cnt>=s.n)hqNext();}
 function hqGoonDrop(g){g.gone=true;const i=XT.indexOf(g.xt);if(i>=0)XT.splice(i,1);try{scene.remove(g.P.root);}catch(e){}}
 function hqStep(g,dx,dz){const mv=Math.hypot(dx,dz);const tryM=(mx,mz)=>{const q={x:g.x+mx,z:g.z+mz};collide(q,0.4,1.7);return q;};
@@ -14540,6 +14540,82 @@ function fvTick(dt){if(!G.started)return;if(!FV.built){if(FV.tryT===undefined)FV
 function fvClear(){for(const p of FV.peds)if(PEDS.includes(p))removePed(p);FV.peds=[];for(const v of FV.cars)if(v!==G.car)removeVehicleSafe(v);FV.cars=[];}
 const FV_JOBS=[{id:'fvvisit',name:'Fairview Visitor',desc:'Visit Fairview, the north-west suburb.',goal:1,reward:150}];
 {const _w=wepTick;wepTick=function(dt){_w(dt);try{fvTick(dt);}catch(e){}};}
+
+// ===== TURF WARS (2026-12-21): take over city blocks from the Crimson Crew, own them, earn money, defend them =====
+// 14 turfs in Westgate and Fairview. E at a flag: fight 3 waves of goons (the last wave has a boss). Owned turfs pay money
+// (collect at any of your flags or in the phone). Now and then the Crew attacks one of your turfs: defend it or lose it.
+const TW={built:false,t:0,tryT:0,flags:[],fight:null,atk:null,atkT:0,cdT:0,gs:[],bannerMats:null};
+function twSv(){sv();if(!SAVE.tw||typeof SAVE.tw!=='object')SAVE.tw={own:{},bank:0,last:0,n:0};return SAVE.tw;}
+function twOwned(){const S=twSv();return Object.keys(S.own).filter(k=>S.own[k]).length;}
+function twBuild(){
+  const blocks=[];for(const[nm,D]of[['Westgate',WG],['Fairview',FV]]){const ok=D.blocks.filter(b=>!b.skip&&!b.park&&!(Math.abs(b.cx-D.cx)<1&&Math.abs(b.cz-D.cz)<40));const pick7=[];for(let i=0;i<ok.length&&pick7.length<7;i+=Math.max(1,Math.floor(ok.length/7)))pick7.push(ok[i]);for(const b of pick7)blocks.push({nm,cx:b.cx,cz:b.cz});}
+  const g=new THREE.Group();g.name='turf';scene.add(g);TW.g=g;
+  const red=new THREE.MeshBasicMaterial({color:0xd02020,fog:false,side:THREE.DoubleSide}),blue=new THREE.MeshBasicMaterial({color:0x2a7ae8,fog:false,side:THREE.DoubleSide});TW.bannerMats={red,blue};
+  blocks.forEach((b,i)=>{const x=b.cx+28.6,z=b.cz+28.6;const id='t'+i;
+    const pole=box(0.25,8,0.25,0x888890,x,4,z,g);const ban=new THREE.Mesh(BOX,red);ban.scale.set(2.6,1.6,0.12);ban.position.set(x+1.4,7,z);g.add(ban);
+    const tag=textSprite('TURF '+(i+1),'#ffffff',0.5);tag.position.set(x,9.4,z);g.add(tag);
+    const it={x,z,r:4,kind:'tw_flag',name:'Turf flag',tw:id};W.interact.push(it);
+    TW.flags.push({id,i,nm:b.nm,cx:b.cx,cz:b.cz,x,z,pole,ban,tag,it});});
+  TW.built=true;twPaint();
+  for(const j of TW_JOBS)if(!JOBS.some(x=>x.id===j.id))JOBS.push(j);}
+const TW_JOBS=[{id:'twcap',name:'Turf Boss',desc:'Take over 5 turfs from the Crimson Crew.',goal:5,reward:600},{id:'twall',name:'Mayor of the Hood',desc:'Own all 14 turfs.',goal:14,reward:5000}];
+function twPaint(){const S=twSv();for(const f of TW.flags){const own=!!S.own[f.id];f.ban.material=own?TW.bannerMats.blue:TW.bannerMats.red;}}
+function twFlag(id){return TW.flags.find(f=>f.id===id);}
+function twLabel(d){if(d.kind!=='tw_flag')return null;const S=twSv(),f=twFlag(d.tw);if(!f)return '';if(TW.fight&&TW.fight.id===f.id)return 'Turf fight! Bonk the goons ('+TW.fight.wave+'/3)';
+  if(S.own[f.id])return (TW.atk&&TW.atk.id===f.id)?'E: DEFEND your turf!':'Your turf (E: collect $'+Math.floor(S.bank)+')';return 'E: Take over this turf ('+f.nm+')';}
+function twPlace(d){if(d.kind!=='tw_flag')return false;const S=twSv(),f=twFlag(d.tw);if(!f)return true;if(TW.fight)return true;
+  if(S.own[f.id]&&!(TW.atk&&TW.atk.id===f.id)){twCollect();return true;}
+  if(G.car||player.state!=='foot'){showMsg('Get out of the car first.',1.5);return true;}
+  if(TW.cdT>0){showMsg('The Crimson Crew is regrouping... wait a bit.',2);return true;}
+  twStartFight(f);return true;}
+function twCollect(){const S=twSv();const n=Math.floor(S.bank);if(n<=0){showMsg('Nothing to collect yet. Turfs pay over time.',2);return;}S.bank-=n;cash(n);showMsg('Collected $'+n+' from your turfs!',2.5);try{save();}catch(e){}}
+function twGoon(f,boss){let sx=f.cx,sz=f.cz;for(let t=0;t<14;t++){const a=Math.random()*6.28,d=rnd(9,17);sx=f.cx+Math.cos(a)*d;sz=f.cz+Math.sin(a)*d;let bad=false;for(const s of W.solids)if(s.x1>sx-1&&s.x0<sx+1&&s.z1>sz-1&&s.z0<sz+1){bad=true;break;}if(!bad)break;}
+  const P=makePerson({shirt:boss?0xe0a020:0x8a1a1a,pants:0x222222,cap:boss?0x111111:0x330000});if(boss)P.root.scale.setScalar(1.35);
+  const hp=boss?6:2;const G0={P,x:sx,z:sz,h:0,down:0,age:0,cd:1,gone:false,hp,hpMax:hp,stun:0,tw:1,boss};hqGoonBar(G0);P.root.position.set(G0.x,0,G0.z);scene.add(P.root);
+  const tg=textSprite(boss?'Turf Boss':'Crimson Crew',boss?'#ffd060':'#ff7070',0.34);tg.position.y=boss?2.7:2.3;P.root.add(tg);
+  G0.xt={get on(){return !G0.gone&&G0.down<=0;},get x(){return G0.x;},y:1,get z(){return G0.z;},r:0.7,hh:1.1,hit(){hqGoonHit(G0);}};XT.push(G0.xt);HQ.goons.push(G0);TW.gs.push(G0);}
+function twWave(){const F=TW.fight;F.wave++;const n=F.wave===3?3:2+F.wave+(twOwned()>6?1:0);TW.gs=[];for(let i=0;i<n;i++)twGoon(F.f,false);if(F.wave===3&&!F.def)twGoon(F.f,true);
+  showMsg(F.wave===3&&!F.def?'FINAL WAVE: the Turf Boss!':'Wave '+F.wave+' of '+F.max,2);F.gap=0;}
+function twStartFight(f){const S=twSv();TW.fight={id:f.id,f,wave:0,max:(TW.atk&&TW.atk.id===f.id)?2:3,def:!!(TW.atk&&TW.atk.id===f.id),gap:1.5,t:0};if(TW.fight.def)TW.fight.max=2;
+  feed(TW.fight.def?'Defending your turf!':'Turf fight! Beat the Crimson Crew goons.','#ff9070');try{if(G.wanted<1)setWantedAtLeast(1,'Turf fight!');}catch(e){}}
+function twEnd(win){const F=TW.fight;if(!F)return;const S=twSv();for(const g of TW.gs)if(!g.gone)hqGoonDrop(g);TW.gs=[];TW.fight=null;try{dinoBarSet(null);}catch(e){}
+  if(win){if(F.def){TW.atk=null;showMsg('TURF DEFENDED!',3);cash(120,player.x,player.z);hrAddXp(4);feed('You held your turf. +$120','#9bff9b');}
+    else{S.own[F.id]=1;S.n=(S.n||0)+1;twPaint();const n=twOwned();const rew=100+20*n;cash(rew,player.x,player.z);hrAddXp(6);showMsg('TURF CAPTURED! ('+n+'/14)',3);feed('Turf '+(F.f.i+1)+' is yours. +$'+rew+'. Owned turfs pay money over time!','#9bff9b');try{Jobs.add('twcap',1);Jobs.add('twall',1);}catch(e){}}
+    TW.cdT=20;}
+  else{showMsg('Turf fight lost...',2.5);TW.cdT=25;}try{save();}catch(e){}}
+function twAttackTick(dt){const S=twSv();if(MODE.id!=='normal'&&MODE.id!=='story')return;
+  if(TW.atk){TW.atk.t-=dt;if(TW.atk.t<=0&&!TW.fight){const f=twFlag(TW.atk.id);S.own[TW.atk.id]=0;TW.atk=null;twPaint();feed('The Crimson Crew took back Turf '+(f.i+1)+'.','#ff8080');}return;}
+  TW.atkT-=dt;if(TW.atkT<=0){TW.atkT=rnd(420,720);const own=TW.flags.filter(f=>S.own[f.id]);if(!own.length||G.paused||TW.fight)return;const f=pick(own);TW.atk={id:f.id,t:150};feed('Crimson Crew is attacking your turf in '+f.nm+' (Turf '+(f.i+1)+')! Go defend it.','#ff8080');}}
+function twTick(dt){if(!G.started)return;
+  if(!TW.built){TW.tryT+=dt;if(TW.tryT<3||typeof WG==='undefined'||!WG.built||typeof FV==='undefined'||!FV.built)return;TW.tryT=0;try{twBuild();}catch(e){console.warn('turf',e);TW.built=true;}return;}
+  TW.t+=dt;const S=twSv();const pl=G.car||player;if(TW.cdT>0)TW.cdT-=dt;
+  // income: $30 per minute per turf, bank holds up to $300 per turf
+  const own=twOwned();if(own){S.bank=Math.min(300*own,(S.bank||0)+own*0.5*dt);}
+  if(TW.g)TW.g.visible=Math.hypot(pl.x+1224,pl.z+380)<1000;
+  const F=TW.fight;
+  if(F){F.t+=dt;const d=Math.hypot(player.x-F.f.cx,player.z-F.f.cz);
+    if(player.hp<=1||G.car||d>80||player.state!=='foot'){twEnd(false);}
+    else{const alive=TW.gs.filter(g=>!g.gone&&g.down<=0).length;
+      if(TW.gs.length&&!alive){F.gap+=dt;if(F.gap>2.2){if(F.wave>=F.max)twEnd(true);else twWave();}}
+      else if(!TW.gs.length){F.gap-=dt;if(F.gap<=0)twWave();}
+      try{const tot=TW.gs.length||1;const left=TW.gs.filter(g=>!g.gone&&g.down<=0).length;dinoBarSet('Turf fight - wave '+F.wave+'/'+F.max,left/tot);}catch(e){}}}
+  twAttackTick(dt);
+  if(!TW.hud){const el=TW.hud=document.createElement('div');el.style.cssText='position:fixed;left:12px;top:244px;z-index:5;background:rgba(0,0,0,.55);color:#9bd0ff;font:900 12px Arial;padding:4px 10px;border-radius:8px;pointer-events:none;display:none';document.body.appendChild(el);}
+  const shw=TW.atk&&!TW.fight;TW.hud.style.display=shw?'':'none';if(shw)TW.hud.textContent='TURF UNDER ATTACK! '+Math.ceil(TW.atk.t)+' s - go to Turf '+(twFlag(TW.atk.id).i+1);}
+function twPanel(){const S=twSv();panel('TURF WARS',c=>{const n=twOwned();
+  c.insertAdjacentHTML('beforeend','<div style="line-height:1.5;margin-bottom:8px">Take over blocks from the Crimson Crew in Westgate and Fairview. Owned turfs: <b>'+n+' / 14</b>. Each turf pays about $30 a minute (up to $300 each).</div>');
+  row(c,'Collect turf money','In the bank: $'+Math.floor(S.bank),'Collect','g',()=>{twCollect();twPanel();},Math.floor(S.bank)<=0);
+  if(TW.atk)row(c,'TURF UNDER ATTACK!','Defend Turf '+(twFlag(TW.atk.id).i+1)+' within '+Math.ceil(TW.atk.t)+' s','Show me','d',()=>{closePanels();const f=twFlag(TW.atk.id);guideGo({id:'twatk',name:'Turf '+(f.i+1),how:'Press E at the flag to defend.',at:()=>[f.x,f.z]});});
+  const pl=player;const list=TW.flags.map(f=>({f,d:Math.hypot(f.x-pl.x,f.z-pl.z)})).sort((a,b)=>a.d-b.d);
+  for(const o of list){const f=o.f,own=S.own[f.id];row(c,'Turf '+(f.i+1)+' ('+f.nm+')',own?'Yours':'Crimson Crew - '+Math.round(o.d)+' m away',own?'Owned':'Show me',own?'':'b',()=>{closePanels();guideGo({id:'tw'+f.id,name:'Turf '+(f.i+1),how:'Press E at the flag to start the fight.',at:()=>[f.x,f.z]});},!!own);}});}
+function twInit(){
+  {const _l=extraLabel3;extraLabel3=function(d){const s=twLabel(d);if(s!==null)return s;return _l(d);};}
+  {const _p=extraPlace3;extraPlace3=function(d){if(twPlace(d))return true;return _p(d);};}
+  {const _i=extraIcons3;extraIcons3=function(l){_i(l);try{if(TW.built){const S=twSv();for(const f of TW.flags)l.push([f.x,f.z,'T'+(f.i+1),S.own[f.id]?'#3a8aff':'#e04040']);}}catch(e){}};}
+  {const _ph=phonePanel;phonePanel=function(){const r=_ph.apply(this,arguments);try{const c=document.querySelector('#pnl .box > div');if(c)row(c,'Turf Wars','Own blocks, earn money, defend them','Open','b',twPanel);}catch(e){}return r;};}
+  {const _w=wepTick;wepTick=function(dt){_w(dt);try{twTick(dt);}catch(e){if(!TW.err){TW.err=1;console.warn('turf',e);}}};}
+}
+twInit();
 
 // =====================================================================================
 // HOOD MALL TOP FLOOR (Irfan 2026-12-11: "mall upper section why cant enter there please let me enter there").
