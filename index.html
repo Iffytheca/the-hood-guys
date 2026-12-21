@@ -56,7 +56,7 @@ button{font:inherit;color:#fff;cursor:pointer;border:0}
 .btn.d{background:linear-gradient(#7a8194,#4a5062);border:2px solid rgba(255,255,255,.7);border-bottom:4px solid #20232c;text-shadow:0 1px 3px #000,0 0 2px #000;box-shadow:0 3px 10px #000a,0 0 0 1px #0009}
 .btn.d:hover{background:linear-gradient(#8a92a8,#565c70)}
 .btn[disabled]{filter:grayscale(1) brightness(.6);pointer-events:none}
-#menu{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,540px) minmax(0,380px);grid-template-areas:"t g" "s g" "b g" "m g" "k k";justify-content:center;align-content:center;justify-items:start;text-align:left;column-gap:48px;row-gap:14px;background:radial-gradient(ellipse at 70% 40%,#34395aee,#07080cf8);z-index:50;padding:24px 28px;overflow:auto}
+#menu{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,540px) minmax(0,380px);grid-template-areas:"t g" "s g" "b g" "m g" "k k";justify-content:center;align-content:safe center;justify-items:start;text-align:left;column-gap:48px;row-gap:14px;background:radial-gradient(ellipse at 70% 40%,#34395aee,#07080cf8);z-index:50;padding:24px 28px;overflow:auto}
 #menu h1{grid-area:t;align-self:end;font-size:clamp(34px,5.4vw,70px);white-space:nowrap;line-height:.95;color:#ffcc33;text-shadow:0 6px 0 #a04a00,0 10px 30px #000;margin:0}
 #menu .sub{grid-area:s;opacity:.9;max-width:520px;line-height:1.5;font-size:17px}
 #menu .mbtns{grid-area:b;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
@@ -5211,7 +5211,7 @@ function nodePos(i,j){return[RC[i],RC[j]];}
 function spawnTraffic(near){let i,j,di,dj;for(let tries=0;tries<30;tries++){i=rint(0,NB);j=rint(0,NB);const dirs=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>i+a>=0&&i+a<=NB&&j+b>=0&&j+b<=NB);[di,dj]=pick(dirs);
     const mx=(RC[i]+RC[i+di])/2,mz=(RC[j]+RC[j+dj])/2;if(near&&dist2(mx,mz,player.x,player.z)<70*70)continue;if(near&&dist2(mx,mz,player.x,player.z)>300*300)continue;break;}
   const a=nodePos(i,j),b=nodePos(i+di,j+dj);const rx=-dj,rz=di;const t=rnd(0.3,0.6);const x=lerp(a[0],b[0],t)+rx*4,z=lerp(a[1],b[1],t)+rz*4;
-  const type=pick(['sedan','sedan','sedan','taxi','van','pickup','sedan','muscle','sports']);const v=makeVehicle(type,x,z,Math.atan2(di,dj));v.ai='traffic';v.driver=true;v.tr={i,j,di,dj};v.spd=8;v.cruise=rnd(11,15);TRAFFIC.push(v);return v;}
+  const type=pick(['sedan','sedan','sedan','taxi','van','pickup','sedan','muscle','sports','cargo','sedan','semi']);const v=makeVehicle(type,x,z,Math.atan2(di,dj));v.ai='traffic';v.driver=true;v.tr={i,j,di,dj};v.spd=8;v.cruise=rnd(11,15);TRAFFIC.push(v);return v;}
 function trafficTick(dt){const pl=player;
   for(let k=TRAFFIC.length-1;k>=0;k--){const v=TRAFFIC[k];if(v.ai!=='traffic'){TRAFFIC.splice(k,1);continue;}
     if(v.broken){driveVehicle(v,0,0,true,dt);continue;}
@@ -13087,9 +13087,9 @@ function hrJobDone(){const J=HR.job;if(!J)return;const i=W.interact.indexOf(J.sp
   hrAddHeat((J.mode==='loud'?25:8)*(J.crew==='hacker'?0.5:1));
   if(J.mode==='loud')setWantedAtLeast(2,'Smash and grab!');else if(copsNear&&copsNear(40))setWantedAtLeast(1,'A cop saw you!');}
 // ---------- rival gang: the Crimson Crew ----------
-function hrRival(i,n){const a=Math.random()*6.28,d=26;const P=makePerson({shirt:0x8a1a1a,pants:0x222222,cap:0x330000});const pl=G.car||player;
+function hrRival(i,n){const a=Math.random()*6.28,d=26;const P=makePerson({shirt:0x6a2a9a,pants:0x1a1a22,cap:0x111118,hood:0x6a2a9a});const pl=G.car||player;
   const R={P,x:pl.x+Math.cos(a)*d+i*2,z:pl.z+Math.sin(a)*d,h:0,st:'chase',cd:0,run:0,stash:0,down:0,age:0};P.root.position.set(R.x,0,R.z);scene.add(P.root);
-  const tg=textSprite('Crimson Crew','#ff7070',0.34);tg.position.y=2.3;P.root.add(tg);
+  const tg=textSprite('Crimson Crew','#d49aff',0.34);tg.position.y=2.3;P.root.add(tg);
   R.xt={get on(){return !!R.P.root.parent&&R.st!=='gone'&&R.down<=0;},get x(){return R.x;},y:1,get z(){return R.z;},r:0.7,hh:1.1,hit(){hrRivalHit(R);}};XT.push(R.xt);HR.rivals.push(R);return R;}
 function hrRivalHit(R){if(R.down>0)return;R.down=2.5;R.P.root.rotation.z=1.4;popText(pick(['OOF!','BONK!','MY HOODIE!']),R.x,2.5,R.z,'#ff8040',0.9);
   if(R.stash>0){cash(R.stash);popText('+$'+R.stash,R.x,3.2,R.z,'#7dff7d',0.9);R.stash=0;hrAddXp(3);}R.st='run';R.run=6;}
@@ -13383,8 +13383,8 @@ function hqNext(){const q=hqSv();const s=HQ.info.steps[HQ.st];HQ.st++;q.st=HQ.st
   feed('Story: step done.','#9dff9d');save();hqArm();}
 // ---- goons
 function hqGoon(){const m=HQ.mk;if(!m)return;let sx=0,sz=0;for(let t=0;t<12;t++){const a=Math.random()*6.28,d=rnd(14,20);sx=player.x+Math.cos(a)*d;sz=player.z+Math.sin(a)*d;let bad=false;for(const s of W.solids)if(s.x1>sx-1&&s.x0<sx+1&&s.z1>sz-1&&s.z0<sz+1){bad=true;break;}if(!bad)break;}
-  const P=makePerson({shirt:0x8a1a1a,pants:0x222222,cap:0x330000});const G0={P,x:sx,z:sz,h:0,down:0,age:0,cd:1,gone:false,hp:2,stun:0};hqGoonBar(G0);P.root.position.set(G0.x,0,G0.z);scene.add(P.root);
-  const tg=textSprite('Crimson Crew','#ff7070',0.34);tg.position.y=2.3;P.root.add(tg);
+  const P=makePerson({shirt:0x6a2a9a,pants:0x1a1a22,cap:0x111118,hood:0x6a2a9a});const G0={P,x:sx,z:sz,h:0,down:0,age:0,cd:1,gone:false,hp:2,stun:0};hqGoonBar(G0);P.root.position.set(G0.x,0,G0.z);scene.add(P.root);
+  const tg=textSprite('Crimson Crew','#d49aff',0.34);tg.position.y=2.3;P.root.add(tg);
   G0.xt={get on(){return !G0.gone&&G0.down<=0;},get x(){return G0.x;},y:1,get z(){return G0.z;},r:0.7,hh:1.1,hit(){hqGoonHit(G0);}};XT.push(G0.xt);HQ.goons.push(G0);}
 function hqGoonBar(g){const bg=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:0x222222}));bg.scale.set(0.9,0.12,0.05);bg.position.y=2.1;const fg=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:0xff4040}));fg.scale.set(0.84,0.08,0.06);fg.position.y=2.1;g.P.root.add(bg);g.P.root.add(fg);g.bar=fg;}
 function hqGoonBarSet(g){if(g.bar){const f=Math.max(0,g.hp/(g.hpMax||2));g.bar.scale.x=0.84*f+0.001;g.bar.position.x=-0.42*(1-f);}}
@@ -13456,11 +13456,11 @@ function hqTurf(){if(HQ.turf!==undefined)return HQ.turf;HQ.turf=null;
     const fh=1.6;alBox(20,fh,0.4,0x6a2020,0,fh/2,-10,g);alBox(0.4,fh,20,0x6a2020,-10,fh/2,0,g);alBox(0.4,fh,20,0x6a2020,10,fh/2,0,g);alBox(7,fh,0.4,0x6a2020,-6.5,fh/2,10,g);alBox(7,fh,0.4,0x6a2020,6.5,fh/2,10,g);
     addSolid(X-10,Z-10.3,X+10,Z-9.7,fh,'hq');addSolid(X-10.3,Z-10,X-9.7,Z+10,fh,'hq');addSolid(X+9.7,Z-10,X+10.3,Z+10,fh,'hq');addSolid(X-10,Z+9.7,X-3,Z+10.3,fh,'hq');addSolid(X+3,Z+9.7,X+10,Z+10.3,fh,'hq');
     // shack with door, roof, window
-    alBox(8,3.6,6,0x8a1a1a,0,1.8,-5,g);alBox(9,0.4,7,0x3a0e0e,0,3.8,-5,g);alBox(1.6,2.4,0.15,0x222222,0,1.2,-1.95,g);alBox(1.6,1.2,0.15,0xffd060,-2.6,2,-1.95,g);alBox(1.6,1.2,0.15,0xffd060,2.6,2,-1.95,g);
+    alBox(8,3.6,6,0x6a2a9a,0,1.8,-5,g);alBox(9,0.4,7,0x24103a,0,3.8,-5,g);alBox(1.6,2.4,0.15,0x222222,0,1.2,-1.95,g);alBox(1.6,1.2,0.15,0xffd060,-2.6,2,-1.95,g);alBox(1.6,1.2,0.15,0xffd060,2.6,2,-1.95,g);
     addSolid(X-4,Z-8,X+4,Z-2,3.6,'hq');
     // crates, barrel, flags
     for(const c of[[-7,7],[-5.8,7.6],[6.5,6]]){alBox(1.4,1.4,1.4,0xa06a30,c[0],0.7,c[1],g);addSolid(X+c[0]-0.7,Z+c[1]-0.7,X+c[0]+0.7,Z+c[1]+0.7,1.4,'hq');}
-    for(const fx of[-9.5,9.5]){alBox(0.2,6,0.2,0x555555,fx,3,9.8,g);alBox(2,1.2,0.1,0xc02020,fx+(fx<0?1:-1),5.2,9.8,g);}
+    for(const fx of[-9.5,9.5]){alBox(0.2,6,0.2,0x555555,fx,3,9.8,g);alBox(2,1.2,0.1,0x8a40c8,fx+(fx<0?1:-1),5.2,9.8,g);}
     const sg=textSprite('CRIMSON CREW','#ff4040',1.2);sg.position.set(0,6,8);g.add(sg);
     HQ.turf={x:X,z:Z};}catch(e){console.warn('turf',e);}
   return HQ.turf;}
@@ -14683,9 +14683,9 @@ function twPlace(d){if(d.kind!=='tw_flag')return false;const S=twSv(),f=twFlag(d
   twStartFight(f);return true;}
 function twCollect(){const S=twSv();const n=Math.floor(S.bank);if(n<=0){showMsg('Nothing to collect yet. Turfs pay over time.',2);return;}S.bank-=n;cash(n);showMsg('Collected $'+n+' from your turfs!',2.5);try{save();}catch(e){}}
 function twGoon(f,boss){let sx=f.cx,sz=f.cz;for(let t=0;t<14;t++){const a=Math.random()*6.28,d=rnd(9,17);sx=f.cx+Math.cos(a)*d;sz=f.cz+Math.sin(a)*d;let bad=false;for(const s of W.solids)if(s.x1>sx-1&&s.x0<sx+1&&s.z1>sz-1&&s.z0<sz+1){bad=true;break;}if(!bad)break;}
-  const P=makePerson({shirt:boss?0xe0a020:0x8a1a1a,pants:0x222222,cap:boss?0x111111:0x330000});if(boss)P.root.scale.setScalar(1.35);
+  const P=makePerson({shirt:boss?0xe0a020:0x6a2a9a,pants:0x1a1a22,cap:boss?0x111111:0x111118,hood:boss?undefined:0x6a2a9a});if(boss)P.root.scale.setScalar(1.35);
   const hp=boss?6:2;const G0={P,x:sx,z:sz,h:0,down:0,age:0,cd:1,gone:false,hp,hpMax:hp,stun:0,tw:1,boss};hqGoonBar(G0);P.root.position.set(G0.x,0,G0.z);scene.add(P.root);
-  const tg=textSprite(boss?'Turf Boss':'Crimson Crew',boss?'#ffd060':'#ff7070',0.34);tg.position.y=boss?2.7:2.3;P.root.add(tg);
+  const tg=textSprite(boss?'Turf Boss':'Crimson Crew',boss?'#ffd060':'#d49aff',0.34);tg.position.y=boss?2.7:2.3;P.root.add(tg);
   G0.xt={get on(){return !G0.gone&&G0.down<=0;},get x(){return G0.x;},y:1,get z(){return G0.z;},r:0.7,hh:1.1,hit(){hqGoonHit(G0);}};XT.push(G0.xt);HQ.goons.push(G0);TW.gs.push(G0);}
 function twWave(){const F=TW.fight;F.wave++;const n=F.wave===3?3:2+F.wave+(twOwned()>6?1:0);TW.gs=[];for(let i=0;i<n;i++)twGoon(F.f,false);if(F.wave===3&&!F.def)twGoon(F.f,true);
   showMsg(F.wave===3&&!F.def?'FINAL WAVE: the Turf Boss!':'Wave '+F.wave+' of '+F.max,2);F.gap=0;}
@@ -15210,6 +15210,192 @@ function msTick(dt){if(!G.started||G.paused||!AU.ctx)return;MSD.t+=dt;const pl=G
   MSD.wind-=dt;if(MSD.wind<=0){MSD.wind=rnd(9,18);const out=Math.max(Math.abs(pl.x),Math.abs(pl.z))>HALF+30;msWind(out?0.05:0.018);}
   MSD.honk-=dt;if(MSD.honk<=0){MSD.honk=rnd(10,26);if(Math.max(Math.abs(pl.x),Math.abs(pl.z))<HALF+60&&day)try{play('horn',rnd(0.03,0.07),rnd(0.8,1.3));}catch(e){}}}
 {const _w=wepTick;wepTick=function(dt){_w(dt);try{msTick(dt);}catch(e){if(!MSD.err){MSD.err=1;console.warn('moresound',e);}}};}
+
+// ===== AREA 51 (2026-12-21, v277): secret base far east of Hood Heights. Secret UFO you can fly, a sign that turns golden, aliens, cows, more badges. =====
+// prefix a5. Fence x1560..1840, z200..460, gate on the west side at z330. No map icon (it is a secret).
+const A5={built:false,tryT:0,t:0,err:0,x0:1560,x1:1840,z0:200,z1:460,gz:330,u:null,al:[],cows:[],dish:null,jobs:false,night:0,hauled:0,lx:null,lz:null,talk:{},beamT:0,beam:null};
+function a5Sv(){if(!SAVE.a51||typeof SAVE.a51!=='object')SAVE.a51={gold:0,wreck:0,tank:0,gary:0,ufo:0};return SAVE.a51;}
+function a5Pre(){if(A5.jobs)return;A5.jobs=true;
+ const add=(id,name,desc,goal,reward)=>{if(!JOBS.some(j=>j.id===id))JOBS.push({id,name,desc,goal,reward});};
+ add('a51enter','Not Allowed In Here','Find the secret base far to the east and walk inside.',1,300);
+ add('a51gold','Golden Sign','Click the main menu title 10 times and watch it turn golden.',1,500);
+ add('a51ufo','Space Cadet','Fly the secret UFO.',1,600);
+ add('a51talk','Alien Pal','Chat with 3 different residents of the secret base.',3,400);
+ add('a51abduct','Cow Snatcher','Beam up 5 things with the UFO tractor beam (hold Space).',5,500);
+ add('a51wreck','Crash Detective','Scan the crashed saucer.',1,250);
+ add('a51cola','Soda Fan','Drink 3 Zorp Colas.',3,250);
+ add('nightowl','Night Owl','Be out and about at night (3 AM) for a whole minute.',1,300);
+ add('longhaul','Long Hauler','Travel 8000 meters in vehicles in one save.',1,400);
+ add('freshface','Fresh Face','Pick a different character than Dex.',1,200);}
+function a5Mat(c,em){const m=new THREE.MeshLambertMaterial({color:new THREE.Color(c).convertSRGBToLinear()});if(em!==undefined)m.emissive=new THREE.Color(em);return m;}
+function a5Box(w,h,d,c,x,y,z,par,sh){const o=new THREE.Mesh(BOX,typeof c==='number'?a5Mat(c):c);o.scale.set(w,h,d);o.position.set(x,y,z);if(sh)o.castShadow=true;(par||scene).add(o);return o;}
+function a5SignTex(gold){return canvasTex(1024,256,(g,W2,H)=>{if(gold){const gr=g.createLinearGradient(0,0,W2,H);gr.addColorStop(0,'#fff1a0');gr.addColorStop(0.5,'#e6a800');gr.addColorStop(1,'#fff1a0');g.fillStyle=gr;}else g.fillStyle='#2a3340';g.fillRect(0,0,W2,H);g.strokeStyle=gold?'#7a4a00':'#e8e8f0';g.lineWidth=14;g.strokeRect(10,10,W2-20,H-20);g.fillStyle=gold?'#6a3a00':'#e8e8f0';g.font='900 150px Impact,Arial Black,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('AREA 51',W2/2,H/2-8,W2-60);g.font='800 36px Arial';g.fillText(gold?'(now with extra shine)':'NOTHING TO SEE HERE',W2/2,H-34);});}
+function a5Gold(){const S=a5Sv();if(S.gold){showMsg('Still shiny.',1.5);return;}S.gold=1;a5SetGold();popText('SHINY!',1560,9,A5.gz,'#ffd21f',1.5);feed('The AREA 51 sign turned solid gold. That was not in the manual.','#ffe27a');try{hrAddXp(4);save();}catch(e){}}
+// main menu title: click 10 times -> golden sign + badge
+function a5MenuGold(on){const h=document.querySelector('#menu h1');if(!h||!on)return;h.style.background='linear-gradient(90deg,#fff1a0,#e6a800,#fff1a0,#e6a800)';h.style.webkitBackgroundClip='text';h.style.backgroundClip='text';h.style.webkitTextFillColor='transparent';h.style.textShadow='none';h.style.filter='drop-shadow(0 4px 0 #7a4a00) drop-shadow(0 0 18px #ffd21f)';}
+{const h=document.querySelector('#menu h1');if(h){let n=0;h.style.cursor='pointer';h.style.userSelect='none';h.addEventListener('click',()=>{n++;if(n>=10){if(!SAVE.menuGold){SAVE.menuGold=1;try{save();}catch(e){}}a5MenuGold(true);h.animate([{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:400});}});}}
+function a5SetGold(){if(!A5.sign)return;const gold=!!a5Sv().gold;A5.sign.material.map=A5.tex[gold?1:0];A5.sign.material.needsUpdate=true;if(A5.frame)A5.frame.material=a5Mat(gold?0xe6a800:0x8a8f99,gold?0x553300:undefined);}
+function a5Alien(name,x,z,col){const P=makePerson({shirt:0xb8c0d0,pants:0x555a68,skin:col||0x7ddc5a,shoe:0x333344,hood:0xb8c0d0});P.head.scale.set(1.3,1.25,1.3);
+ const eyes=[-0.11,0.11];for(const e of eyes){a5Box(0.12,0.1,0.04,0x101018,e,0.02,0.26,P.head);}
+ P.root.position.set(x,0,z);scene.add(P.root);const tg=textSprite(name,'#9dff7a',0.34);tg.position.y=2.4;P.root.add(tg);
+ const e={x:x,z:z,r:3,kind:'a5_alien',name};W.interact.push(e);return {P,x,z,tx:x,tz:z,w:rnd(0,4),name,e,ph:Math.random()*6};}
+function a5Cow(x,z){const g=new THREE.Group();const c1=0xf4f4f0,c2=0x2a2a2a;a5Box(0.9,0.9,1.8,c1,0,1.0,0,g);a5Box(0.4,0.3,0.5,c2,0.2,1.25,0.2,g);a5Box(0.5,0.5,0.5,c1,0,1.2,1.05,g);a5Box(0.2,0.12,0.12,0xff9aa8,0,1.1,1.35,g);for(const sx of[-0.3,0.3])for(const sz of[-0.7,0.7])a5Box(0.2,0.55,0.2,c1,sx,0.28,sz,g);
+ g.position.set(x,0,z);g.rotation.y=Math.random()*6;scene.add(g);return {g,x,z,up:0,gone:0,base:0};}
+function a5Build(){
+ const I=(x,z,k,n,r)=>{const e={x,z,r:r||3.5,kind:k,name:n};W.interact.push(e);return e;};
+ const X0=A5.x0,X1=A5.x1,Z0=A5.z0,Z1=A5.z1,CX=(X0+X1)/2,CZ=(Z0+Z1)/2,GZ=A5.gz;
+ // sandy ground, runway, dirt road in from the Heights
+ a5Box(X1-X0,0.1,Z1-Z0,0xd8bf7a,CX,0.04,CZ);a5Box(220,0.12,16,0x3a3a42,CX+20,0.07,Z1-22);for(let i=0;i<16;i++)a5Box(8,0.14,0.8,0xf2f2f2,X0+50+i*13,0.09,Z1-22);
+ {const wm=new THREE.Mesh(new THREE.PlaneGeometry(560,420),new THREE.MeshLambertMaterial({color:0x2a7ab0,transparent:true,opacity:0.92}));wm.rotation.x=-Math.PI/2;wm.position.set(CX-60,-0.35,CZ);scene.add(wm);}
+ a5Box(130,0.3,14,0xc8ac6a,X0-65,-0.05,GZ);for(let i=0;i<13;i++)a5Box(0.4,1,0.4,0x888890,X0-125+i*10,0.55,GZ-7.4);
+ // fence
+ const post=a5Mat(0x7a7f88),rail=a5Mat(0xb8bcc6);
+ const fenceSide=(ax,az,bx,bz)=>{const L=Math.hypot(bx-ax,bz-az),n=Math.round(L/10);for(let i=0;i<=n;i++){const x=ax+(bx-ax)*i/n,z=az+(bz-az)*i/n;if(Math.abs(x-X0)<1&&Math.abs(z-GZ)<13)continue;a5Box(0.4,3.4,0.4,post,x,1.7,z);}
+  const xs=ax===bx;if(xs){if(ax===X0){a5Box(0.12,0.5,Math.abs(GZ-13-az),rail,ax,2.7,az+(GZ-13-az)/2);a5Box(0.12,0.5,Math.abs(bz-(GZ+13)),rail,ax,2.7,GZ+13+(bz-GZ-13)/2);a5Box(0.12,0.5,Math.abs(GZ-13-az),rail,ax,1.3,az+(GZ-13-az)/2);a5Box(0.12,0.5,Math.abs(bz-(GZ+13)),rail,ax,1.3,GZ+13+(bz-GZ-13)/2);addSolid(ax-0.3,az,ax+0.3,GZ-13,3.4);addSolid(ax-0.3,GZ+13,ax+0.3,bz,3.4);}
+   else{a5Box(0.12,0.5,bz-az,rail,ax,2.7,(az+bz)/2);a5Box(0.12,0.5,bz-az,rail,ax,1.3,(az+bz)/2);addSolid(ax-0.3,az,ax+0.3,bz,3.4);}}
+  else{a5Box(bx-ax,0.5,0.12,rail,(ax+bx)/2,2.7,az);a5Box(bx-ax,0.5,0.12,rail,(ax+bx)/2,1.3,az);addSolid(ax,az-0.3,bx,az+0.3,3.4);}};
+ fenceSide(X0,Z0,X1,Z0);fenceSide(X0,Z1,X1,Z1);fenceSide(X0,Z0,X0,Z1);fenceSide(X1,Z0,X1,Z1);
+ // gate: two pillars, big sign over the gap
+ for(const dz of[-13,13]){a5Box(2.4,9,2.4,0x6a707c,X0,4.5,GZ+dz,null,true);addSolid(X0-1.2,GZ+dz-1.2,X0+1.2,GZ+dz+1.2,9);}
+ a5Box(2.2,1.2,28,0x6a707c,X0,9.6,GZ);A5.tex=[a5SignTex(false),a5SignTex(true)];
+ const sm=new THREE.MeshBasicMaterial({map:A5.tex[0],side:THREE.DoubleSide});const sg=new THREE.Mesh(new THREE.PlaneGeometry(22,5.5),sm);sg.rotation.y=-Math.PI/2;sg.position.set(X0-1.3,13,GZ);scene.add(sg);A5.sign=sg;
+ A5.frame=a5Box(0.4,6.4,23,0x8a8f99,X0-0.05,13,GZ);A5.frame.scale.x=0.4;
+ const sx={get on(){return true;},x:X0-1.3,y:13,z:GZ,r:12,hh:3.2,hit(){a5Gold();}};XT.push(sx);I(X0-3,GZ,'a5_sign','AREA 51 sign',10);
+ a5SetGold();
+ // small funny signs
+ const ts=(t,c,x,y,z,s)=>{const q=textSprite(t,c,s||0.5);q.position.set(x,y,z);scene.add(q);};
+ ts('KEEP OUT. (the cows are the only ones allowed)','#ffd21f',X0-8,5,GZ-16,0.5);ts('NO ALIENS ALLOWED (we checked, they are in)','#9dff7a',X0-8,4.2,GZ+16,0.5);
+ // guard booth + guard Gary
+ {const bx=X0+6,bz=GZ-16;a5Box(5,3.6,5,0x8a9a7a,bx,1.8,bz,null,true);a5Box(5.6,0.5,5.6,0x5a6a4a,bx,3.9,bz);addSolid(bx-2.5,bz-2.5,bx+2.5,bz+2.5,4);
+  const P=makePerson({shirt:0x6a7a4a,pants:0x4a5a3a,cap:0x4a5a3a});P.root.position.set(X0+4,0,GZ-11);P.root.rotation.y=-1.2;scene.add(P.root);const tg=textSprite('Guard Gary','#ffe9a8',0.34);tg.position.y=2.3;P.root.add(tg);A5.gary=P;I(X0+4,GZ-11,'a5_gary','Guard Gary',3.2);}
+ // hangar (open to the west) with the secret UFO
+ {const hx0=1730,hx1=1810,hz0=350,hz1=430,wall=0x7a8190;a5Box(hx1-hx0,12,1.2,wall,(hx0+hx1)/2,6,hz1,null,true);a5Box(1.2,12,hz1-hz0,wall,hx1,6,(hz0+hz1)/2,null,true);a5Box(hx1-hx0,12,1.2,wall,(hx0+hx1)/2,6,hz0,null,true);a5Box(hx1-hx0+2,1,hz1-hz0+2,0x565d6c,(hx0+hx1)/2,12.5,(hz0+hz1)/2);
+  addSolid(hx0,hz1-0.6,hx1,hz1+0.6,12);addSolid(hx1-0.6,hz0,hx1+0.6,hz1,12);addSolid(hx0,hz0-0.6,hx1,hz0+0.6,12);
+  a5Box(hx1-hx0-4,0.12,hz1-hz0-4,0x2a2f3a,(hx0+hx1)/2,0.08,(hz0+hz1)/2);a5Box(2,0.14,hz1-hz0-6,0x4aff8a,hx0+8,0.12,(hz0+hz1)/2);
+  ts('HANGAR 18 and a half','#e8e8f0',hx0+1,14.5,(hz0+hz1)/2,0.9);
+  A5.pad={x:1775,z:390};a5Box(16,0.2,16,0x1a1f2a,1775,0.12,390);for(const a of[0,1,2,3])a5Box(1.4,0.22,1.4,a%2?0xffee60:0x60ff90,1775+(a<2?-7:7),0.16,390+(a%2?-7:7));}
+ // control tower
+ {const tx=1630,tz=250;a5Box(4,16,4,0x9aa0ac,tx,8,tz,null,true);a5Box(9,3.4,9,0x7fe8ff,tx,17.7,tz);a5Box(10,0.8,10,0x565d6c,tx,19.8,tz);a5Box(0.3,5,0.3,0x888890,tx,22.5,tz);a5Box(0.8,0.8,0.8,0xff3030,tx,25.2,tz).material=new THREE.MeshBasicMaterial({color:0xff3030});addSolid(tx-2,tz-2,tx+2,tz+2,20);}
+ // radar dish (spins)
+ {const rx=1630,rz=420;a5Box(3,5,3,0x6a707c,rx,2.5,rz,null,true);addSolid(rx-1.5,rz-1.5,rx+1.5,rz+1.5,6);const g=new THREE.Group();g.position.set(rx,6.2,rz);scene.add(g);const dish=new THREE.Mesh(new THREE.SphereGeometry(5,14,8,0,6.283,0,1.2),new THREE.MeshLambertMaterial({color:0xe6e8ee,side:THREE.DoubleSide}));dish.rotation.x=-1.0;dish.position.y=2;g.add(dish);a5Box(0.3,4,0.3,0x888890,0,2.5,2.2,g);A5.dish=g;}
+ // alien lab tent with a green tank
+ {const lx=1680,lz=270;a5Box(28,8,14,0xeaf0f0,lx,4,lz,null,true);a5Box(30,0.8,16,0x9aa0ac,lx,8.4,lz);addSolid(lx-14,lz-7,lx+14,lz+7,9);
+  a5Box(6,0.5,2,0x9dff7a,lx,5.6,lz+7.1).material=new THREE.MeshBasicMaterial({color:0x9dff7a});ts('ALIEN LAB (please knock)','#e8ffe0',lx,10.3,lz+7,0.8);
+  const tg=new THREE.Mesh(new THREE.CylinderGeometry(2,2,6,14),new THREE.MeshBasicMaterial({color:0x66ff88,transparent:true,opacity:0.45}));tg.position.set(lx,3.2,lz+11);scene.add(tg);a5Box(4.6,0.5,4.6,0x555a68,lx,0.3,lz+11);a5Box(4.6,0.5,4.6,0x555a68,lx,6.4,lz+11);
+  const al=a5Box(0.9,1.4,0.7,0x7ddc5a,lx,2,lz+11);a5Box(1.2,1,1,0x7ddc5a,lx,3.4,lz+11);A5.tank=al;I(lx,lz+11,'a5_tank','Glass tank',4.2);addSolid(lx-2,lz+9,lx+2,lz+13,6);}
+ // crash site
+ {const cx=1790,cz=240;a5Box(18,0.1,18,0x3a2a1a,cx,0.08,cz);const s=new THREE.Mesh(new THREE.SphereGeometry(5,12,6,0,6.283,0,1.571),new THREE.MeshLambertMaterial({color:0x9aa4b8,side:THREE.DoubleSide}));s.position.set(cx,0.2,cz);s.rotation.set(0.5,0.4,0.3);scene.add(s);
+  for(let i=0;i<7;i++)a5Box(rnd(0.5,1.4),rnd(0.3,0.8),rnd(0.5,1.4),i%2?0x7a8190:0x9aa4b8,cx+rnd(-8,8),0.3,cz+rnd(-8,8),null).rotation.y=rnd(0,6);
+  ts('CRASH SITE (it was like that when we found it)','#ffd0a0',cx,8,cz,0.6);A5.smokeAt={x:cx,z:cz};I(cx,cz,'a5_crash','Crashed saucer',6);addSolid(cx-3,cz-3,cx+3,cz+3,4);}
+ // containers
+ {const cols=[0xc04a3a,0x3a7ac0,0xd0a030,0x3aa060];for(let i=0;i<6;i++){const x=1590+(i%3)*16,z=382+Math.floor(i/3)*5,h=i>2?2.6:5.2;a5Box(14,2.6,4,cols[i%4],x,1.3,z,null,true);addSolid(x-7,z-2,x+7,z+2,2.8);if(i<3)a5Box(14,2.6,4,cols[(i+1)%4],x,3.9,z+0.2);}}
+ // vending machine
+ {const vx=1650,vz=300;a5Box(2.2,3.2,1.4,0x40e080,vx,1.6,vz,null,true);a5Box(1.6,1.2,0.1,0x103020,vx,2.2,vz+0.75);ts('ZORP COLA $5','#c8ffd8',vx,4.2,vz,0.5);addSolid(vx-1.1,vz-0.7,vx+1.1,vz+0.7,3.2);I(vx,vz+1.2,'a5_cola','Zorp Cola machine',3);}
+ // cow pen
+ {const px=1760,pz=265;for(const[a,b,c,d]of[[px-14,pz-10,px+14,pz-10],[px-14,pz+10,px+14,pz+10]])a5Box(c-a,0.4,0.2,0xa07a4a,(a+c)/2,1.1,(b+d)/2);for(const[a,b,c,d]of[[px-14,pz-10,px-14,pz+10],[px+14,pz-10,px+14,pz+10]])a5Box(0.2,0.4,d-b,0xa07a4a,a,1.1,(b+d)/2);
+  addSolid(px-14,pz-10.2,px+14,pz-9.8,1.6);addSolid(px-14,pz+9.8,px+14,pz+10.2,1.6);addSolid(px-14.2,pz-10,px-13.8,pz+10,1.6);addSolid(px+13.8,pz-10,px+14.2,pz+10,1.6);ts('MOO-TION SENSORS','#ffffff',px,3.5,pz-10,0.5);
+  for(let i=0;i<5;i++)A5.cows.push(a5Cow(px+rnd(-10,10),pz+rnd(-6,6)));}
+ // wandering aliens
+ A5.al.push(a5Alien('Zorp',1700,310),a5Alien('Blip',1650,350),a5Alien('Dr. Glarb',1720,290,0x8ae86a));
+ // road hint outside (east edge of Hood Heights)
+ {const hx=1440,hz=300;a5Box(0.3,3,0.3,0x888890,hx,1.5,hz);const q=textSprite('NOTHING THIS WAY  ->','#ffffff',0.6);q.position.set(hx,3.8,hz);scene.add(q);}
+ // the secret UFO, parked on the pad
+ const g=new THREE.Group();const m1=new THREE.Mesh(new THREE.SphereGeometry(1,18,8),a5Mat(0xb4bcce,0x202838));m1.scale.set(5.5,1.1,5.5);g.add(m1);
+ const dome=new THREE.Mesh(new THREE.SphereGeometry(2.2,14,8,0,6.283,0,1.571),new THREE.MeshLambertMaterial({color:0x7fe8ff,emissive:0x2a8aa0,transparent:true,opacity:0.7}));dome.position.y=0.5;g.add(dome);
+ const lights=[];for(let i=0;i<10;i++){const a=i/10*6.283;const l=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:i%2?0xffee60:0x60ff90}));l.scale.set(0.5,0.4,0.5);l.position.set(Math.cos(a)*5.1,-0.1,Math.sin(a)*5.1);g.add(l);lights.push(l);}
+ const al2=new THREE.Mesh(new THREE.SphereGeometry(0.7,8,6),a5Mat(0x66dd55,0x1a5510));al2.position.y=1.2;g.add(al2);
+ const U={g,x:A5.pad.x,z:A5.pad.z,y:1.7,ab:0,t:0,lights,home:true};g.position.set(U.x,U.y,U.z);scene.add(g);A5.u=U;
+ U.e=I(U.x,U.z,'a5_ufo','ZORP-1 UFO',7);
+ // tractor beam (hidden until Space)
+ A5.beam=new THREE.Mesh(new THREE.CylinderGeometry(0.8,4.2,40,16,1,true),new THREE.MeshBasicMaterial({color:0x9dff7a,transparent:true,opacity:0.32,side:THREE.DoubleSide,depthWrite:false}));A5.beam.visible=false;scene.add(A5.beam);
+ A5.built=true;}
+// ---- UFO flying
+function a5UfoEnter(){const U=A5.u;if(!U||U.ab)return;if(G.car||player.state!=='foot'){showMsg('Get out of the car first.',1.5);return;}U.ab=1;U.t=0;U.home=false;popText('WHOOSH!',player.x,2.8,player.z,'#9dff4a',1);feed('ZORP-1 online. WASD fly, Shift boost, hold Space for the tractor beam, E to land.','#9dff4a');try{Jobs.add('a51ufo',1);hrAddXp(5);a5Sv().ufo=1;save();}catch(e){}}
+function a5UfoExit(){const U=A5.u;if(!U||!U.ab)return;U.ab=0;A5.beam.visible=false;try{player.P.root.visible=true;}catch(e){}
+ const gy=Math.max(heightAt(U.x,U.z),0);U.y=gy+1.7;const o={x:U.x+7,z:U.z};collide(o,0.5,0);player.x=o.x;player.z=o.z;player.y=gy;player.vy=0;popText('Back on Earth!',player.x,2.8,player.z,'#9bff9b',1);}
+function a5UfoTick(dt){const U=A5.u;if(!U)return;U.t+=dt;for(let i=0;i<U.lights.length;i++){U.lights[i].visible=((Math.floor(U.t*6)+i)%2)===0;}
+ if(!U.ab){U.g.rotation.y+=dt*0.5;U.g.position.set(U.x,U.y+Math.sin(U.t*2)*0.15,U.z);U.e.x=U.x;U.e.z=U.z;U.e.r=7;return;}
+ const fy={x:Math.sin(Cam.yaw),z:Math.cos(Cam.yaw)},rt={x:-fy.z,z:fy.x};let mx=0,mz=0;if(K.KeyW||K.ArrowUp){mx+=fy.x;mz+=fy.z;}if(K.KeyS||K.ArrowDown){mx-=fy.x;mz-=fy.z;}if(K.KeyD||K.ArrowRight){mx-=rt.x;mz-=rt.z;}if(K.KeyA||K.ArrowLeft){mx+=rt.x;mz+=rt.z;}
+ const l=Math.hypot(mx,mz)||1,sp=(K.ShiftLeft||K.ShiftRight)?170:70;U.x+=mx/l*(mx||mz?sp:0)*dt;U.z+=mz/l*(mx||mz?sp:0)*dt;const lim=5200,r=Math.hypot(U.x,U.z);if(r>lim){U.x*=lim/r;U.z*=lim/r;}
+ const ty=Math.max(heightAt(U.x,U.z),0)+45;U.y+=(ty-U.y)*Math.min(1,dt*2);U.g.rotation.y+=dt*1.6;U.g.rotation.z=-(mx?mx:0)*0.08;U.g.position.set(U.x,U.y+Math.sin(U.t*1.5)*0.4,U.z);
+ player.x=U.x;player.z=U.z;player.y=U.y-0.2;player.vy=0;try{player.P.root.visible=false;}catch(e){}
+ U.e.x=U.x;U.e.z=U.z;U.e.r=3000;if(G.car||player.state==='down'){a5UfoExit();return;}
+ // tractor beam
+ const bm=A5.beam;if(K.Space){bm.visible=true;const gy=Math.max(heightAt(U.x,U.z),0);const h=U.y-gy;bm.scale.set(1,h/40,1);bm.position.set(U.x,gy+h/2,U.z);A5.beamT+=dt;
+  for(const c of A5.cows){if(c.gone)continue;if(Math.hypot(c.x-U.x,c.z-U.z)<5&&!c.up){c.up=1;}}
+  for(const p of PEDS){if(p.a5up||p.dead)continue;if(Math.hypot(p.x-U.x,p.z-U.z)<5&&p.state!=='dead'){p.a5up=1;p.a5t=0;break;}}}else bm.visible=false;
+ if(Math.random()<dt*14)try{puff(U.x+rnd(-2,2),U.y-1,U.z+rnd(-2,2),0x9dff4a,0.4,0.8,-2,0.7);}catch(e){}}
+function a5Lift(dt){const U=A5.u;if(!U)return;
+ for(const c of A5.cows){if(c.gone||!c.up)continue;c.base+=dt*(U.ab?9:-14);c.g.rotation.y+=dt*3;if(U.ab){c.g.position.set(c.x+(U.x-c.x)*Math.min(1,c.base/40),c.base,c.z+(U.z-c.z)*Math.min(1,c.base/40));if(c.base>=Math.max(U.y-2,6)){c.gone=1;c.g.visible=false;popText('MOO!',U.x,U.y+3,U.z,'#ffffff',1.2);try{Jobs.add('a51abduct',1);cash(15,player.x,player.z);}catch(e){}}}
+  else{c.g.position.set(c.x,Math.max(c.base,0),c.z);if(c.base<=0){c.base=0;c.up=0;}}}
+ for(const p of PEDS){if(!p.a5up)continue;p.a5t+=dt;p.y=Math.min(14,p.a5t*9);if(p.a5t>1.6||!U.ab){p.a5up=0;p.y=0;popText('PLOP!',p.x,2.5,p.z,'#9dff7a',1);try{Jobs.add('a51abduct',1);cash(5,p.x,p.z);}catch(e){}}}}
+// ---- labels and actions
+function a5Label(d){const k=d.kind;if(!k||k.indexOf('a5_')!==0)return null;const S=a5Sv();
+ if(k==='a5_sign')return S.gold?'The sign is solid gold':'E: Touch the AREA 51 sign';if(k==='a5_gary')return 'E: Talk to Guard Gary';if(k==='a5_alien')return 'E: Talk to '+d.name;if(k==='a5_tank')return 'E: Tap on the glass';
+ if(k==='a5_crash')return S.wreck?'E: Poke the wreck':'E: Scan the crashed saucer';if(k==='a5_cola')return 'E: Buy a Zorp Cola ($5)';if(k==='a5_ufo')return A5.u&&A5.u.ab?'E: Land the UFO':'E: Climb into the UFO';return '';}
+function a5Talk(id){const T=A5.talk;if(!T[id]){T[id]=1;try{Jobs.add('a51talk',1);}catch(e){}}}
+function a5Place(d){const k=d.kind;if(!k||k.indexOf('a5_')!==0)return false;const S=a5Sv();
+ if(k==='a5_sign'){a5Gold();return true;}
+ if(k==='a5_gary'){showMsg(pick(['Gary: Nothing to see here. Please ignore the spaceship.','Gary: Those are weather balloons. Large, glowing, saucer shaped balloons.','Gary: I am not allowed to say "alien". I say "visiting neighbor".','Gary: Want a cookie? They are alien cookies. They taste normal.']),4);a5Talk('gary');return true;}
+ if(k==='a5_alien'){const L={Zorp:['Zorp: Take me to your leader. Oh wait, I am the leader of my lunch table.','Zorp: Earth is great. You have cheese.'],Blip:['Blip: Blip. Blip blip. (That means hello.)','Blip: I tried your doner kebab. 10 out of 10 stars. Real stars.'],'Dr. Glarb':['Dr. Glarb: I study humans. You are all very bonk-able.','Dr. Glarb: Please do not press the big red button. Or do. Science.']}[d.name]||['Hello, human.'];showMsg(pick(L),4);a5Talk(d.name);return true;}
+ if(k==='a5_tank'){showMsg(pick(['The alien in the tank waves a tiny hand. It holds a sign: "SEND SNACKS".','The alien taps back. Twice. You made a friend.','The tank gurgles. Somewhere an alarm goes "oops".']),4);a5Talk('tank');return true;}
+ if(k==='a5_crash'){if(!S.wreck){S.wreck=1;try{cash(150,d.x,d.z);Jobs.add('a51wreck',1);hrAddXp(3);save();}catch(e){}feed('You scanned the wreck: "made in a galaxy far away, some assembly required". +$150','#9bff9b');}else showMsg('The wreck beeps sadly.',2);return true;}
+ if(k==='a5_cola'){if(G.cash<5){showMsg('Zorp Cola costs $5.',2);return true;}cash(-5);player.hp=Math.min(100,player.hp+30);popText('GLUG!',player.x,2.8,player.z,'#7dffa0',1);try{Jobs.add('a51cola',1);play('click',0.6);}catch(e){}showMsg('Zorp Cola: tastes like lime and tomorrow. +30 health.',3);return true;}
+ if(k==='a5_ufo'){const U=A5.u;if(U&&U.ab)a5UfoExit();else a5UfoEnter();return true;}
+ return false;}
+// ---- main tick
+function a5Tick(dt){if(!G.started)return;a5Pre();if(SAVE.menuGold&&!A5.mg){A5.mg=1;a5MenuGold(true);try{Jobs.add('a51gold',1);}catch(e){}}
+ const pl=G.car||player;
+ if(!A5.built){A5.tryT+=dt;if(A5.tryT<4)return;try{a5Build();}catch(e){console.warn('area51',e);A5.built=true;A5.err=1;}return;}
+ A5.t+=dt;
+ // badges that live elsewhere
+ try{const hr=G.time/60;if(hr>=2.9&&hr<5&&!G.car&&player.state==='foot'&&!SAVE.done.nightowl){A5.night+=dt;if(A5.night>=60)Jobs.add('nightowl',1);}
+  if(G.car&&!SAVE.done.longhaul){if(A5.lx!==null)A5.hauled+=Math.min(60,Math.hypot(pl.x-A5.lx,pl.z-A5.lz));SAVE.hauled=(SAVE.hauled||0)+(A5.lx!==null?Math.min(60,Math.hypot(pl.x-A5.lx,pl.z-A5.lz)):0);if(SAVE.hauled>=8000)Jobs.add('longhaul',1);}
+  A5.lx=pl.x;A5.lz=pl.z;
+  if(!SAVE.done.freshface&&SAVE.char&&SAVE.char!=='dex')Jobs.add('freshface',1);}catch(e){}
+ if(Math.hypot(pl.x-1700,pl.z-330)>520){if(A5.u&&A5.u.ab){}else return;}
+ if(!SAVE.done.a51enter&&pl.x>A5.x0+3&&pl.x<A5.x1&&pl.z>A5.z0&&pl.z<A5.z1){try{Jobs.add('a51enter',1);feed('You are inside a very secret base. Do not touch anything. (Touch everything.)','#9dff7a');}catch(e){}}
+ if(A5.dish)A5.dish.rotation.y+=dt*0.7;
+ if(A5.tank)A5.tank.position.y=2+Math.sin(A5.t*1.2)*0.25;
+ if(A5.smokeAt&&Math.random()<dt*3)try{puff(A5.smokeAt.x+rnd(-2,2),2,A5.smokeAt.z+rnd(-2,2),0x555555,0.7,1.8,1.5,0.5);}catch(e){}
+ for(const a of A5.al){a.w-=dt;if(a.w<=0){a.w=rnd(3,8);a.tx=clamp(1620+Math.random()*200,A5.x0+10,A5.x1-10);a.tz=clamp(285+Math.random()*100,A5.z0+10,A5.z1-30);}
+  const dx=a.tx-a.x,dz=a.tz-a.z,d=Math.hypot(dx,dz);if(d>1){const sp=2.2;const nx=a.x+dx/d*sp*dt,nz=a.z+dz/d*sp*dt;const o={x:nx,z:nz};collide(o,0.5,0);a.x=o.x;a.z=o.z;a.P.root.rotation.y=Math.atan2(dx,dz);a.ph+=dt*8;if(a.P.legL){a.P.legL.rotation.x=Math.sin(a.ph)*0.6;a.P.legR.rotation.x=-Math.sin(a.ph)*0.6;}}
+  a.P.root.position.set(a.x,0,a.z);a.e.x=a.x;a.e.z=a.z;}
+ a5UfoTick(dt);a5Lift(dt);}
+{const _w=wepTick;wepTick=function(dt){_w(dt);try{a5Tick(dt);}catch(e){if(!A5.err){A5.err=1;console.warn('area51',e);}}};}
+{const _l=extraLabel3;extraLabel3=function(d){const r=a5Label(d);if(r!==null)return r;return _l(d);};}
+{const _p=extraPlace3;extraPlace3=function(d){if(a5Place(d))return true;return _p(d);};}
+setTimeout(()=>{try{if(SAVE.menuGold)a5MenuGold(true);}catch(e){}},1500);
+
+// ===== TRUCKS (2026-12-21, v277): a drivable Cargo Truck (box truck) and a Semi Truck. Irfan: "game should add truck, drivable truck". Blocky like everything else. =====
+function tkLights(v,by,L,Wd){for(const sx of[-1,1]){box(0.5,0.28,0.1,headMat,sx*(Wd/2-0.4),by+0.55,L/2+0.01,v.body);box(0.4,0.3,0.1,tailMat,sx*(Wd/2-0.35),by+0.5,-L/2-0.01,v.body);}}
+function tkInit(){
+ VSPEC.cargo={len:7,wid:2.4,max:28,acc:9,turn:1.4,wr:0.55,name:'Cargo Truck'};
+ VSPEC.semi={len:11,wid:2.5,max:31,acc:7,turn:1.15,wr:0.62,name:'Semi Truck'};
+ EXTRA_BUILD.cargo=function(v,bm){const L=7,Wd=2.4,by=0.75;
+  box(Wd*0.92,0.5,L*0.96,0x2a2d33,0,by+0.1,0,v.body);                          // chassis
+  box(Wd,2.0,2.1,bm,0,by+1.2,L/2-1.15,v.body);                                  // cab
+  box(Wd*0.9,0.8,0.1,glassMat,0,by+1.7,L/2-0.08,v.body);box(0.1,0.7,1.2,glassMat,Wd/2+0.01,by+1.7,L/2-1.3,v.body);box(0.1,0.7,1.2,glassMat,-Wd/2-0.01,by+1.7,L/2-1.3,v.body);
+  box(Wd*0.8,0.5,0.15,0x1a1a1e,0,by+0.7,L/2+0.02,v.body);for(const sx of[-1,1])box(0.14,1.2,0.14,0x888890,sx*(Wd/2+0.2),by+1.5,L/2-0.6,v.body);   // grille, mirrors
+  box(Wd+0.1,2.9,L-2.6,0xf2f2f2,0,by+1.7,-1.25,v.body);box(Wd+0.12,0.22,L-2.6,0x3a7ac0,0,by+0.6,-1.25,v.body);   // cargo box + stripe
+  box(0.9,0.9,0.05,0xffd21f,0,by+1.9,-L/2+0.4,v.body);box(Wd*0.9,0.9,0.12,0xd8d8dc,0,by+1.7,-L/2+0.18,v.body);   // rear door
+  box(0.3,0.9,0.3,0x555a60,Wd/2-0.2,by+2.0,L/2-1.9,v.body);box(Wd+0.05,0.28,0.35,0x333338,0,by+0.1,L/2+0.1,v.body);box(Wd+0.05,0.28,0.35,0x333338,0,by+0.1,-L/2-0.1,v.body);
+  tkLights(v,by,L,Wd);const wx=Wd/2-0.02;addWheel(v,-wx,0.55,2.3,0.55,0.4,true);addWheel(v,wx,0.55,2.3,0.55,0.4,true);addWheel(v,-wx,0.55,-1.9,0.55,0.5,false);addWheel(v,wx,0.55,-1.9,0.55,0.5,false);};
+ EXTRA_BUILD.semi=function(v,bm){const L=11,Wd=2.5,by=0.85;
+  box(Wd*0.9,0.5,L*0.98,0x2a2d33,0,by+0.1,-0.1,v.body);
+  box(Wd,2.3,3.0,bm,0,by+1.3,L/2-1.9,v.body);box(Wd*0.96,1.3,1.2,bm,0,by+2.8,L/2-2.6,v.body);      // cab + sleeper
+  box(Wd*0.9,0.85,0.1,glassMat,0,by+1.9,L/2-0.38,v.body);box(Wd*0.97,0.5,0.15,0x1a1a1e,0,by+0.8,L/2+0.02,v.body);box(Wd+0.1,0.3,0.4,0xc8ccd0,0,by+0.15,L/2+0.15,v.body);
+  for(const sx of[-1,1]){box(0.22,2.6,0.22,0xc8ccd0,sx*(Wd/2+0.05),by+2.4,L/2-0.6,v.body);box(0.1,0.7,1.2,glassMat,sx*(Wd/2+0.01),by+1.9,L/2-1.8,v.body);}
+  box(0.5,0.5,0.5,0xffd21f,0,by+3.5,L/2-2.4,v.body);                                                        // roof light
+  box(Wd+0.05,2.9,L-4.1,0xdcdee4,0,by+1.6,-1.9,v.body);box(Wd+0.08,0.25,L-4.1,0xd83030,0,by+0.7,-1.9,v.body);box(Wd+0.08,0.25,L-4.1,0xf2c030,0,by+2.8,-1.9,v.body);box(Wd*0.9,1.2,0.1,0xc02020,0,by+1.6,-L/2+0.02,v.body);
+  tkLights(v,by,L,Wd);const wx=Wd/2-0.02;addWheel(v,-wx,0.62,L/2-1.8,0.62,0.5,true);addWheel(v,wx,0.62,L/2-1.8,0.62,0.5,true);
+  for(const z of[-3.0,-4.3,0.5]){addWheel(v,-wx,0.62,z,0.62,0.5,false);addWheel(v,wx,0.62,z,0.62,0.5,false);}};
+ const add=[{type:'cargo',price:4000},{type:'semi',price:9000}];for(const a of add)if(!CARS_FOR_SALE.some(x=>x.type===a.type))CARS_FOR_SALE.push(a);
+ // free trucks parked around: car lot, farm, airport, and a spot near the start
+ try{if(W.carlot)W.parked.push({type:'cargo',x:W.carlot.x+32,z:W.carlot.z-24,h:0,col:0xd83030},{type:'semi',x:W.carlot.x-34,z:W.carlot.z-26,h:0,col:0x2f6fd0});
+  if(W.farm)W.parked.push({type:'cargo',x:(W.farm.x0+W.farm.x1)/2,z:W.farm.z0-14,h:1.57,col:0x3a9a4a});
+  if(W.airport)W.parked.push({type:'semi',x:W.airport.x+30,z:W.airport.z+30,h:0,col:0xe0a020});}catch(e){console.warn('trucks',e);}
+}
 
 // =====================================================================================
 // HOOD MALL TOP FLOOR (Irfan 2026-12-11: "mall upper section why cant enter there please let me enter there").
@@ -15942,7 +16128,7 @@ function sepInit(){const _w=wepTick;wepTick=function(dt){_w(dt);try{sepTick(dt);
 
 // ===== STREET EVENTS (v246, Irfan: "even with the goal why it feels boring"). Surprises while you roam: gang ambush and a runaway thief. Bloodless, funny, short. =====
 const AMBU={t:60,ev:null,n:0};
-function ambuPerson(col,name,x,z){const P=makePerson({shirt:col,pants:0x222222,cap:col});P.root.position.set(x,0,z);scene.add(P.root);const tg=textSprite(name,'#ffd0a0',0.34);tg.position.y=2.3;P.root.add(tg);return P;}
+function ambuPerson(col,name,x,z){const P=makePerson({shirt:col,pants:0x222222,cap:0x111118});P.root.position.set(x,0,z);scene.add(P.root);const tg=textSprite(name,'#ffd0a0',0.34);tg.position.y=2.3;P.root.add(tg);return P;}
 function ambuMk(o){o.xt={get on(){return !o.gone&&o.down<=0;},get x(){return o.x;},y:1,get z(){return o.z;},r:0.75,hh:1.1,hit(){ambuHit(o);}};XT.push(o.xt);}
 function ambuDrop(o){o.gone=true;const i=XT.indexOf(o.xt);if(i>=0)XT.splice(i,1);try{scene.remove(o.P.root);}catch(e){}}
 function ambuEnd(msg,col){const E=AMBU.ev;if(!E)return;for(const o of E.list)ambuDrop(o);if(E.cars)for(const v of E.cars){if(v===G.car)continue;try{removeVehicleSafe(v);}catch(e){}}AMBU.ev=null;AMBU.t=rnd(70,110);if(msg)feed(msg,col||'#ffe9a8');}
@@ -15952,15 +16138,15 @@ function ambuHit(o){if(o.down>0||!AMBU.ev)return;if(AMBU.ev.kind==='gang'||AMBU.
   else if(E.list.every(g=>g.down>0||g.gone)){cash(E.kind==='block'?90:70,o.x,o.z);try{hrAddXp(4);}catch(e){}setTimeout(()=>ambuEnd('The Crimson Crew ran home. +$70','#7dff7d'),900);}}
 function ambuStart(){const pl=player;if(G.car)return false;
   const ambush=Math.random()<0.6,list=[];const a0=Math.random()*6.28;
-  if(ambush){for(let i=0;i<3;i++){const a=a0+i*0.9,d=rnd(16,22);const x=pl.x+Math.cos(a)*d,z=pl.z+Math.sin(a)*d;const P=ambuPerson(0x8a1a1a,'Crimson Crew',x,z);const o={P,x,z,h:0,down:0,cd:1+i*0.5,gone:false,hp:2,stun:0};hqGoonBar(o);ambuMk(o);list.push(o);}
+  if(ambush){for(let i=0;i<3;i++){const a=a0+i*0.9,d=rnd(16,22);const x=pl.x+Math.cos(a)*d,z=pl.z+Math.sin(a)*d;const P=ambuPerson(0x6a2a9a,'Crimson Crew',x,z);const o={P,x,z,h:0,down:0,cd:1+i*0.5,gone:false,hp:2,stun:0};hqGoonBar(o);ambuMk(o);list.push(o);}
     AMBU.ev={kind:'gang',list,age:0};feed('Crimson Crew ambush! Bonk all three.','#ff9070');}
   else{const d=rnd(20,26);const x=pl.x+Math.cos(a0)*d,z=pl.z+Math.sin(a0)*d;const P=ambuPerson(0x2a2a2a,'Bag Thief',x,z);const bag=box(0.4,0.4,0.25,0xffd21f,0,1.0,-0.3,P.root);const o={P,x,z,h:0,down:0,cd:0,gone:false};ambuMk(o);list.push(o);
     AMBU.ev={kind:'thief',list,age:0};feed('A thief grabbed a bag and ran! Catch and bonk them.','#ff9070');}
   return true;}
 function ambuBlock(){const c=G.car;if(!c||!isFinite(c.h))return false;const dx=Math.sin(c.h),dz=Math.cos(c.h);const px=c.x+dx*90,pz=c.z+dz*90;if(Math.hypot(px,pz)>840)return false;
-  const list=[],cars=[];const cols=[0xc02020,0x8a1a1a,0xc02020];
+  const list=[],cars=[];const cols=[0x7a35b0,0x4a2070,0x7a35b0];
   for(let i=-1;i<=1;i++){try{const v=makeVehicle('sedan',px-dz*i*5.2,pz+dx*i*5.2,c.h+Math.PI/2,cols[i+1]);v.keep=true;v.ai=null;V.push(v);cars.push(v);}catch(e){}}
-  for(let i=0;i<3;i++){const x=px+dx*rnd(3,7)+(-dz)*(i-1)*5,z=pz+dz*rnd(3,7)+dx*(i-1)*5;const P=ambuPerson(0x8a1a1a,'Crimson Crew',x,z);const o={P,x,z,h:0,down:0,cd:1,gone:false,hp:2,stun:0};hqGoonBar(o);ambuMk(o);list.push(o);}
+  for(let i=0;i<3;i++){const x=px+dx*rnd(3,7)+(-dz)*(i-1)*5,z=pz+dz*rnd(3,7)+dx*(i-1)*5;const P=ambuPerson(0x6a2a9a,'Crimson Crew',x,z);const o={P,x,z,h:0,down:0,cd:1,gone:false,hp:2,stun:0};hqGoonBar(o);ambuMk(o);list.push(o);}
   AMBU.ev={kind:'block',list,cars,age:0,px,pz};feed('Crimson Crew ROADBLOCK ahead! Ram them or go around.','#ff9070');return true;}
 function ambuTick(dt){if(!G.started||G.paused)return;const E=AMBU.ev;
   if(!E&&G.car&&G.car.spd>9&&G.wanted<2&&!BR.in&&!(typeof RM!=='undefined'&&RM.in)){AMBU.tc=(AMBU.tc===undefined?100:AMBU.tc)-dt;if(AMBU.tc<=0){AMBU.tc=rnd(110,170);if(Math.hypot(player.x,player.z)<1100&&ambuBlock()){return;}}}
@@ -17308,7 +17494,7 @@ function alDio(k,g){// blocky 3D scene on the left of a board. Local: x -7..-1.5
   else if(k===5){const cs=[0xd83a2a,0xe89030,0x4aa84a,0x8a2a6a,0xf4d060,0xd83a2a];for(let r=0;r<2;r++)for(let c=0;c<3;c++){B(1.7,1.0,1.7,0x9a6a3a,-6+c*1.9,0.5+r*1.1,1.2);B(1.4,0.8,1.4,cs[r*3+c],-6+c*1.9,1.3+r*1.1,1.2);}for(let c=0;c<3;c++)B(1.3,1.3,1.3,cs[(c+2)%6],-5.1+c*1.9,3.6,1.2);B(1.2,0.5,1.2,0x4aa84a,-4.2,4.6,1.2);}
   else if(k===6){const c=0xff4a4a;B(3.6,0.9,1,c,-4,5.6,1.4);B(0.9,2.0,1,c,-2.5,4.8,1.4);B(3.6,0.9,1,c,-4,4.0,1.4);B(0.9,2.0,1,c,-5.5,3.1,1.4);B(3.6,0.9,1,c,-4,2.2,1.4);B(2.0,0.4,0.4,0xffffff,-4,0.8,2.4);}
   else{for(let q=0;q<5;q++){const b=B(0.7,6.0,0.7,[0x9a6a3a,0xe8c030,0x3a3a44,0xd83a2a,0x9a6a3a][q],-6+q*1.1,3.2,1.2+(q%2)*0.5);b.rotation.z=(q-2)*0.22;B(1.1,1.3,1.1,0x9a6a3a,-6+q*1.1-(q-2)*0.7,6.3,1.2+(q%2)*0.5).rotation.z=(q-2)*0.22;}}}
-const AL_BBS=[['#ff8a3a','#a02a6a','THE HOOD GUYS','Bonk. Dash. Hoodie.'],['#2a8a4a','#1a5a2a','MEET REX','The biggest boss in town'],['#2a0a3a','#10051a','DONER KEBAB','Open late. Neon bright.'],['#1d4fa8','#12306a','HOOD BANK','Your cash is safe. Mostly.'],['#8a2aff','#ff2a6a','BONK OR BUST','Channel 6. Win big.'],['#f4ecd0','#e8d8a0','HOOD FRESH','Market. Everything fresh.'],['#2a2a3a','#10101a','HOOD GUYS 2','COMING SOON'],['#e8d0a0','#c8a870','BAT SHOP','Bonk responsibly.']];
+const AL_BBS=[['#ff8a3a','#a02a6a','HOOD GUYS: CHAOS CITY','Bonk. Dash. Hoodie.'],['#2a8a4a','#1a5a2a','MEET REX','The biggest boss in town'],['#2a0a3a','#10051a','DONER KEBAB','Open late. Neon bright.'],['#1d4fa8','#12306a','HOOD BANK','Your cash is safe. Mostly.'],['#8a2aff','#ff2a6a','BONK OR BUST','Channel 6. Win big.'],['#f4ecd0','#e8d8a0','HOOD FRESH','Market. Everything fresh.'],['#2a2a3a','#10101a','HOOD GUYS 2','COMING SOON'],['#e8d0a0','#c8a870','BAT SHOP','Bonk responsibly.']];
 
 // ---- voxel text + backdrop for billboards (real 3D blocks, no flat pictures) ----
 const AL_FONT={A:'01110100011000110001111111000110001',B:'11110100011000111110100011000111110',C:'01111100001000010000100001000001111',D:'11110100011000110001100011000111110',E:'11111100001000011110100001000011111',F:'11111100001000011110100001000010000',G:'01111100001000010111100011000101111',H:'10001100011000111111100011000110001',I:'11111001000010000100001000010011111',J:'00111000100001000010000110001001110',K:'10001100101010011000101001001010001',L:'10000100001000010000100001000011111',M:'10001110111010110101100011000110001',N:'10001110011010110011100011000110001',O:'01110100011000110001100011000101110',P:'11110100011000111110100001000010000',Q:'01110100011000110001101011001001101',R:'11110100011000111110101001001010001',S:'01111100001000001110000010000111110',T:'11111001000010000100001000010000100',U:'10001100011000110001100011000101110',V:'10001100011000110001100010101000100',W:'10001100011000110101101011101110001',X:'10001010100010000100010101000110001',Y:'10001010100010000100001000010000100',Z:'11111000010001000100010001000011111','0':'01110100111010110101110010000101110','1':'00100011000010000100001000010001110','2':'01110100010000100010001000100011111','!':'00100001000010000100001000000000100','.':'00000000000000000000000000000000100',',':'00000000000000000000000000001000100',"'":'00100001000100000000000000000000000','-':'00000000000000011111000000000000000','?':'01110100010000100010001000000000100'};
@@ -18479,7 +18665,7 @@ function startGame(fresh){gTamperNote();audioInit();if(AU.ctx&&AU.ctx.state==='s
   if(SAVE.dinoBeat&&!BABY)makeBabyDino(player.x+3,player.z+3);
   if(fresh&&G.started){try{const h=W.hideout;if(G.car){try{exitVehicle(true);}catch(e){}}player.x=h.x;player.z=h.z+1;player.h=0;player.vy=0;player.state='foot';Cam.yaw=0;}catch(e){}}
   G.paused=false;}
-function init(){try{magInit();}catch(e){console.warn('mag',e);}try{bluPre();grnPre();tuPre();hcPre();}catch(e){console.warn('bluPre',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}try{hg23Init();}catch(e){console.warn('hg23',e);}try{fdInit();}catch(e){console.warn('fd',e);}try{bmInit();}catch(e){console.warn('bm',e);}try{c2Init();}catch(e){console.warn('c2',e);}try{mpInit();}catch(e){console.warn('mp',e);}try{ctInit();}catch(e){console.warn('court',e);}try{hrInit();try{spInit();br3Init();boInit();clkInit();hkInit();escInit();hqInit();sepInit();}catch(e){console.warn('sp',e);}}catch(e){console.warn('hoodrep',e);}try{offInit();}catch(e){console.warn('off',e);}try{rmInit();kbInit();alInit();cx2Init();bluInit();grnInit();tuInit();msInit();hcSetup();}catch(e){console.warn('rm',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
+function init(){try{magInit();}catch(e){console.warn('mag',e);}try{bluPre();grnPre();tuPre();hcPre();}catch(e){console.warn('bluPre',e);}load();loadRealDino();buildWorld();lifeBuild();fun3Build();storyBuild();lwInit();ttInit();petInit();b1Init();b2Init();b3Init();m2Init();busInit();stInit();litInit();crewInit();h2Init();rbInit();try{dcInit();}catch(e){console.warn('dc',e);}try{s2Init();}catch(e){console.warn('s2',e);}try{tvsInit();}catch(e){console.warn('tvs',e);}try{sclInit();}catch(e){console.warn('scl',e);}try{pvInit();}catch(e){console.warn('pv',e);}try{sw2Init();}catch(e){console.warn('sw2',e);}try{mtInit();}catch(e){console.warn('mt',e);}try{snd3Init();}catch(e){console.warn('snd3',e);}try{spdInit();}catch(e){console.warn('spd',e);}try{plInit();}catch(e){console.warn('pl',e);}try{rgInit();}catch(e){console.warn('rg',e);}try{rg2Init();}catch(e){console.warn('rg2',e);}try{ngInit();}catch(e){console.warn('ng',e);}try{muInit();}catch(e){console.warn('mu',e);}try{gxInit();}catch(e){console.warn('gx',e);}try{zooInit();}catch(e){console.warn('zoo',e);}try{atInit();}catch(e){console.warn('at',e);}try{bzInit();}catch(e){console.warn('bz',e);}try{gpgInit();}catch(e){console.warn('gpg',e);}try{gppInit();}catch(e){console.warn('gpp',e);}try{grInit();}catch(e){console.warn('gr',e);}try{ambInit();}catch(e){console.warn('amb',e);}try{swimInit();}catch(e){console.warn('swim',e);}try{strInit();}catch(e){console.warn('str',e);}try{hg23Init();}catch(e){console.warn('hg23',e);}try{fdInit();}catch(e){console.warn('fd',e);}try{bmInit();}catch(e){console.warn('bm',e);}try{c2Init();try{tkInit();}catch(e){console.warn('tk',e);}}catch(e){console.warn('c2',e);}try{mpInit();}catch(e){console.warn('mp',e);}try{ctInit();}catch(e){console.warn('court',e);}try{hrInit();try{spInit();br3Init();boInit();clkInit();hkInit();escInit();hqInit();sepInit();}catch(e){console.warn('sp',e);}}catch(e){console.warn('hoodrep',e);}try{offInit();}catch(e){console.warn('off',e);}try{rmInit();kbInit();alInit();cx2Init();bluInit();grnInit();tuInit();msInit();hcSetup();}catch(e){console.warn('rm',e);}perfInit();zoneInit();guideInit();drawMapBase();buildPlayerModel();
   for(const p of W.parked){const v=makeVehicle(p.type,p.x,p.z,p.h,p.type==='police'?0x15151a:p.col);if(p.forSale)v.forSale=true;v.keep=true;}
   for(let k=0;k<34;k++)spawnTraffic(false);cityPeds();
   $('bPlay').onclick=()=>startGame(false);$('bNew').onclick=()=>startGame(true);$('bMap').onclick=()=>{if(!G.paused)mapPanel();};$('bJobs').onclick=()=>{if(!G.paused)jobsPanel();};$('bRew').onclick=()=>{if(!G.paused)rewardsPanel();};$('bBag').onclick=()=>{if(!G.paused)invPanel();};$('bPhone').onclick=()=>{if(!G.paused)phonePanel();};$('bPause').onclick=()=>{if(!G.paused)pausePanel();};for(const id of['bMap','bJobs','bPause'])$(id).addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
