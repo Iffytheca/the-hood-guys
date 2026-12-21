@@ -13175,13 +13175,20 @@ function spSpray(){const S=spSv();if(SP.cd>0||G.car||player.state!=='foot')retur
       break;}}
   try{if(copsNear(28)){addWanted(1,'A cop saw you tagging!',true);}}catch(e){}
   if(S.n===1)feed('Your first tag! Walls are mostly fine. Shops, banks and cars are NOT.','#ffe9a8');}
-function spTick(dt){if(!G.started)return;if(SP.cd>0)SP.cd-=dt;if(!SP.on)return;
+function spAway(why){if(!SP.on)return;SP.on=false;if(SP.btn)SP.btn.style.display='none';feed('Spray can put away'+(why?' ('+why+')':'')+'.','#ffe9a8');}
+function spTick(dt){if(!G.started)return;if(SP.cd>0)SP.cd-=dt;
+  if(!SP.btn){const b=document.createElement('button');b.textContent='SPRAY (Z)';b.style.cssText='position:fixed;left:14px;bottom:96px;z-index:20;display:none;font:900 14px Arial;padding:10px 14px;border-radius:12px;border:2px solid #fff;background:#c02828;color:#fff;cursor:pointer';b.onclick=()=>{try{spSpray();}catch(e){}};document.body.appendChild(b);SP.btn=b;}
+  const wp=SAVE.wep;if(!('lw' in SP))SP.lw=wp;if(wp!==SP.lw){SP.lw=wp;if(SP.on)spAway('new weapon');}
+  if(SP.on){const inside=(typeof RM!=='undefined'&&RM.in)||(typeof BR!=='undefined'&&BR.in)||(typeof MECH!=='undefined'&&MECH.in)||(Math.hypot(player.x,player.z)>1100&&!(player.x>780&&player.x<1520&&Math.abs(player.z)<400));
+    if(G.car)spAway('in a car');else if(inside)spAway('indoors');}
+  SP.btn.style.display=(SP.on&&!G.paused&&!G.car&&player.state==='foot')?'block':'none';
+  if(!SP.on)return;
   if(G.car||player.state!=='foot'||holdAct){return;}
-  hint('Spray can: press E on a wall');
-  if(pressed('KeyE')||Touch.useP){Touch.useP=false;try{spSpray();}catch(e){if(!SP.err){SP.err=1;console.warn('spray',e);}}}}
+  hint('Spray can: press Z (or the SPRAY button) at a wall. E still opens doors.');
+  if(pressed('KeyZ')){try{spSpray();}catch(e){if(!SP.err){SP.err=1;console.warn('spray',e);}}}}
 function spPanel(){panel('Spray Can',c=>{const S=spSv();
   c.insertAdjacentHTML('beforeend','<div style="font-size:14px;margin:4px 0 8px">Spray colourful tags on walls. People may like it, or may not. Shop fronts, banks and cars count as property damage.</div>');
-  if(!S.has)row(c,'Buy a spray can','$40','Buy','g',()=>{if(G.cash<40){showMsg('Not enough cash',1.2);return;}cash(-40);S.has=1;save();closePanels();SP.on=true;feed('Spray can ready. Face a wall and press E.','#ffe9a8');},G.cash<40);
+  if(!S.has)row(c,'Buy a spray can','$40','Buy','g',()=>{if(G.cash<40){showMsg('Not enough cash',1.2);return;}cash(-40);S.has=1;save();closePanels();SP.on=true;feed('Spray can ready. Face a wall and press Z. E still opens doors.','#ffe9a8');},G.cash<40);
   else row(c,'Spray can: '+(SP.on?'IN HAND':'put away'),'Tags sprayed: '+S.n+'. Property damage: '+S.bad,SP.on?'Put away':'Take out','g',()=>{SP.on=!SP.on;closePanels();});});}
 function spInit(){
   {const _ph=phonePanel;phonePanel=function(){const r=_ph.apply(this,arguments);const c=document.querySelector('#pnl .box > div');if(c)row(c,'Spray Can','Tag walls. Careful what you spray!','Open','g',()=>spPanel());return r;};}
