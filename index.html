@@ -5276,7 +5276,7 @@ function policeTick(dt){const pl=G.car||player;
     if(!G.car&&d<14&&Math.abs(v.spd)<3&&!v.deployed){v.deployed=true;const f=vFwd(v);for(let n=0;n<(G.wanted>=3?2:1);n++){const c=spawnPed('cop',v.x-f.z*(n?-2.4:2.4),v.z+f.x*(n?-2.4:2.4));c.state='chase';}}
     if(G.car&&d<8&&Math.abs(v.spd)<3)G.bustNear=G.bustNear||Math.abs(G.car.spd)<2.5;
   }
-  for(const p of PEDS)if(p.kind==='cop'&&p.state==='chase'&&dist2(p.x,p.z,pl.x,pl.z)<50*50)seen=true;
+  for(const p of PEDS)if(p.kind==='cop'&&p.state==='chase'&&dist2(p.x,p.z,pl.x,pl.z)<65*65)seen=true;
   // helicopter
   if(G.wanted>=4&&!(G.heliCool>G.t)){if(!heli){heli=makeHeli();heli.position.set(pl.x+100,60,pl.z+100);}const hx=pl.x+Math.sin(G.t*0.4)*20,hz=pl.z+Math.cos(G.t*0.4)*20;heli.position.x=lerp(heli.position.x,hx,dt*0.6);heli.position.z=lerp(heli.position.z,hz,dt*0.6);heli.position.y=lerp(heli.position.y,Math.max(40,(pl.y||0)+30),dt);heli.userData.rotor.rotation.y+=dt*25;heli.lookAt(pl.x,heli.position.y,pl.z);heli.userData.spot.target.position.set(0,-40,6);if(dist2(heli.position.x,heli.position.z,pl.x,pl.z)<60*60&&!(G.car&&G.car.type==='plane'&&G.car.y>80))seen=true;}
   else if(heli){heli.position.y+=dt*15;if(heli.position.y>120){scene.remove(heli);heli=null;}}
@@ -16919,7 +16919,7 @@ function setWantedAtLeast(n,msg){if(COPM.on||rccIn()||bluIn()||tuIn()||hcIn()||B
 function wantedTick(dt){G.bust=G.bustNear?G.bust+dt:Math.max(0,G.bust-dt*1.5);
   $('busted').classList.toggle('hide',G.bust<=0.05);$('busted').firstChild.style.width=clamp(G.bust/2.2*100,0,100)+'%';
   if(G.bust>2.2){busted();return;}
-  if(G.wanted>0){if(G.copsSee)G.escapeT=0;else G.escapeT+=dt;const need=6+G.wanted*4;$('stars').classList.toggle('flash',G.escapeT>1);
+  if(G.wanted>0){if(G.copsSee)G.escapeT=0;else{const _p=G.car||player;G.escapeT+=dt*(COPS.some(c=>!c.broken&&dist2(c.x,c.z,_p.x,_p.z)<90*90)?0.55:1);}const need=10+G.wanted*5;$('stars').classList.toggle('flash',G.escapeT>1);
     if(G.escapeT>need){if(G.maxWant>=3)Jobs.add('escape',1);if(MODE.id==='story'){sv();SAVE.stEsc=1;}G.wanted=0;G.maxWant=0;showMsg('YOU LOST THE COPS!',2.5);SFX.win();}}
   else $('stars').classList.remove('flash');}
 function lostChase(){for(const p of PEDS.slice())if(p.kind==='cop')removePed(p);}
@@ -17057,7 +17057,7 @@ let lastStars=-1;
 function hudTick(){$('money').textContent='$'+G.cash;if(lastStars!==G.wanted){lastStars=G.wanted;$('stars').innerHTML='';for(let i=0;i<5;i++){const s=document.createElement('div');s.className='st'+(i<G.wanted?' on':'');$('stars').appendChild(s);}}
   $('hp').firstChild.style.width=clamp(player.hp,0,100)+'%';
   const v=G.car;$('speed').textContent=v?(v.type==='plane'?Math.round(v.spd*3.6)+' km/h  ALT '+Math.round(v.y)+' m':Math.round(Math.abs(v.spd)*3.6)+' km/h'):'';
-  let o='';if(G.bag)o='Take the $'+G.bag+' money bag to the HIDEOUT (H)';else if(G.wanted>0)o=G.copsSee?'The cops can see you! Hide or escape':'Stay hidden... '+Math.max(0,Math.ceil(6+G.wanted*4-G.escapeT))+'s';$('obj').textContent=o||missionText();
+  let o='';if(G.bag)o='Take the $'+G.bag+' money bag to the HIDEOUT (H)';else if(G.wanted>0)o=G.copsSee?'The cops can see you! Hide or escape':'Stay hidden... '+Math.max(0,Math.ceil(10+G.wanted*5-G.escapeT))+'s';$('obj').textContent=o||missionText();
   player.bagO.visible=G.bag>0;}
 
 // ---------------- vehicles per frame ----------------
