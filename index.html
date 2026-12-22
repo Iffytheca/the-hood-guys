@@ -153,10 +153,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 </div>
 <div id="menu">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="314";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 314)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="315";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 315)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 314";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 315";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -15886,7 +15886,7 @@ function cuRex(cb,H){ // real Rex model (same file and skin as the boss), scaled
    const P=makeRealDino(gl,1);P.mixer.update(0);const holder=new THREE.Group();holder.add(P.root);holder.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(P.root);const hh=bx.max.y-bx.min.y;if(hh>0.1){const k=H/hh;P.root.scale.setScalar(k);P.root.position.y=-bx.min.y*k;}
    cb(holder,P);}catch(e){console.warn('cursed rex',e);}},e=>{});}catch(e){}};
  go(0);}
-function cuStatueRex(g){const keep=g.children[0];cuRex((h,P)=>{for(const c of g.children.slice())if(c!==keep)g.remove(c);h.position.y=0.4;h.rotation.y=0.3;g.add(h);CU.mix.push({m:P.mixer,g});},2.3);}
+function cuStatueRex(g){const keep=g.children[0];cuRex((h,P)=>{for(const c of g.children.slice())if(c!==keep)g.remove(c);h.position.y=0.4;h.rotation.y=0.3;g.add(h);P.mixer.update(0.8);},2.3);}
 function cuHoodieMesh(col){const g=new THREE.Group();const m=new THREE.MeshLambertMaterial({color:col});const b=new THREE.Mesh(BOX,m);b.scale.set(0.7,0.6,0.35);g.add(b);const h=new THREE.Mesh(BOX,m);h.scale.set(0.4,0.35,0.4);h.position.set(0,0.42,-0.05);g.add(h);for(const s of[-1,1]){const a=new THREE.Mesh(BOX,m);a.scale.set(0.2,0.55,0.25);a.position.set(s*0.48,-0.05,0);g.add(a);}const p=new THREE.Mesh(BOX,new THREE.MeshLambertMaterial({color:0x222222}));p.scale.set(0.4,0.15,0.05);p.position.set(0,-0.1,0.2);g.add(p);return g;}
 const CU_COLS=[0xd83030,0x2f6fd0,0x3a9a4a,0xe0a020,0x7a2a8a,0x30a0b0,0xff7ac8,0xeeeeee];
 function cuInit(){
