@@ -153,10 +153,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 </div>
 <div id="menu">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="306";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 306)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="307";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 307)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 306";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 307";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -4934,7 +4934,7 @@ function buildAirport(){const AZ=-420;
   const lp=[];for(let x=-270;x<=270;x+=15)lp.push([x,AZ-19],[x,AZ+19]);const lm=new THREE.InstancedMesh(BOX,new THREE.MeshBasicMaterial({color:0xffe060}),lp.length);lp.forEach(([x,z],k)=>{_p.set(x,0.2,z);_s.set(0.4,0.4,0.4);_m.compose(_p,_q.identity(),_s);lm.setMatrixAt(k,_m);});scene.add(lm);
 }
 // ---- backdrop: mountains, clouds, trees outside ----
-function buildBackdrop(){const mg=new THREE.ConeGeometry(1,1,7);const mm=new THREE.InstancedMesh(mg,new THREE.MeshLambertMaterial({color:0x6d7f8f}),60);for(let k=0;k<60;k++){let a=k/60*Math.PI*2+rnd(-0.03,0.03),r=rnd(1150,1350);const h=rnd(120,320);if(Math.cos(a)*r>700&&Math.abs(Math.sin(a)*r)<700)r=rnd(1700,1800);if(Math.cos(a)*r<-700&&Math.sin(a)*r<1000&&Math.sin(a)*r>-1100)r=rnd(1900,2000);if(Math.sin(a)*r>850&&Math.cos(a)*r>-200&&Math.cos(a)*r<800)r=rnd(1900,2000);_p.set(Math.cos(a)*r,h/2-5,Math.sin(a)*r);_s.set(rnd(120,220),h,rnd(120,220));_m.compose(_p,_q.identity(),_s);mm.setMatrixAt(k,_m);}scene.add(mm);
+function buildBackdrop(){const mg=new THREE.ConeGeometry(1,1,7);const mm=new THREE.InstancedMesh(mg,new THREE.MeshLambertMaterial({color:0x6d7f8f}),60);for(let k=0;k<60;k++){let a=k/60*Math.PI*2+rnd(-0.03,0.03),r=rnd(1150,1350);const h=rnd(120,320);if(Math.cos(a)*r>700&&Math.abs(Math.sin(a)*r)<700)r=rnd(1700,1800);if(Math.cos(a)*r<-700&&Math.sin(a)*r<1000&&Math.sin(a)*r>-1100)r=rnd(1900,2000);if(Math.sin(a)*r>850&&Math.cos(a)*r>-200&&Math.cos(a)*r<800)r=rnd(1900,2000);if(Math.cos(a)*r>1000&&Math.sin(a)*r>-150&&Math.sin(a)*r<850)r=rnd(2150,2250);/* keep the mountains off Area 51 */_p.set(Math.cos(a)*r,h/2-5,Math.sin(a)*r);_s.set(rnd(120,220),h,rnd(120,220));_m.compose(_p,_q.identity(),_s);mm.setMatrixAt(k,_m);}scene.add(mm);
   const cm=new THREE.InstancedMesh(SPH,new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x777777}),50);for(let k=0;k<50;k++){_p.set(rnd(-1200,1200),rnd(160,240),rnd(-1200,1200));_s.set(rnd(30,70),rnd(8,14),rnd(20,40));_m.compose(_p,_q.identity(),_s);cm.setMatrixAt(k,_m);}scene.add(cm);W.clouds=cm;
   for(let k=0;k<500;k++){const a=rnd(0,Math.PI*2),r=rnd(300,880);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(x>290&&x<570&&Math.abs(z)<180)continue;if(z<-300&&z>-560&&Math.abs(x)<300)continue;if(Math.abs(x)<14||Math.abs(z)<14)continue;if(Math.abs(x)<275&&Math.abs(z)<275)continue;if(dist2(x,z,-560,560)<40*40)continue;if(inZone(x,z))continue;tree(x,z,rnd(1,1.8));}
   // trees: instanced
@@ -5478,7 +5478,7 @@ function makeDeer(x,z,buck){const o=new THREE.Group();const fur=mat(0x8a5a32),li
   o.traverse(c=>{if(c.isMesh)c.castShadow=true;});o.position.set(x,0,z);scene.add(o);
   const d={o,head,legs,tail,dizzy:dz,x,z,y:0,vx:0,vy:0,vz:0,h:rnd(0,6.28),th:0,state:'graze',t:rnd(1,4),spd:0,ph:rnd(0,6),stun:0,buck,spin:0};DEER.push(d);return d;}
 function removeDeer(d){scene.remove(d.o);const i=DEER.indexOf(d);if(i>=0)DEER.splice(i,1);}
-function deerSigns(){if(DS.signs)return;DS.signs=true;for(const[x,z,ry]of[[22,330,0],[-22,-600,Math.PI],[330,-22,Math.PI/2],[-330,22,-Math.PI/2],[-22,330,0],[330,22,Math.PI/2]]){const s=makeSign('DEER CROSSING','#e8c020','#111',6,1.5);s.position.set(x,3,z);s.rotation.y=ry;scene.add(s);const p=new THREE.Mesh(CYL,mat(0x888888));p.scale.set(0.08,3,0.08);p.position.set(x,1.5,z);scene.add(p);}}
+function deerSigns(){if(DS.signs)return;DS.signs=true;for(const[x,z,ry]of[[22,330,0],[-22,-612,Math.PI],[330,-22,Math.PI/2],[-330,22,-Math.PI/2],[-22,330,0],[330,22,Math.PI/2]]){const s=makeSign('DEER CROSSING','#e8c020','#111',6,1.5);s.position.set(x,3,z);s.rotation.y=ry;scene.add(s);const p=new THREE.Mesh(CYL,mat(0x888888));p.scale.set(0.08,3,0.08);p.position.set(x,1.5,z);scene.add(p);}}
 // knock a deer over: flies, lands dizzy, gets up and runs off
 function knockDeer(d,vx,vy,vz,txt,col){if(d.state==='fly')return;d.state='fly';d.vx=vx;d.vy=vy;d.vz=vz;d.spin=rnd(5,9)*(Math.random()<0.5?-1:1);d.t=0;if(txt)popText(txt,d.x,2.6,d.z,col||'#ffd21f',0.9);if(typeof play==='function')play('sheep',0.35,rnd(1.4,1.7));}
 function deerSwing(hx,hz,f,pw){let hit=false;for(const d of DEER){if(d.state==='fly')continue;if(dist2(d.x,d.z,hx,hz)<2*2){knockDeer(d,f.x*6*pw,5+pw*1.5,f.z*6*pw,pick(['BONK!','BOINK!','OH DEER!']));Jobs.add('deer',1);hit=true;}}return hit;}
@@ -8322,7 +8322,7 @@ function burgBuild(){if(BURG.o){scene.remove(BURG.o);}const g=new THREE.Group();
   else{box(14,6,9,0xf5e6c8,0,3,-2,g);box(14.4,0.6,9.4,0xd02020,0,6.2,-2,g);for(let i=0;i<4;i++)box(2.2,2.4,0.1,0x9ad0ff,-5+i*3.3,3,2.55,g);box(2,3,0.1,0x6b4a2b,4.8,1.5,2.56,g);addSolid(BURG.x-7,BURG.z-6.5,BURG.x+7,BURG.z+2.5,6,'burger');}
   const top=(S.own|0)<2?4.6:7.4;const bg=new THREE.Group();bg.position.y=top;g.add(bg);bg.add(bun(0.3,1));const pt=new THREE.Mesh(new THREE.CylinderGeometry(1.65,1.65,0.35,16),mat(0x5a2a12));pt.position.y=0.7;bg.add(pt);const ch=box(3.3,0.12,3.3,0xffc020,0,0.92,0,bg);ch.rotation.y=0.6;
   const tp=new THREE.Mesh(new THREE.SphereGeometry(1.6,16,8,0,Math.PI*2,0,Math.PI/2),mat(0xe0a050));tp.position.y=1;tp.scale.y=0.7;bg.add(tp);BURG.bg=bg;
-  const sg=makeSign((S.own|0)<2?'HOOD BURGERS':'HOOD BURGER RESTAURANT','#d02020','#ffd21f',(S.own|0)<2?6:10,1.2);sg.position.set(0,(S.own|0)<2?5.2:8.4,(S.own|0)<2?0.2:2.6);g.add(sg);
+  const sg=makeSign((S.own|0)<2?'HOOD BURGERS':'HOOD BURGER RESTAURANT','#d02020','#ffd21f',(S.own|0)<2?6:10,1.2);sg.position.set(0,(S.own|0)<2?4.05:8.4,(S.own|0)<2?3.45:2.6);g.add(sg);
   if(!S.own){const fs=makeSign('FOR SALE $3000','#222','#7dff7d',5,1);fs.position.set(0,2.2,3.4);g.add(fs);}
   for(let i=0;i<(S.workers|0);i++){const P=makePerson({shirt:0xd02020,pants:0x222222,skin:pick([0xd8a77f,0xa8754f,0xf0c8a0]),hair:0x222222});P.root.position.set(-2.4+i*2.4,0,(S.own|0)<2?0.8:3.4);g.add(P.root);box(0.5,0.12,0.5,0xffffff,0,1.95,0,P.head||P.root);BURG.staff.push(P);}}
 function burgRate(){const S=SAVE.burger||{};if(!S.own)return 0;return(0.45+0.35*(S.workers|0))*(S.own===2?3:1);}// dollars per second of play
@@ -10596,7 +10596,7 @@ function dntBuild(){const X=DNT.X,Z=DNT.Z,g=new THREE.Group();scene.add(g);try{h
   // sign: big and clear
   const sg=makeSign('HOODIE DONUTS','#e0508a','#ffffff',9,2.2);sg.position.set(X,6.9,Z-4.55);g.add(sg);const sg2=makeSign('FRESH EVERY DAY','#ffffff','#e0508a',5,0.9);sg2.position.set(X,4.1,Z-6.8);g.add(sg2);
   // giant spinning donut on the roof
-  const big=new THREE.Group();const bt=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.75,8,16),mat(0xd8a050));big.add(bt);const bi=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.55,8,16),mat(0xff6aa8));bi.position.z=0.2;big.add(bi);big.position.set(X+5.5,8.3,Z);g.add(big);DNT.donut=big;
+  const big=new THREE.Group();const bt=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.75,8,16),mat(0xd8a050));big.add(bt);const bi=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.55,8,16),mat(0xff6aa8));bi.position.z=0.2;big.add(bi);big.position.set(X-5.5,8.3,Z);g.add(big);DNT.donut=big;
   // two outside tables with stools
   for(const dx of[-4.5,4.5]){box(0.15,1,0.15,0x555555,X+dx,0.5,Z-9.5,g);const tp=new THREE.Mesh(new THREE.CylinderGeometry(1,1,0.12,12),mat(0xfff4f8));tp.position.set(X+dx,1.05,Z-9.5);g.add(tp);for(const s of[-1.5,1.5]){box(0.12,0.5,0.12,0x555555,X+dx+s,0.25,Z-9.5,g);const st=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,0.1,10),mat(DK));st.position.set(X+dx+s,0.55,Z-9.5);g.add(st);}dntDonut(g,X+dx,1.2,Z-9.5,0.9,0xff6aa8);addSolid(X+dx-1.1,Z-10.6,X+dx+1.1,Z-8.4,1,'dnt');}
   // solids: walls, counter
@@ -12180,7 +12180,7 @@ function s2PzEnd(ok){const j=SC2.pz.job;if(SC2.pz.beam){scene.remove(SC2.pz.beam
 function s2PzTick(dt){const j=SC2.pz.job;if(!j)return;j.t-=dt;modeHud('PIZZA: '+Math.ceil(j.t)+'s left');const pl=G.car||player;if(Math.hypot(pl.x-j.x,pl.z-j.z)<7)s2PzEnd(true);else if(j.t<=0)s2PzEnd(false);}
 
 // ---------- 3. PIGEON KING ----------
-function s2PgPlaces(){if(typeof PGN==='undefined')return;PGN.flocks.forEach((F,i)=>addPlace('s2pg',F.x+8,F.z,3,'Pigeons'));}
+function s2PgPlaces(){if(typeof PGN==='undefined')return;PGN.flocks.forEach((F,i)=>{const q=[[8,0],[-8,0],[0,8],[0,-8],[0,0]].find(d=>{const c={x:F.x+d[0],z:F.z+d[1]};collide(c,0.4,0.2);return Math.hypot(c.x-F.x-d[0],c.z-F.z-d[1])<0.5;})||[0,0];addPlace('s2pg',F.x+q[0],F.z+q[1],3,'Pigeons');});}
 function s2PgFeed(){const s=s2Sv();if(G.cash<2){feed('Bread costs $2.','#ff9');return;}let F=null,best=1e9;for(const f of PGN.flocks){const d=Math.hypot(f.x-player.x,f.z-player.z);if(d<best){best=d;F=f;}}if(!F||best>16){feed('No pigeons here.','#aaa');return;}F.gone=0;F.calm=G.t+10;for(const b of F.birds)if(b.st==='fly'){b.st='peck';b.t=2;b.x=F.x+rnd(-3,3);b.z=F.z+rnd(-3,3);b.y=0;b.g.visible=true;}
   cash(-2);let n=0;for(const b of F.birds)if(b.st!=='fly'){n++;b.st='peck';b.t=2;}for(let k=0;k<8;k++)puff(F.x+rnd(-3,3),0.2,F.z+rnd(-3,3),0xe8c080,0.25,0.6,0.5,0.9);
   popText(pick(['COO!','COO COO!','*nom*']),F.x,1.5,F.z,'#ddd',0.8);s.fed+=n;feed('You fed '+n+' pigeons. ('+Math.min(100,s.fed)+' / 100)','#ddd');
@@ -12200,7 +12200,7 @@ function s2PgAttack(dt){const s=s2Sv();if(!s.king)return;SC2.pgT-=dt;
     const sp=18*dt/L;b.g.position.x+=dx*sp;b.g.position.y+=dy*sp;b.g.position.z+=dz*sp;b.g.rotation.y=Math.atan2(dx,dz);}}
 
 // ---------- 4. SEWER CITY (rain only) ----------
-const S2_RATHOLE={x:-310,z:-130};
+const S2_RATHOLE={x:-310,z:-141};
 function s2SwHole(){const o=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,0.08,20),mat(0x3a3a3a));o.position.set(S2_RATHOLE.x,0.04,S2_RATHOLE.z);scene.add(o);
   for(const s of[-1,1])box(0.18,0.03,0.5,0x555555,S2_RATHOLE.x+s*0.35,0.1,S2_RATHOLE.z+0.55);box(0.6,0.03,0.4,0x555555,S2_RATHOLE.x,0.1,S2_RATHOLE.z-0.1);// a little rat face on the lid
   addPlace('s2rat',S2_RATHOLE.x,S2_RATHOLE.z,2.2,'Rat Manhole');}
@@ -17264,8 +17264,8 @@ function grBuildOutside(){const x=GRC.ext.x,z=GRC.ext.z,w=32,d=22,fz=z-d/2;// fz
   grBox(5.4,4.6,0.4,0x2a2a30,x,2.3,fz-0.1);const dg=new THREE.Mesh(BOX,new THREE.MeshLambertMaterial({color:0x9ad8f0,transparent:true,opacity:0.5}));dg.scale.set(4.8,4.1,0.12);dg.position.set(x,2.2,fz-0.34);scene.add(dg);grBox(0.12,4.1,0.14,0x2a2a30,x,2.2,fz-0.4);
   // striped awning over the sidewalk
   for(let k=-8;k<=7;k++){const aw=grBox(2,0.3,3.2,k%2?0xf4f4f4:0x2f9a4a,x+k*2+1,5.6,fz-1.5);aw.rotation.x=0.2;}
-  grSign('HOOD FRESH MARKET','#1f7a3a','#ffd21f',15,2.6,x,8.0,fz-0.55,Math.PI);
-  grSign('FRUIT   MEAT   BAKERY   AND MORE','#f4f0e0','#1f7a3a',13,1,x,6.5,fz-0.4,Math.PI);
+  grSign('HOOD FRESH MARKET','#1f7a3a','#ffd21f',15,2.6,x,8.2,fz-0.55,Math.PI);
+  grSign('FRUIT   MEAT   BAKERY   AND MORE','#f4f0e0','#1f7a3a',13,1,x,6.35,fz-0.55,Math.PI);
   // outside: fruit stands, benches, planters, lamp posts, carts
   for(const cx of[-12.5,12.5]){grBox(3.4,0.8,1.5,0x8a5a30,x+cx,0.4,fz-3.4);grStock(x+cx-1.5,fz-3.4,x+cx+1.5,fz-3.4,0.8,cx<0?[0xd83a2a,0xf0a020,0xf4d83a]:[0x3fa34d,0xe8782a,0xc83a2a],600+cx,9,0.36,'ball');addSolid(x+cx-1.8,fz-4.2,x+cx+1.8,fz-2.6,0.9,'grcrate');}
   for(const px of[-5.5,5.5]){grBox(1.6,0.9,1.6,0x8a8a84,x+px,0.45,fz-2.6);const bush=new THREE.Mesh(SPH,grLin(0x2f8a3a));bush.scale.set(1.0,0.9,1.0);bush.position.set(x+px,1.3,fz-2.6);scene.add(bush);for(let k=0;k<5;k++){const fl=new THREE.Mesh(SPH,grLin(pick([0xff6a8a,0xffd21f,0xffffff])));fl.scale.setScalar(0.14);fl.position.set(x+px+rnd(-0.6,0.6),1.7+rnd(-0.2,0.3),fz-2.6+rnd(-0.6,0.6));scene.add(fl);}addSolid(x+px-0.8,fz-3.4,x+px+0.8,fz-1.8,1,'grplant');}
@@ -18887,6 +18887,32 @@ function petCat(c){if(c.found)return;c.found=true;sv();if(!SAVE.cats)SAVE.cats=[
   else{unlockHoodie('meow','Meow Hoodie');Jobs.add('meow',1);showMsg('MEOW HOODIE UNLOCKED!',3);setTimeout(()=>meowSnd(0.35,1.1),300);feed('All 5 lost cats found! The cats left you a gift: the Meow Hoodie. Wear it at the Hoodie Shop.','#ffb347');}save();}
 function catLabel(d){if(d.kind!=='lostcat')return null;const c=MEOW.cats[+d.name.split(' ')[1]];return c&&!c.found?'Press E: Pet the cat':null;}
 function catPlace(d){if(d.kind!=='lostcat')return false;const c=MEOW.cats[+d.name.split(' ')[1]];if(c&&!c.found)petCat(c);return true;}
+
+// ===== BUILDING FIXES (building-fix helper thread). Runs after the world is built.
+// 1. Flicker: two box faces of different colours lying in exactly the same plane fight each other; push the smaller box out 2 cm.
+// 2. Posts that poke through the face of their own sign are cut off at the bottom edge of the sign.
+const BFX={flicker:0,posts:0,err:0,seen:new WeakSet()};
+function bfxStatic(){scene.updateMatrixWorld(true);const skip=new Set();
+  try{for(const p of PEDS)if(p.P&&p.P.root)p.P.root.traverse(o=>skip.add(o));for(const v of V)if(v&&v.o)v.o.traverse(o=>skip.add(o));}catch(e){}
+  const L=[];scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!skip.has(o))L.push(o);});return L;}
+function bfxFlicker(L){const cell=new Map(),C=8;
+  for(const o of L){const g=o.geometry,m=o.material;if(!g||g.type!=='BoxGeometry'||!m||Array.isArray(m)||m.transparent||!m.color)continue;
+    const e=o.matrixWorld.elements;if([e[1],e[2],e[4],e[6],e[8],e[9]].some(v=>Math.abs(v)>1e-3))continue;
+    const bb=new THREE.Box3().setFromObject(o);const q={o,a:bb.min.toArray(),b:bb.max.toArray(),c:m.color.getHex()+'|'+(m.map?m.map.uuid:'')};q.vol=(q.b[0]-q.a[0])*(q.b[1]-q.a[1])*(q.b[2]-q.a[2]);
+    const x0=Math.floor(q.a[0]/C),x1=Math.floor(q.b[0]/C),z0=Math.floor(q.a[2]/C),z1=Math.floor(q.b[2]/C);if((x1-x0+1)*(z1-z0+1)>600)continue;const near=new Set();
+    for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const k=i+','+j;let a=cell.get(k);if(!a)cell.set(k,a=[]);for(const p of a)near.add(p);a.push(q);}
+    for(const p of near){if(p.c===q.c)continue;for(let ax=0;ax<3;ax++)for(const side of['a','b']){if(ax===1&&side==='a')continue;if(Math.abs(p[side][ax]-q[side][ax])>0.006)continue;
+      const u=(ax+1)%3,v=(ax+2)%3;const ou=Math.min(p.b[u],q.b[u])-Math.max(p.a[u],q.a[u]),ov=Math.min(p.b[v],q.b[v])-Math.max(p.a[v],q.a[v]);if(ou<0.25||ov<0.25||ou*ov<0.5)continue;
+      const s=p.vol<q.vol?p:q;const d=side==='b'?0.02:-0.02;s[side][ax]+=d;
+      const w=new THREE.Vector3();s.o.getWorldPosition(w);w.setComponent(ax,w.getComponent(ax)+d);if(s.o.parent){s.o.parent.worldToLocal(w);}s.o.position.copy(w);s.o.updateMatrixWorld(true);BFX.flicker++;}}}}
+function bfxPosts(L){const signs=L.filter(o=>o.geometry&&o.geometry.type==='PlaneGeometry'&&o.material&&o.material.map&&o.children.length===1&&o.geometry.parameters.width>1.5&&o.geometry.parameters.width<20);
+  const posts=L.filter(o=>{const g=o.geometry&&o.geometry.type;return(g==='CylinderGeometry'||g==='BoxGeometry')&&o.scale.y>1&&o.scale.x<0.35&&o.scale.z<0.35&&(o.geometry===CYL||o.geometry===BOX);});
+  for(const s of signs){const w=s.geometry.parameters.width,h=s.geometry.parameters.height;const P=new THREE.Vector3();s.getWorldPosition(P);const inv=new THREE.Matrix4().copy(s.matrixWorld).invert();
+    for(const p of posts){const Q=new THREE.Vector3();p.getWorldPosition(Q);if(Math.abs(Q.x-P.x)>w||Math.abs(Q.z-P.z)>w)continue;const l=Q.clone().applyMatrix4(inv);
+      if(Math.abs(l.x)>w/2-0.05||l.z<-0.12||l.z>0.35)continue;const bot=Q.y-p.scale.y/2,top=Q.y+p.scale.y/2,sb=P.y-h/2;if(top<=sb+0.1||bot>=sb)continue;
+      const nh=sb+0.05-bot;p.position.y-=(p.scale.y-nh)/2;p.scale.y=nh;p.updateMatrixWorld(true);BFX.posts++;}}}
+function bfxRun(){try{const L=bfxStatic().filter(o=>!BFX.seen.has(o));bfxFlicker(L);bfxPosts(L);for(const o of L)BFX.seen.add(o);}catch(e){if(!BFX.err){BFX.err=1;console.warn('buildfix',e);}}}
+setTimeout(bfxRun,7000);setTimeout(()=>{BFX.seen=new WeakSet();bfxRun();},25000);
 
 // ===== game: player, crimes, shops, jobs, camera, HUD, loop =====
 const HOODIES=[{id:'black',name:'Black Hoodie',col:0x262626,price:0},{id:'red',name:'Red Hoodie',col:0xc02828,price:50},{id:'blue',name:'Blue Hoodie',col:0x2a5ab8,price:50},{id:'green',name:'Green Hoodie',col:0x2f8a3a,price:50},{id:'purple',name:'Purple Hoodie',col:0x6a2a9a,price:80},{id:'orange',name:'Orange Hoodie',col:0xe0701a,price:80},{id:'white',name:'White Hoodie',col:0xeeeeee,price:120},{id:'yellow',name:'Yellow Hoodie',col:0xe8c020,price:120},{id:'pink',name:'Pink Hoodie',col:0xe070b0,price:150},{id:'gold',name:'Gold Hoodie',col:0xc8a020,price:2500},{id:'alien',name:'Alien Hoodie',col:0x50ff70,price:0,secret:true},{id:'bigfoot',name:'Bigfoot Hoodie',col:0x5a3a22,price:0,secret:true},{id:'arcade',name:'Arcade Hoodie',col:0xff40c0,price:0,secret:true},{id:'snow',name:'Snow Hoodie',col:0xe8f4ff,price:0,secret:true},{id:'mech',name:'Hoodbuster Hoodie',col:0x606a78,price:0,secret:true},{id:'redcap',name:'Red Cap Hoodie',col:0xc81818,price:0,secret:true},{id:'rebel',name:'Rebel Hoodie',col:0x4a4f58,price:0,secret:true},{id:'backrooms',name:'Backrooms Hoodie',col:0xd9c77a,price:0,secret:true},{id:'meow',name:'Meow Hoodie',col:0xe8761e,price:0,secret:true},{id:'wyrmkin',name:'Wyrmkin Hoodie',col:0x2f9a5a,price:0,secret:true},{id:'bob',name:'Bob Hoodie',col:0x3a6ad0,price:0,secret:true},{id:'camo',name:'Camo Hoodie',col:0x5a6b3b,price:0,secret:true},{id:'rainbow',name:'Rainbow Hoodie',col:0xff3b3b,price:0,secret:true},{id:'pizzah',name:'Pizza Hoodie',col:0xf2b13b,price:0,secret:true},{id:'lava',name:'Lava Hoodie',col:0x2b1d17,price:0,secret:true},{id:'icecream',name:'Ice Cream Hoodie',col:0xffc3da,price:0,secret:true},{id:'galaxy',name:'Galaxy Hoodie',col:0x2b1b5b,price:0,secret:true},{id:'doner',name:'Doner Kebab Hoodie',col:0xc98a4b,price:0,secret:true},{id:'cheater',name:'Cheater Hoodie',col:0x7a6b3e,price:0,secret:true},{id:'chaos',name:'Chaos Hoodie',col:0x6a1bd0,price:0,secret:true},{id:'tiny',name:'Tiny Hoodie',col:0x6ad0ff,price:0,secret:true},{id:'giant',name:'Giant Hoodie',col:0x9a1a1a,price:0,secret:true},{id:'hardcore',name:'Hardcore Hoodie',col:0x161616,price:0,secret:true},{id:'ghost',name:'Ghost Hoodie',col:0xf4f4ff,price:0,secret:true},{id:'subway',name:'Subway Hoodie',col:0x22305a,price:0,secret:true},{id:'zombie',name:'Zombie Hoodie',col:0x5f8a3a,price:0,secret:true},{id:'cop',name:'Cop Hoodie',col:0x1f3a8a,price:0,secret:true},{id:'racer',name:'Racer Hoodie',col:0xe0e0e0,price:0,secret:true},{id:'ninja',name:'Ninja Hoodie',col:0x151515,price:0,secret:true},{id:'money',name:'Money Hoodie',col:0x2f9a4a,price:0,secret:true},{id:'legend',name:'Hood Legend Hoodie',col:0x8a8a8a,price:0,secret:true},{id:'longword',name:LW_WORD,col:0xffffff,price:0,secret:true},{id:'conductor',name:'Conductor Hoodie',col:0x1e2a50,price:0,secret:true},{id:'fcland',name:'Everything Hoodie',col:0xffd34a,price:0,secret:true},{id:'custom',name:'My Own Hoodie',get col(){const c=SAVE&&SAVE.b1&&SAVE.b1.ch&&SAVE.b1.ch.c;return typeof c==='number'?c:0x2a5ab8;},price:0,secret:true},{id:'rush',name:'Boss Rush Hoodie',col:0x1a1a1b,price:0,secret:true},{id:'sixstar',name:'Six Star Hoodie',col:0xf4f4f5,price:0,secret:true},{id:'fire',name:'Firefighter Hoodie',col:0xb8241a,price:0,secret:true},{id:'star',name:'Star Hoodie',col:0xf2c21a,price:0,secret:true},{id:'splash',name:'Splash Hoodie',col:0x2ab8e0,price:0,secret:true},{id:'shark',name:'Shark Hoodie',col:0x5a7a8a,price:0,secret:true},{id:'moon',name:'Moon Hoodie',col:0xe8e8f0,price:0,secret:true},{id:'magma',name:'Volcano Hoodie',col:0x3a1a10,price:0,secret:true},{id:'mallh',name:'Hood Mall Hoodie',col:0xff5ab0,price:0,secret:true},{id:'goldm',name:'Golden Bling Hoodie',col:0xd4a017,price:0,secret:true},{id:'diamond',name:'Diamond Hoodie',col:0x9ff0ff,price:0,secret:true},{id:'millionaire',name:'Millionaire Hoodie',col:0x1f7a3a,price:0,secret:true}];
