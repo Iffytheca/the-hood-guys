@@ -153,10 +153,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 </div>
 <div id="menu">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="301";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 301)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="302";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 302)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 301";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 302";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -10565,6 +10565,45 @@ const UPD={shown:false};
       b.onclick=()=>{try{if(typeof save==='function')save();}catch(e){}(async()=>{try{const rg=await navigator.serviceWorker.getRegistration();if(rg)await rg.update();const ks=await caches.keys();for(const k of ks)await caches.delete(k);}catch(e){}location.reload();})();};document.body.appendChild(b);}}catch(e){}}
   setTimeout(check,15000);setInterval(check,60000);
 })();
+
+// HOODIE DONUTS (Irfan 2026-12-22): a real donut shop. Walk-up counter, a baker you can bonk, a big spinning donut on the roof.
+// Located east of the city centre at x -19, z 227 (free ground, found by a collision scan).
+const DNT={X:-19,Z:227,donut:null,t:0};
+function dntDonut(g,x,y,z,sc,ic){const to=new THREE.Mesh(new THREE.TorusGeometry(0.32*sc,0.16*sc,6,12),mat(0xd8a050));to.rotation.x=Math.PI/2;to.position.set(x,y,z);g.add(to);const i2=new THREE.Mesh(new THREE.TorusGeometry(0.32*sc,0.11*sc,6,12),mat(ic));i2.rotation.x=Math.PI/2;i2.position.set(x,y+0.08*sc,z);g.add(i2);return to;}
+function dntBuild(){const X=DNT.X,Z=DNT.Z,g=new THREE.Group();scene.add(g);try{hHideTrees(X-12,Z-10,X+12,Z+10);}catch(e){}
+  const PK=0xf6a8c8,DK=0xe0508a;
+  box(18,0.12,13,0xf4e8ee,X,0.06,Z,g);box(18.4,0.14,0.4,0xd0c4ca,X,0.1,Z-6.4,g);
+  // walls: back and two sides (front is the open counter)
+  box(14,5,0.5,PK,X,2.5,Z+4,g);box(0.5,5,8,PK,X-7,2.5,Z,g);box(0.5,5,8,PK,X+7,2.5,Z,g);box(15,0.5,9,DK,X,5.25,Z,g);box(15.4,0.3,9.4,0xffffff,X,5.6,Z,g);
+  // striped awning over the customers
+  for(let i=0;i<8;i++)box(2.0,0.14,3,i%2?0xffffff:DK,X-7+i*2,4.55,Z-5.2,g).rotation.x=0.18;
+  // counter, glass case, trays full of donuts
+  box(11,1.1,1.4,0xfff4f8,X,0.55,Z-1.6,g);box(11.2,0.12,1.6,0xe0508a,X,1.16,Z-1.6,g);
+  const gl=new THREE.Mesh(new THREE.BoxGeometry(10.4,0.9,1.2),new THREE.MeshLambertMaterial({color:0xcfeeff,transparent:true,opacity:0.35}));gl.position.set(X,1.7,Z-1.6);g.add(gl);
+  const ic=[0xff6aa8,0x7a4a2a,0xf0e060,0xffffff,0x6ad0ff,0xc070ff];for(let i=0;i<10;i++)dntDonut(g,X-4.5+i*1.0,1.32,Z-1.6+((i%2)?0.25:-0.25),1,ic[i%6]);
+  // back shelf with big donut boxes and coffee machine
+  for(let i=0;i<5;i++)box(1.5,0.8,0.9,i%2?0xffd0e4:0xffffff,X-5+i*2.4,2.6,Z+3.4,g);box(14,0.2,1.2,0xc8a070,X,2.1,Z+3.4,g);box(1.2,1.4,0.9,0x333338,X+5.5,0.7,Z+3.2,g);
+  // sign: big and clear
+  const sg=makeSign('HOODIE DONUTS','#e0508a','#ffffff',9,2.2);sg.position.set(X,6.9,Z-4.55);g.add(sg);const sg2=makeSign('FRESH EVERY DAY','#ffffff','#e0508a',5,0.9);sg2.position.set(X,4.1,Z-6.8);g.add(sg2);
+  // giant spinning donut on the roof
+  const big=new THREE.Group();const bt=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.75,8,16),mat(0xd8a050));big.add(bt);const bi=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.55,8,16),mat(0xff6aa8));bi.position.z=0.2;big.add(bi);big.position.set(X+5.5,8.3,Z);g.add(big);DNT.donut=big;
+  // two outside tables with stools
+  for(const dx of[-4.5,4.5]){box(0.15,1,0.15,0x555555,X+dx,0.5,Z-9.5,g);const tp=new THREE.Mesh(new THREE.CylinderGeometry(1,1,0.12,12),mat(0xfff4f8));tp.position.set(X+dx,1.05,Z-9.5);g.add(tp);for(const s of[-1.5,1.5]){box(0.12,0.5,0.12,0x555555,X+dx+s,0.25,Z-9.5,g);const st=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,0.1,10),mat(DK));st.position.set(X+dx+s,0.55,Z-9.5);g.add(st);}dntDonut(g,X+dx,1.2,Z-9.5,0.9,0xff6aa8);addSolid(X+dx-1.1,Z-10.6,X+dx+1.1,Z-8.4,1,'dnt');}
+  // solids: walls, counter
+  addSolid(X-7.3,Z+3.7,X+7.3,Z+4.3,5,'dnt');addSolid(X-7.3,Z-4,X-6.7,Z+4.3,5,'dnt');addSolid(X+6.7,Z-4,X+7.3,Z+4.3,5,'dnt');addSolid(X-5.6,Z-2.4,X+5.6,Z-0.8,1.3,'dnt');
+  // real baker behind the counter
+  const P=makePerson({shirt:0xffffff,pants:0x333a44,cap:0xffffff,skin:0xd8a77f,shoe:0x222222});P.root.position.set(X-1.5,0,Z+1.2);P.root.rotation.y=Math.PI;scene.add(P.root);indReal(P,2.2);
+  addPlace('dntshop',X,Z-3.6,3.6,'Hoodie Donuts');
+  {const _l=extraLabel3;extraLabel3=function(d){if(d&&d.kind==='dntshop')return 'Press E: Hoodie Donuts (fresh donuts)';return _l.apply(this,arguments);};}
+  {const _p=extraPlace3;extraPlace3=function(d){if(d&&d.kind==='dntshop'){dntPanel();return true;}return _p.apply(this,arguments);};}
+  if(!JOBS.some(j=>j.id==='dntfan'))JOBS.push({id:'dntfan',name:'Donut Fan',desc:'Eat 10 donuts at Hoodie Donuts.',goal:10,reward:150});
+  {const _w=cameraTick;cameraTick=function(dt){_w(dt);if(DNT.donut)DNT.donut.rotation.y+=0.02;};}}
+function dntPanel(){panel('HOODIE DONUTS',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px;line-height:1.5">Baker Dottie: "Fresh donuts! Eat them here, or take a box for Chief Bigsby."</div>');
+  const eat=(name,price,hp)=>row(c,name,'+'+hp+' health','Eat $'+price,'g',()=>{if(G.cash<price){feed('Not enough cash.');return;}cash(-price);player.hp=Math.min(100,player.hp+hp);try{play('coin',0.4);}catch(e){}popText('MMM! +'+hp,player.x,2.6,player.z,'#ff9ad0',0.8);try{Jobs.add('dntfan',1);}catch(e){}});
+  eat('Glazed donut',3,8);eat('Sprinkle donut',4,12);eat('Chocolate donut',4,12);eat('Maple bacon donut',6,20);
+  row(c,'Take-away box of 3','Goes in your bag. Drop one while wanted and cops stop to eat it. Chief Bigsby loves them. $10 each.','Buy $30','g',()=>{if(G.cash<30){feed('Not enough cash.');return;}const got=invAdd('donut',3);if(!got){feed('Your bag is full.');return;}cash(-10*got);try{play('coin',0.4);}catch(e){}feed('Baker Dottie: "Careful, they are warm!" ('+invCount('donut')+' donuts in your bag)','#ff9ad0');});
+  row(c,'Close','','Close','',closePanels);});}
+{const _p=pvInit;pvInit=function(){_p.apply(this,arguments);try{dntBuild();}catch(e){console.warn('dnt',e);}};}
 
 // ===== HOOD MALL OUTSIDE, BIG VERSION (Irfan 2026-12-21: "give hoodie mall an actual parking lot and make it way bigger like a real mall").
 // Prefix mxl. Called from mallBuild() in batch3.js. The door stays at MALL.door so the map icon, GPS and quest still point at it.
