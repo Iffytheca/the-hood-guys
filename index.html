@@ -154,9 +154,9 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
   <div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 2.0 - THE BLACK MARKET UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 289)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 290)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 289";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 290";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -17783,13 +17783,13 @@ function alPixBoard(g,w,h,A,id,dark){const PW=128,PH=64;
     const per=Math.floor(56/6);const lines=[];{let cur='';for(const wd of A[3].toUpperCase().split(' ')){if(cur&&(cur+' '+wd).length>per){lines.push(cur);cur=wd;}else cur=cur?cur+' '+wd:wd;}if(cur)lines.push(cur);}
     y+=2;for(const ln of lines.slice(0,3)){if(y+7>PH-4)break;FT(ln,68,y,1,dark?'#ffe9a8':'#7a2a1a');y+=9;}
   });t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.anisotropy=1;t.needsUpdate=true;
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,fog:false}));m.position.set(0,2.6+h/2,0.02);g.add(m);}
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,fog:false}));m.position.set(0,2.6+h/2,0.02);g.add(m);return t;}
 function alBuildBillboards(){const tall=BLD.filter(b=>b.h>=18).sort(()=>Math.random()-0.5);const chosen=[];
   for(const b of tall){if(chosen.length>=6)break;if(chosen.some(c=>Math.hypot(c.x-b.x,c.z-b.z)<150))continue;chosen.push(b);}
   chosen.forEach((b,k)=>{const f=alFace(b),wl=f<2?b.w:b.d;const w=Math.min(15,wl-3);if(w<9)return;const h=w/2;const[x,z,ry]=alFacePos(b,f,0,-3.2);const g=new THREE.Group();g.position.set(x,b.h,z);g.rotation.y=ry;scene.add(g);
     const ids=[0,1,3,4,5,7],id=ids[AL.bb.length%ids.length],A=AL_BBS[id],dark=id!==5&&id!==7;
     alBox(0.4,2.6,0.4,0x4a4a52,-w/2+1.2,1.3,0,g);alBox(0.4,2.6,0.4,0x4a4a52,w/2-1.2,1.3,0,g);alBox(w+0.7,h+0.7,0.35,0x22242a,0,2.6+h/2,-0.2,g);
-    alPixBoard(g,w,h,A,id,dark);if(id===1)alRexReal(g,-w*0.23,2.6+0.9,h*0.82);if(id===3||id===4||id===5||id===7){try{const sg=new THREE.Group();sg.scale.setScalar(w/14);sg.position.set(0.7*w/14,2.6,0.2);g.add(sg);alDio(id,sg);}catch(e){console.warn('bb dio',e);}}if(id===0){try{const Pp=makePerson({hood:true,shirt:0x3a3a44,pants:0x2a3a5a});Pp.root.scale.setScalar(h*0.78/1.9);Pp.root.position.set(-w*0.23,2.6+0.9,1.0);Pp.root.rotation.y=0.25;Pp.armR.rotation.x=-2.4;g.add(Pp.root);}catch(e){}}
+    const T=alPixBoard(g,w,h,A,id,dark);setTimeout(()=>{if(id===1)abfRex(T);else if(id===0)abfPerson(T);else abfDio(T,id);},400+k*300);
     alBox(0.3,0.3,0.6,new THREE.MeshBasicMaterial({color:0xfff2c0}),0,2.6+h+0.5,0.4,g);
     AL.bb.push({x,z,g,id});});}
 function alBillTick(dt){if(!AL.rexMix)return;const pl=G.car||player;for(const r of AL.rexMix){const wp=new THREE.Vector3();r.g.getWorldPosition(wp);if(Math.hypot(wp.x-pl.x,wp.z-pl.z)<180)r.m.update(dt);}}
@@ -17922,6 +17922,26 @@ function alTick(dt){if(G.paused)return;AL.t+=dt;const inside=b3In()||(typeof RM!
   AL.nt=(AL.nt||0)-dt;if(AL.nt<=0){AL.nt=1;const n=isNight();for(const mt of AL.neonMats)mt.color.setScalar(n?1.0:0.62);}
   // exclamation marks bounce
   for(const q of[AL.pip,AL.cal])if(q)q.m.position.y=3.1+Math.sin(AL.t*3)*0.15;}
+
+// ===== FLAT BILLBOARD PICTURES (Irfan 2026-12-22: "i said image ... 2D flat image but 3D matching game graphic", not a 3D model stuck on the board).
+// We render the real model ONCE, squash it to a small blocky pixel picture in the game's colours with a dark outline, and print it flat on the board.
+function abfShot(obj,W,H){
+  const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x8a8a80,1.05));const dl=new THREE.DirectionalLight(0xffffff,0.85);dl.position.set(3,5,6);sc.add(dl);sc.add(obj);
+  obj.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(obj),c=bx.getCenter(new THREE.Vector3()),s=bx.getSize(new THREE.Vector3());
+  const asp=W/H,hh=Math.max(s.y,s.x/asp)*0.54;const cam=new THREE.OrthographicCamera(-hh*asp,hh*asp,hh,-hh,0.1,300);cam.position.set(c.x,c.y,c.z+80);cam.lookAt(c);
+  const K=4,RW=W*K,RH=H*K;const rt=new THREE.WebGLRenderTarget(RW,RH);const prev=renderer.getRenderTarget();const pc=renderer.getClearColor(new THREE.Color()),pa=renderer.getClearAlpha();
+  renderer.setRenderTarget(rt);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(sc,cam);const buf=new Uint8Array(RW*RH*4);renderer.readRenderTargetPixels(rt,0,0,RW,RH,buf);renderer.setRenderTarget(prev);renderer.setClearColor(pc,pa);rt.dispose();sc.remove(obj);
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');const im=g.createImageData(W,H);const mask=new Uint8Array(W*H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let r=0,gg=0,b=0,a=0;for(let j=0;j<K;j++)for(let i=0;i<K;i++){const o=(((H-1-y)*K+j)*RW+(x*K+i))*4;const al=buf[o+3]/255;r+=buf[o]*al;gg+=buf[o+1]*al;b+=buf[o+2]*al;a+=al;}
+    const o2=(y*W+x)*4;if(a/(K*K)>0.5){const f=(v)=>{v=Math.min(255,Math.pow(v/a/255,1/2.2)*255*1.08);return Math.round(v/255*6)/6*255;};im.data[o2]=f(r);im.data[o2+1]=f(gg);im.data[o2+2]=f(b);im.data[o2+3]=255;mask[y*W+x]=1;}}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(mask[y*W+x])continue;let n=false;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<W&&yy<H&&mask[yy*W+xx])n=true;}if(n){const o=(y*W+x)*4;im.data[o]=20;im.data[o+1]=20;im.data[o+2]=28;im.data[o+3]=255;}}
+  g.putImageData(im,0,0);return cv;}
+function abfApply(t,obj){try{const cv=abfShot(obj,58,54);const c=t.image.getContext('2d');c.imageSmoothingEnabled=false;c.drawImage(cv,4,6);t.needsUpdate=true;}catch(e){console.warn('billboard picture',e);}}
+function abfRex(t,tries){tries=tries||0;if(typeof TREX_B64==='undefined'||!THREE.GLTFLoader)return;let mt=null;const src=(typeof REAL!=='undefined'&&REAL.boss&&REAL.boss.scene)||(typeof DINO!=='undefined'&&DINO.realP&&DINO.realP.root);if(src)src.traverse(o=>{if(!mt&&o.isMesh)mt=o.material;});
+  if(!mt){if(tries<40)setTimeout(()=>abfRex(t,tries+1),1500);return;}
+  try{const bin=Uint8Array.from(atob(TREX_B64),c=>c.charCodeAt(0)).buffer;new THREE.GLTFLoader().parse(bin,'',gl=>{try{gl.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material=mt;}});const P=makeRealDino(gl,1);P.root.rotation.y=0.95;P.mixer.update(0);abfApply(t,P.root);}catch(e){console.warn('bb rex pic',e);}},e=>{});}catch(e){}}
+function abfPerson(t){try{const Pp=makePerson({hood:true,shirt:0x3a3a44,pants:0x2a3a5a});Pp.root.rotation.y=0.35;Pp.armR.rotation.x=-2.4;abfApply(t,Pp.root);}catch(e){}}
+function abfDio(t,id){try{const sg=new THREE.Group();alDio(id,sg);abfApply(t,sg);}catch(e){console.warn('bb dio pic',e);}}
 
 // ===== CREATIVE MODE 2 (v146, Irfan: "creative mode is empty, summon props, animals and more chaos") =====
 // V opens SPAWN ANYTHING: Vehicles, People, Animals, Props, Chaos tools. N repeats the last spawn.
