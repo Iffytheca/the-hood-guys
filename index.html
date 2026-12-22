@@ -153,10 +153,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 </div>
 <div id="menu">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="316";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 316)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="317";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 317)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 316";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 317";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -4979,7 +4979,7 @@ const BATS=[{id:'wood',name:'Wood Bat',price:0,col:0xc08a4a,power:1,desc:'Classi
 function makeBat(id){const b=BATS.find(x=>x.id===id)||BATS[0];const g=new THREE.Group();const m=new THREE.MeshLambertMaterial({color:b.col,emissive:id==='neon'?0x30c0a0:0x000000});
   const big=id==='foam'?1.7:1;
   // a real bat shape: round knob, thin grip, smooth taper to a thick barrel with a rounded end (lathe profile, y up, tip near y 0.8)
-  const prof=[[0,-0.30],[0.045,-0.295],[0.05,-0.27],[0.04,-0.245],[0.03,-0.22],[0.027,-0.1],[0.027,0.1],[0.034,0.22],[0.045,0.35],[0.052,0.48],[0.06,0.58],[0.064,0.68],[0.06,0.76],[0.044,0.8],[0.0,0.815]];
+  const prof=[[0,-0.30],[0.045,-0.295],[0.05,-0.27],[0.04,-0.245],[0.03,-0.22],[0.027,-0.1],[0.027,0.1],[0.0306,0.16],[0.034,0.22],[0.045,0.35],[0.052,0.48],[0.06,0.58],[0.064,0.68],[0.06,0.76],[0.044,0.8],[0.0,0.815]];
   const mk=(from,to,mt)=>{const pts=prof.filter(p=>p[1]>=from&&p[1]<=to).map(p=>new THREE.Vector2(p[0]*big,p[1]));if(from>-0.3)pts.unshift(new THREE.Vector2(0.0,from));const me=new THREE.Mesh(new THREE.LatheGeometry(pts,14),mt);me.castShadow=true;g.add(me);return me;};
   const gripCol=id==='foam'?0xc03a80:(id==='dino'?0xd8d0b8:0x9a6a38);
   mk(-0.30,0.16,mat(gripCol));const bar=mk(0.16,0.82,m);bar.geometry.computeBoundingBox();
@@ -14023,7 +14023,7 @@ function gmMeleeBuild(b){const X=b.gm,L=Math.max(0.55,Math.min(1.5,X.len*1.1+0.1
   if(/spear/.test(nm)){const tip=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.3,6),steel);tip.position.y=L*0.35+L/2+0.12;w.add(tip);}
   else if(/shovel/.test(nm)){const bl=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.26,0.03),steel);bl.position.y=L*0.35+L/2+0.1;w.add(bl);}
   else if(/crowbar/.test(nm)){const hk=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.05,0.05),steel);hk.position.set(0.06,L*0.35+L/2,0);w.add(hk);sh.material=steel;}
-  else{const bl=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.34,0.02),steel);bl.position.y=L*0.35+L/2+0.1;w.add(bl);sh.scale.set(1,0.6,1);sh.position.y=L*0.15;}
+  else{const bl=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.34,0.02),steel);sh.scale.set(1,0.6,1);sh.position.y=L*0.15;bl.position.y=sh.position.y+L*0.3+0.15;w.add(bl);}
   w.traverse(o=>{if(o.isMesh)o.castShadow=true;});return w;}
 {const _mb=makeBat;makeBat=function(id){const b=BATS.find(x=>x.id===id);if(b&&b.gm)return gmMeleeBuild(b);return _mb.apply(this,arguments);};}
 
