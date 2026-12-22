@@ -154,9 +154,9 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
   <div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 2.0 - THE BLACK MARKET UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 292)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 293)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 292";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 293";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -5186,6 +5186,12 @@ function pedsTick(dt){const pl=player;const cam=camera.position;
         if(p.state==='leave'){tx=p.x+Math.sin(p.h)*5;tz=p.z+Math.cos(p.h)*5;spd=2.5;if(dist2(p.x,p.z,pl.x,pl.z)>120*120){removePed(p);continue;}}
         else{tx=tgt.x;tz=tgt.z;spd=G.car?3:5.6+G.wanted*0.25;const d=Math.sqrt(dist2(p.x,p.z,tx,tz));if(d<1.6&&!G.car){spd=0;G.bustNear=true;P.armR.rotation.x=-1.4;}else P.armR.rotation.x=0;
           if(G.car&&d<3.5&&Math.abs(G.car.spd)<2.5)G.bustNear=true;if(d>200){removePed(p);continue;}}}
+      else if(p.mb){// real indoor person (Hood Mall): wanders or stands at a counter, runs from trouble, can be bonked like anyone
+        const B=p.mb,dd=dist2(p.x,p.z,pl.x,pl.z);p.mf=(p.mf||0)-dt;
+        if(p.mf<=0&&((G.swingT>0&&dd<6*6)||(G.gunT>G.t&&dd<30*30))){p.mf=3.5;p.fx=pl.x;p.fz=pl.z;if(Math.random()<0.5)popText(pick(['AAAH!','EEK!','NOPE!','HELP!']),p.x,2.6,p.z,'#fff',0.7);}
+        if(p.mf>0){const fx=p.x-p.fx,fz=p.z-p.fz,fd=Math.hypot(fx,fz)||1;tx=p.x+fx/fd*5;tz=p.z+fz/fd*5;spd=4.6;}
+        else if(p.sx!==undefined){tx=p.sx;tz=p.sz;const hd=Math.hypot(p.sx-p.x,p.sz-p.z);spd=hd>1.2?1.6:0;if(dd<2.6*2.6&&G.t>(p.talkT||0)&&typeof M2_TALK!=='undefined'){p.talkT=G.t+9;popText(pick(M2_TALK),p.x,2.6,p.z,'#ffffff',0.6);}}
+        else{if(!p.wp||dist2(p.x,p.z,p.wp[0],p.wp[1])<4)p.wp=[rnd(B.x0,B.x1),rnd(B.z0,B.z1)];tx=p.wp[0];tz=p.wp[1];spd=1.3;if(dd<2.6*2.6&&G.t>(p.talkT||0)&&typeof M2_TALK!=='undefined'){p.talkT=G.t+9;popText(pick(M2_TALK),p.x,2.6,p.z,'#ffffff',0.6);}}}
       else if(p.kind==='farmer'){const inFarm=pl.x>W.farm.x0-20&&pl.x<W.farm.x1+20&&Math.abs(pl.z)<W.farm.z1+20;
         if(p.angry>0&&inFarm&&!G.car){p.angry-=dt;tx=pl.x;tz=pl.z;spd=5.2;if(dist2(p.x,p.z,pl.x,pl.z)<1.6*1.6&&p.t>1){p.t=0;knockPlayer(1.2,p.x,p.z);popText('GET OFF MY FARM!',p.x,2.8,p.z,'#fff',0.9);}}
         else{if(!p.wp||dist2(p.x,p.z,p.wp[0],p.wp[1])<4)p.wp=[rnd(430,520),rnd(-60,-10)];tx=p.wp[0];tz=p.wp[1];spd=1.3;}}
@@ -5202,6 +5208,7 @@ function pedsTick(dt){const pl=player;const cam=camera.position;
           if(G.car&&dist2(p.x,p.z,G.car.x,G.car.z)<5*5&&Math.abs(G.car.spd)>4&&Math.random()<0.02){p.state='flee';p.flee=1.5;p.fx=G.car.x;p.fz=G.car.z;}}}
       const dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);if(d>0.05&&spd>0){const th=Math.atan2(dx,dz);p.h+=angDiff(p.h,th)*clamp(dt*8,0,1);p.x+=Math.sin(p.h)*spd*dt;p.z+=Math.cos(p.h)*spd*dt;p.ph+=dt*spd*2.4;if(near)animPerson(P,p.ph,clamp(spd*0.15,0.2,0.8),dt,spd>3);}else if(near)animPerson(P,0,0,dt);
       collide(p,0.35,0);
+      if(p.mb){p.x=clamp(p.x,p.mb.x0,p.mb.x1);p.z=clamp(p.z,p.mb.z0,p.mb.z1);}
       // hit by vehicles
       for(const v of V){if(Math.abs(v.spd)<5||v.y>2.5)continue;if(Math.abs(v.x-p.x)>4||Math.abs(v.z-p.z)>4)continue;if(dist2(v.x,v.z,p.x,p.z)<(v.r+0.5)*(v.r+0.5)){const f=vFwd(v);knockPed(p,f.x*v.spd*0.6+rnd(-2,2),6+Math.abs(v.spd)*0.15,f.z*v.spd*0.6+rnd(-2,2));if(v===G.car){SFX.bonk();popText(pick(['BONK!','OOF!','BOING!']),p.x,2.6,p.z);Stats.hit++;if(p.kind!=='cop')witness(1,'Hit and run!');}else v.spd*=0.7;break;}}}
     P.root.position.set(p.x,p.y,p.z);P.root.rotation.y=p.h;P.root.visible=near;}
@@ -10166,7 +10173,7 @@ function mallBuild(){const D=MALL.door;// outside building in the city
   const fo=new THREE.Mesh(new THREE.CylinderGeometry(4,4.4,0.9,24),mat(0x9a8a78));fo.position.set(X,0.45,Z+2);scene.add(fo);const wt=new THREE.Mesh(new THREE.CircleGeometry(3.6,24),new THREE.MeshLambertMaterial({color:0x1a8ad0}));wt.rotation.x=-Math.PI/2;wt.position.set(X,0.92,Z+2);scene.add(wt);addSolid(X-3.6,Z-1.6,X+3.6,Z+5.6,0.9,'mall');
   const jet=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.5,4,8),new THREE.MeshBasicMaterial({color:0xbfeeff,transparent:true,opacity:0.6}));jet.position.set(X,3,Z+2);scene.add(jet);MALL.jet=jet;addPlace('mallwish',X,Z+7,2.5,'Wishing Fountain');
   // shoppers
-  MALL.peds=[];for(let i=0;i<10;i++){const m=makePerson({});const bag=box(0.4,0.5,0.15,pick([0xff5ab0,0xffd21f,0x5ad0ff]),0,-0.85,0.1,m.armR);m.root.position.set(X+rnd(-7,7),0,Z+rnd(-40,40));scene.add(m.root);MALL.peds.push({m,a:rnd(0,6),sp:rnd(1.2,2)});}}
+  MALL.peds=[];for(let i=0;i<12;i++)mallPerson(X+rnd(-7,7),Z+rnd(-38,38),rnd(0,6),{x0:X-10,x1:X+10,z0:Z-43,z1:Z+43},false);}
 function mallSpend(n){const s=b3Sv();s.spent+=n;Jobs.add('mallrat',n);save();}
 function mallPanel(k){const s=b3Sv();
   if(k==='mallhood')panel('FANCY HOODIES',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">The fanciest hoodies in Hood City. Only for people with BIG money.</div>');for(const h of MALL_HOODS){const own=SAVE.hoodies.includes(h.id);row(c,h.name,own?'Owned (wear it at the Hoodie Shop or here)':'$'+h.price,own?(SAVE.hoodie===h.id?'Wearing':'Wear'):'Buy',own?'b':'g',()=>{if(cxOn()){cheatNo();return;}if(!own){if(G.cash<h.price){feed('Not enough cash.');return;}cash(-h.price);mallSpend(h.price);SAVE.hoodies.push(h.id);}SAVE.hoodie=h.id;buildPlayerModel();save();mallPanel(k);},own&&SAVE.hoodie===h.id);}});
@@ -10377,12 +10384,10 @@ function mallInterior(X,Z,W,L){
     box(1.6,1.1,3,0xf4f0e8,X+side*8.4,0.55,sz-2);box(1.7,0.1,3.1,col,X+side*8.4,1.12,sz-2);
     addPlace(k,X+side*4.4,sz,3,name);
     if(k==='mallclaw'){const cm=new THREE.Group();box(2,3.4,2,0x1f9a3a,0,1.7,0,cm);const gl=new THREE.Mesh(new THREE.BoxGeometry(1.7,1.6,1.7),new THREE.MeshLambertMaterial({color:0xbfe8ff,transparent:true,opacity:0.4}));gl.position.y=2.4;cm.add(gl);for(let i=0;i<6;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(0.22,8,6),mat(pick([0xff3f8e,0xffc800,0x1fa8ff,0x2fd04f])));p.position.set(rnd(-0.6,0.6),1.85,rnd(-0.6,0.6));cm.add(p);}cm.position.set(X+side*8.2,0,sz+3.4);scene.add(cm);}
-    if(k==='mallhood')for(let i=0;i<3;i++){const m=makePerson({hood:true,shirt:[0xd6286f,0xd4a017,0x7fe0f0][i],pants:0x2a3550,skin:0xdddddd});m.root.position.set(X+side*10.2,0,sz-4+i*4);m.root.rotation.y=-side*Math.PI/2;scene.add(m.root);}
+    if(k==='mallhood')for(let i=0;i<3;i++)mallPerson(X+side*10.2,sz-4+i*4,-side*Math.PI/2,{x0:X-10,x1:X+10,z0:Z-43,z1:Z+43},true);
     if(k==='mallfood')for(let i=0;i<3;i++){const tz=sz-4.5+i*4.5;box(1.4,0.1,1.4,0xf4f0e8,X+side*10,1.0,tz);box(0.2,1,0.2,0x555555,X+side*10,0.5,tz);for(const o of[-1,1])box(0.5,0.5,0.5,0xe0700a,X+side*10+o*1.1,0.25,tz);}}
   // pillars between the shops and planters with trees
   for(const s of[-1,1])for(const pz of[-42.5,-17.5,7.5,32.5]){box(0.9,5.5,0.9,0xece4d6,X+s*6.15,2.75,Z+pz);box(1.1,0.3,1.1,0xc9a227,X+s*6.15,0.15,Z+pz);}
-  for(const s of[-1,1])for(const pz of[-17.5,7.5,32.5]){const px=X+s*4.6,pzz=Z+pz+(pz===32.5?-2:0);box(1.6,0.9,1.6,0x8a6a4a,px,0.45,pzz);box(1.4,0.1,1.4,0x3a2a1a,px,0.92,pzz);box(0.25,2,0.25,0x6a4a2a,px,1.9,pzz);
-    for(const[a,b,c]of[[0,3.2,0],[0.5,2.8,0.3],[-0.5,2.8,-0.3],[0.2,3.6,-0.2]])box(1.1,1.1,1.1,pick([0x2e8b3a,0x3aa048,0x1f7a2f]),px+a,b,pzz+c);addSolid(px-0.8,pzz-0.8,px+0.8,pzz+0.8,1,'mall');}
   // benches and bins
   for(const[bx,bz]of[[-4.2,-25],[4.2,-25],[-4.2,0],[4.2,15],[-4.2,26]]){const x=X+bx,z=Z+bz;box(0.7,0.12,2.2,0x8a5a2a,x,0.55,z);box(0.12,0.6,2.2,0x8a5a2a,x+(bx<0?-0.32:0.32),0.9,z);for(const e of[-0.9,0.9])box(0.6,0.5,0.12,0x333333,x,0.25,z+e);}
   // hanging banners from the ceiling
@@ -10496,7 +10501,7 @@ function mxlBuild(D){
 // Atrium: x +-40, z from Z+L/2 to Z+L/2+MALL.ext. The real exit is now at the far (south) end.
 const MXA={HW:40,peds:[],jets:[],built:false};
 function mxaSign(t,bg,w,h,x,y,z,ry,both){return m2Sign(t,bg,'#fff',w,h,x,y,z,ry,both);}
-function mxaShop(side,name,kind,col,z,X,HW){
+function mxaShop(side,name,kind,col,z,X,HW){const Z0=MALL.Z+MALL.Lh/2;
   const bx=X+side*(HW-0.1),fx=X+side*(HW-7),ry=-side*Math.PI/2;
   const bw=new THREE.Mesh(new THREE.PlaneGeometry(14,6),mat(col));bw.position.set(bx-side*0.05,3,z);bw.rotation.y=ry;scene.add(bw);
   const sf=new THREE.Mesh(new THREE.PlaneGeometry(7,14),mat(0xd8ccb8));sf.rotation.x=-Math.PI/2;sf.position.set(X+side*(HW-3.5),0.04,z);scene.add(sf);
@@ -10505,7 +10510,7 @@ function mxaShop(side,name,kind,col,z,X,HW){
   // shelves on the back wall and a counter by the front
   for(const e of[-4.5,0,4.5]){const sh=X+side*(HW-0.7);box(0.8,3.4,3.4,0x6a4a2a,sh,1.7,z+e);for(let r=0;r<3;r++)for(let q=0;q<4;q++)box(0.5,0.45,0.55,pick([0xe74c3c,0xf1c40f,0x2ecc71,0x3498db,0x9b59b6,0xff7f50,0xffffff]),sh-side*0.1,0.8+r*1.0,z+e-1.2+q*0.8);}
   box(1.8,1.1,5,0xf4f0e8,X+side*(HW-9),0.55,z);box(1.9,0.1,5.1,col,X+side*(HW-9),1.12,z);
-  const m=makePerson({hood:true,shirt:col,pants:0x2a3550,skin:pick([0xf0c8a0,0xc8956a,0x8a5a3a])});m.root.position.set(X+side*(HW-10.3),0,z);m.root.rotation.y=-side*Math.PI/2;scene.add(m.root);
+  mallPerson(X+side*(HW-10.3),z,-side*Math.PI/2,{x0:X-HW+2,x1:X+HW-2,z0:Z0+2,z1:Z0+MALL.ext-2},true);
   addPlace(kind,X+side*(HW-12.5),z,3.2,name);
 }
 function mxaBuild(X,Z,W,L){
@@ -10556,7 +10561,7 @@ function mxaBuild(X,Z,W,L){
   // the big MALL MAP at the archway
   mxaSign('MALL MAP: NORTH HALL (shops, bounce zone) / ATRIUM (arcade, cinema, pets, food)','#333355',9,1.6,X-9,3.2,zS+0.7,0);
   // shoppers
-  for(let i=0;i<18;i++){const m=makePerson({});box(0.4,0.5,0.15,pick([0xff5ab0,0xffd21f,0x5ad0ff]),0,-0.85,0.1,m.armR);m.root.position.set(X+rnd(-30,30),0,zS+rnd(8,ext-8));scene.add(m.root);MXA.peds.push({m,a:rnd(0,6),sp:rnd(1.1,2),bx:rnd(-26,26),bz:zS+rnd(14,ext-14)});}
+  for(let i=0;i<18;i++)mallPerson(X+rnd(-30,30),zS+rnd(8,ext-8),rnd(0,6),{x0:X-HW+3,x1:X+HW-3,z0:zS+2,z1:zE-2},false);
 }
 function mxaTick(dt){for(const j of MXA.jets)j.scale.y=1+Math.sin(G.t*4)*0.15;if(!MALL.in||!MXA.built)return;
   for(const p of MXA.peds){p.a+=dt*0.12*p.sp;const x=MALL.X+p.bx+Math.sin(p.a*1.3)*5,z=p.bz+Math.sin(p.a)*12;const o=p.m.root;const h=Math.atan2(x-o.position.x,z-o.position.z);o.position.set(x,0,z);o.rotation.y=h;const s=Math.sin(G.t*8*p.sp)*0.5;p.m.legL.rotation.x=s;p.m.legR.rotation.x=-s;}
@@ -10572,6 +10577,9 @@ function mxaPanel(k,name){
   else if(k==='mxagad')panel('GADGET HUB',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Accessories go in your bag (press I) and you wear them from there.</div>');for(const[id,p]of[['sunglasses',150],['glasses8',300],['headphones',400],['watch',800],['chain',2500]])stBuy(c,id,p,()=>mxaPanel(k,name));});}
 {const _l=extraLabel3;extraLabel3=function(d){if(/^mxa/.test(d.kind))return 'Press E: '+d.name;return _l(d);};}
 {const _p=extraPlace3;extraPlace3=function(d){if(/^mxa/.test(d.kind)){mxaPanel(d.kind,d.name);return true;}return _p(d);};}
+
+// ---- real people inside the mall (same kind of person as outside: they get bonked, fly, get up, run away, talk) ----
+function mallPerson(x,z,h,box,stay){const p=spawnPed('ped',x,z);p.mb=box;p.h=h;p.state='walk';if(stay){p.sx=x;p.sz=z;}return p;}
 
 // ===== SCHOOL BUS + A MORE ALIVE CITY (2026-12-08, Irfan: "add bus to game like school bus there are children and driver you can
 // explode or destroy bus or sit inside sneaking to see what field trip are they going to or what school they are going to and add more to make game feel alive")
@@ -15691,8 +15699,8 @@ function cfxTense(dt){const pl=player;let near=999;if(G.wanted>=2&&!G.car&&pl.st
 // =====================================================================================
 const MU={up:false,lx:0,lz:0,shops:[],bounceT:0,wasGround:true,petT:0,readT:0,ringT:0,built:false};
 const MU_FY=6.0;// top of the balcony slab
-const MU_ESC={zb:-20,zt:-32,cx:5,w:2};// escalator: bottom z, top z (relative to MALL.Z), centre |x|, width
-const MU_LAND={x0:4,x1:6.4,z0:-35,z1:-32};// landing at the top of each escalator (|x| and z relative)
+const MU_ESC={zb:-12.5,zt:-22.5,cx:4.2,w:2};// escalator: bottom z, top z (relative to MALL.Z), centre |x|, width
+const MU_LAND={x0:3.2,x1:6.4,z0:-25.5,z1:-22.5};// landing at the top of each escalator (|x| and z relative)
 const MU_SHOP={SHOE:'shoe','BOOK NOOK':'book','PHONE PLUS':'phone','PET PALS':'pet','CANDY LAND':'candy',SPORTS:'sports','SHOE ZONE':'shoe'};
 const MU_JOB={id:'mallup',name:'Upstairs Shopper',desc:'Visit all 6 shops on the top floor of the Hood Mall.',goal:6,reward:300};
 function muSv(){if(!SAVE.mu||typeof SAVE.mu!=='object'||Array.isArray(SAVE.mu))SAVE.mu={};const s=SAVE.mu;if(!Array.isArray(s.seen))s.seen=[];s.seen=s.seen.filter((k,i,a)=>typeof k==='string'&&a.indexOf(k)===i).slice(0,6);return s;}
