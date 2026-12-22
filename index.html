@@ -153,10 +153,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 </div>
 <div id="menu">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="311";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 311)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="313";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 313)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 311";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 313";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -6527,8 +6527,8 @@ function budTick(dt){if((SAVE.buddies||0)!==BUD.list.length)budSync();const pl=p
 function casinoPanel(){panel('LUCKY HOOD CASINO',c=>{const ready=!(SAVE.casinoDay>=G.day);c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px;line-height:1.5">Mayor Goldman hides a big pile of city money in this casino vault. The plan: crack the vault (stay close for 10 seconds), grab the bag, then escape with 5 stars and bring it to your Hideout (H).</div>');
   row(c,'Casino Heist',ready?'Big payout: $15000 to $25000':'The vault is empty. Come back tomorrow.','Start heist','g',()=>{closePanels();const d=W.interact.find(x=>x.kind==='casino');holdAct={kind:'casino',d,t:0,need:10,label:'Cracking the casino vault... stay close!'};$('bar').classList.remove('hide');SFX.alarm();setWantedAtLeast(3,'The casino alarm is ringing!');},!ready||G.bag>0);
   row(c,'Slot machine','Feeling lucky? $10','Spin','b',()=>{if(G.cash<10){feed('Not enough cash.');return;}cash(-10);const r=Math.random();const w=r<0.03?200:r<0.2?20:0;if(w){cash(w);feed('JACKPOT! You won $'+w,'#ffe9a8');}else feed('No luck this time.','#aaa');});});}
-function heistDone(k,d){if(k==='casino'){sv();SAVE.casinoDay=G.day;G.bag=rint(80,120)*100;G.bagKind='casino';showMsg('GOT THE CASINO MONEY!',2.5);feed('Bring the $'+G.bag+' bag to your HIDEOUT (H). Every cop in town is coming!','#ffe9a8');setWantedAtLeast(5,'CASINO HEIST! Max wanted!');SFX.cash();}
-  if(k==='train'){TR.robT=G.t+600;G.bag=rint(30,50)*100;G.bagKind='trainrob';showMsg('TRAIN ROBBERY!',2.5);feed('Bring the $'+G.bag+' bag to your HIDEOUT (H)!','#ffe9a8');setWantedAtLeast(4,'Train robbery! Cops are coming.');SFX.cash();}}
+function heistDone(k,d){if(k==='casino'){sv();SAVE.casinoDay=G.day;G.bag=(G.bag||0)+rint(80,120)*100;G.bagKind='casino';showMsg('GOT THE CASINO MONEY!',2.5);feed('Bring the $'+G.bag+' bag to your HIDEOUT (H). Every cop in town is coming!','#ffe9a8');setWantedAtLeast(5,'CASINO HEIST! Max wanted!');SFX.cash();}
+  if(k==='train'){TR.robT=G.t+600;G.bag=(G.bag||0)+rint(30,50)*100;G.bagKind='trainrob';showMsg('TRAIN ROBBERY!',2.5);feed('Bring the $'+G.bag+' bag to your HIDEOUT (H)!','#ffe9a8');setWantedAtLeast(4,'Train robbery! Cops are coming.');SFX.cash();}}
 
 // ---------- random city events ----------
 const EV={t:150,cur:null};const EV_ALIENS=[];
@@ -13525,7 +13525,7 @@ function hrStart(){const S=hrSv();const rk=hrRank(),P=HR.pick;const door=hrPickD
   feed('Job: '+HR.job.name+'. Go to the marked spot (JB on the map) and press E. Pay about $'+pay+' ('+P.mode+', '+(P.crew==='solo'?'solo':P.crew)+').','#ffd060');closePanels();}
 function hrCancel(){if(HR.job){const i=W.interact.indexOf(HR.job.spot);if(i>=0)W.interact.splice(i,1);HR.job=null;feed('Job cancelled.','#aaa');}}
 function hrJobDone(){const J=HR.job;if(!J)return;const i=W.interact.indexOf(J.spot);if(i>=0)W.interact.splice(i,1);
-  G.bag=J.pay;G.bagKind='hoodjob';showMsg('GOT THE LOOT!',2.5);SFX.cash&&SFX.cash();feed('Bring the $'+J.pay+' bag to your HIDEOUT (H on the map). Cops are coming!','#ffe9a8');
+  G.bag=(G.bag||0)+J.pay;G.bagKind='hoodjob';showMsg('GOT THE LOOT!',2.5);SFX.cash&&SFX.cash();feed('Bring the $'+J.pay+' bag to your HIDEOUT (H on the map). Cops are coming!','#ffe9a8');
   hrAddHeat((J.mode==='loud'?25:8)*(J.crew==='hacker'?0.5:1));
   if(J.mode==='loud')setWantedAtLeast(2,'Smash and grab!');else if(copsNear&&copsNear(40))setWantedAtLeast(1,'A cop saw you!');}
 // ---------- rival gang: the Crimson Crew ----------
@@ -13867,7 +13867,7 @@ function hqTick(dt){if(!G.started)return;HQ.t+=dt;if(!HQ.sv){HQ.sv=1;try{hqStart
   if(HQ.mk&&HQ.mk.near){HQ.mk.x=pl.x;HQ.mk.z=pl.z;}
   if(s&&HQ.mk){const d=Math.hypot(pl.x-HQ.mk.x,pl.z-HQ.mk.z);
     if(s.k==='goto'&&d<HQ.mk.r+2)hqNext();
-    else if(s.k==='bonk'){HQ.cd-=dt;if(d<45&&HQ.goons.filter(g=>!g.gone&&g.down<=0).length<4&&HQ.cd<=0){HQ.cd=1.8;hqGoon();}}
+    else if(s.k==='bonk'){HQ.cd-=dt;if(d<45&&HQ.goons.filter(g=>!g.gone&&g.down<=0).length<4&&HQ.cd<=0&&!(typeof indIn==='function'&&indIn())&&!(typeof RUSH!=='undefined'&&RUSH.in)){HQ.cd=1.8;hqGoon();}}
     else if(s.k==='hold'&&d<HQ.mk.r+1.5&&!holdAct&&!G.car&&player.state==='foot'){hint('Press E: '+(s.label||'Do it'));if(pressed('KeyE')||Touch.useP){Touch.useP=false;holdAct={kind:'hq',d:HQ.mk,t:0,need:s.sec,label:s.label||'Working...'};$('bar').classList.remove('hide');if(s.wanted)setWantedAtLeast(s.wanted,'Guards spotted you!');}}}
   if(s&&s.k==='event'&&HQ.ev>0)hqNext();
   hqHud();}
@@ -19096,7 +19096,7 @@ function interactTick(dt){for(const d of W.interact)if(d.cool>0)d.cool-=dt;for(c
   if(holdAct){const d=holdAct.d;if(dist2(d.x,d.z,player.x,player.z)>(d.r+3)*(d.r+3)||G.car){holdAct=null;$('bar').classList.add('hide');feed('Robbery cancelled.');return;}
     holdAct.t+=dt;$('bar').firstChild.style.width=(holdAct.t/holdAct.need*100)+'%';$('bar').lastChild.textContent=holdAct.label;
     if(holdAct.t>=holdAct.need){$('bar').classList.add('hide');const k=holdAct.kind;holdAct=null;
-      if(k==='bank'){d.cool=180;G.bag=rint(15,30)*100;showMsg('GOT THE MONEY BAG!',2.5);feed('Bring the $'+G.bag+' bag to your HIDEOUT (H on the map).','#ffe9a8');setWantedAtLeast(4,'The bank alarm is ringing!');SFX.cash();}
+      if(k==='bank'){d.cool=180;G.bag=(G.bag||0)+rint(15,30)*100;showMsg('GOT THE MONEY BAG!',2.5);feed('Bring the $'+G.bag+' bag to your HIDEOUT (H on the map).','#ffe9a8');setWantedAtLeast(4,'The bank alarm is ringing!');SFX.cash();}
       heistDone(k,d);if(k==='mart'){d.cool=90;const m=rint(15,40)*10;cash(m,d.x,d.z);Jobs.add('shops',1);setWantedAtLeast(2,'The shopkeeper called the cops!');}}
     return;}
   if(G.car){const v=G.car;const d=nearInteract();if(d&&extraCar(d,v,usePress))return;
