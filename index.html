@@ -153,10 +153,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 </div>
 <div id="menu">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="315";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 315)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="316";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 316)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 315";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 316";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -6806,7 +6806,6 @@ function giveCode(code){const C=ITEM_CODES[code];invInit();if(SAVE.codes.include
 // backpack on the player's back
 function bagVisual(){invInit();if(!player.P)return;if(INV.bagO&&INV.bagO.parent)INV.bagO.parent.remove(INV.bagO);INV.bagO=null;if(!SAVE.bag)return;
   const g=new THREE.Group();const big=SAVE.bag===2;const col=big?0x3a7a3a:0xd83a3a;box(0.62,big?0.9:0.7,0.32,col,0,0,0,g);box(0.5,0.25,0.12,big?0x2a5a2a:0xa82a2a,0,-0.12,-0.2,g);box(0.66,0.08,0.34,0x222222,0,big?0.46:0.36,0,g);
-  if(big){const r=new THREE.Mesh(CYL,mat(0x5a8ad0));r.scale.set(0.16,0.7,0.16);r.rotation.z=Math.PI/2;r.position.set(0,0.55,0);g.add(r);}
   g.position.set(0,1.15,-0.36);player.P.body.add(g);INV.bagO=g;}
 function invHud(){const b=$('bBag');if(b)b.textContent='Bag '+(SAVE.inv?SAVE.inv.length:0)+'/'+invSlots()+' (I)';}
 function invPanel(){invInit();panel('BACKPACK',c=>{const B=BAGS[SAVE.bag];c.insertAdjacentHTML('beforeend','<div style="opacity:.85;margin-bottom:8px">'+B.name+': '+SAVE.inv.length+' / '+B.slots+' slots used.'+(SAVE.bag<2?' Buy a bigger backpack at the Hoodie Shop.':'')+'</div>');
