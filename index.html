@@ -154,9 +154,9 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
   <div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 2.0 - THE BLACK MARKET UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 291)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 292)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 291";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 292";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -10461,7 +10461,8 @@ function mxlBuild(D){
   const {x0,x1,zF,zB}=MXL,cx=(x0+x1)/2;
   try{hHideTrees(x0-8,zB-20,-246,MXL.lz1+4);}catch(e){}
   // main body
-  box(x1-x0,16,zF-zB,0xe8dcc8,cx,8,(zF+zB)/2);box(x1-x0+0.6,1,zF-zB+0.6,0xff5ab0,cx,16.5,(zF+zB)/2);
+  // middle section only (the wings are separate boxes, so no two faces share a plane and nothing flickers)
+  box(x1-x0-68,16,zF-zB,0xe8dcc8,cx,8,(zF+zB)/2);box(x1-x0-68+0.6,1,zF-zB+0.6,0xff5ab0,cx,16.5,(zF+zB)/2);
   // anchor stores at both ends: taller, own colour and sign
   for(const[s,nm,bg,col]of[[-1,'BONK-MART','#1f4fa8',0x2a55a8],[1,'MEGA PIZZA','#c0392b',0xc04a2a]]){
     const ax0=s<0?x0:x1-34,ax1=s<0?x0+34:x1,ac=(ax0+ax1)/2;
@@ -10474,7 +10475,7 @@ function mxlBuild(D){
   // middle section windows, two floors
   for(let r=0;r<2;r++)for(let i=0;i<5;i++){const x=x0+39+i*8;if(Math.abs(x-D.x)<17)continue;box(5,4.2,0.2,0x5ad0ff,x,4.2+r*6,zF+0.1);}
   // central entrance: tall tower, glass doors, covered walkway on pillars
-  box(30,26,28,0xf4ece0,D.x,13,zF-14);box(30.8,1.2,28.8,0xff5ab0,D.x,26.4,zF-14);
+  box(30,26,27.6,0xf4ece0,D.x,13,zF-13.8-0.3+0.0);box(30.8,1.2,28.4,0xff5ab0,D.x,26.4,zF-14.1);
   mxlSign('HOOD MALL','#ff5ab0','#fff',28,7,D.x,21,zF+0.15,0);
   box(12,7,0.4,0x1f3550,D.x,3.6,zF+0.2);box(12.6,0.7,0.6,0xc9a227,D.x,7.3,zF+0.35);box(0.5,7,0.6,0xc9a227,D.x,3.6,zF+0.35);
   box(30,0.8,9,0xff5ab0,D.x,9,zF+4.5);box(30,0.2,9.2,0xffffff,D.x,9.5,zF+4.5);
