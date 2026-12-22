@@ -153,10 +153,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 </div>
 <div id="menu">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="313";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 313)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="314";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 314)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 313";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 314";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -10464,6 +10464,9 @@ function vfxFix(root){try{const sp=root.position.clone(),sr=root.rotation.clone(
   root.position.copy(sp);root.rotation.copy(sr);root.updateMatrixWorld(true);}catch(e){console.warn('vfx',e);}}
 {const _mv=makeVehicle;makeVehicle=function(){const v=_mv.apply(this,arguments);try{if(v&&!v.vfx){v.vfx=1;const r=v.root||v.mesh||v.o||v.g;if(r)vfxFix(r);}}catch(e){}return v;};}
 try{const _dt=atDressTruck;atDressTruck=function(v){const r=_dt.apply(this,arguments);try{vfxFix(v.o);}catch(e){}return r;};}catch(e){}
+
+// v314: no lightning strikes while you are inside a building (the storm stays outside)
+try{const _sb=stmBolt;stmBolt=function(x,z,warn){try{if(indIn()||(typeof jetInside==='function'&&jetInside())||(typeof SC2!=='undefined'&&SC2.sw&&SC2.sw.in)||(typeof FC!=='undefined'&&FC.in))return;}catch(e){}return _sb.apply(this,arguments);};}catch(e){}
 
 // ===== REAL 3D MOVIES + WHACK-A-HOODIE (Irfan 2026-12-22) =====
 // Movies: a second WebGL renderer draws a short blocky movie (game graphics, real Rex model) on a full-screen overlay.
