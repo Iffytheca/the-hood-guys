@@ -153,10 +153,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 </div>
 <div id="menu">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="320";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 320)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="321";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 321)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 320";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 321";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -5579,7 +5579,7 @@ function makeGunModel(w){const g=new THREE.Group();const m=mat(w.col||0x333333),
 function wepAttach(){const P=player.P;if(!P)return;if(player.gunO){player.gunO.parent&&player.gunO.parent.remove(player.gunO);player.gunO=null;}const w=curWep();if(player.bat)player.bat.visible=w.type==='melee';
   if(w.type!=='melee'){player.gunO=makeGunModel(w);P.armR.add(player.gunO);}wepHud();}
 function wepSelect(i){const o=wepOwned();WS.i=((i%o.length)+o.length)%o.length;WS.rel=0;WS.spinT=0;SAVE.wep=curWep().id;wepAttach();SFX.click();feed('Weapon: '+curWep().name,'#ffe9a8');}
-function wepHud(){let el=$('wep');if(!el)return;const w=curWep();if(w.type==='melee'){el.textContent='BAT';return;}if(w.type==='throw'){el.textContent=w.name.toUpperCase();return;}
+function wepHud(){let el=$('wep');if(!el)return;const w=curWep();if(w.type==='melee'){el.textContent=w.name.toUpperCase();return;}if(w.type==='throw'){el.textContent=w.name.toUpperCase();return;}
   el.textContent=w.name.toUpperCase()+'  '+(WS.rel>0?'RELOADING':wepAmmo(w)+' / '+w.mag);}
 
 // ---------- targets + hits ----------
@@ -5781,6 +5781,10 @@ function closeEmoteMenu(){const m=$('emotes');if(m)m.remove();}
 // ---------- shop rows (used by the Bat Shop) ----------
 function gunShopRows(c,re){c.insertAdjacentHTML('beforeend','<h3 style="margin:14px 0 6px;color:#ffcc33">GUNS AND BOOMS</h3><div style="opacity:.75;font-size:13px;margin-bottom:4px">Cartoon only: people fly, see stars and get back up. Unlimited ammo, it reloads by itself.</div>');
   for(const w of WEAPONS){if(w.type==='melee')continue;const own=SAVE.guns.includes(w.id);if(w.bm&&!own)continue;row(c,w.name,w.desc+(own?'':' - $'+w.price),own?(curWep().id===w.id?'Holding':'Hold'):'Buy',own?'b':'g',()=>{if(!own){if(G.cash<w.price){feed('Not enough cash.');return;}cash(-w.price);SAVE.guns.push(w.id);save();}const o=wepOwned();wepSelect(o.findIndex(x=>x.id===w.id));re();},own&&curWep().id===w.id);}}
+
+// the melee slot is called by whatever is really in hand (axe, sword, bat...)
+{const m=WEAPONS.find(w=>w.id==='bat');if(m)Object.defineProperty(m,'name',{get(){try{const b=BATS.find(x=>x.id===SAVE.bat);return b?b.name:'Bat';}catch(e){return 'Bat';}},configurable:true});}
+{const _bp=buildPlayerModel;buildPlayerModel=function(){const r=_bp.apply(this,arguments);try{wepHud();}catch(e){}return r;};}
 
 // ===== secrets: cheat codes, golden tokens + jetpack, UFO, Bigfoot, rain + rainbow =====
 const XT=[];// extra targets that guns/bombs/bat can hit: {on,x,y,z,r,hh,hit(n,info)}
