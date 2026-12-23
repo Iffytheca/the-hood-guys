@@ -154,10 +154,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <img id="hgLogo" src="hg-logo.png?v=29966985" alt="Hood Guys logo" onerror="this.remove()" style="position:absolute;top:14px;right:16px;width:clamp(56px,20vh,150px);height:auto;border-radius:16px;box-shadow:0 6px 18px #000a;z-index:2">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="335";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 335)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="336";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 336)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 335";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 336";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -15602,7 +15602,7 @@ function fzInit(){if(!JOBS.some(j=>j.id==='funcodes'))JOBS.push({id:'funcodes',n
 // Dex stays the story hero (CANON). Other characters are playable in the sandbox; story mode text still says Dex.
 const CHARS=[
  {id:'dex',name:'Dex',full:'Dex "Hood" Rivera',skin:0xd8a77f,pants:0x2a3550,shoe:0xeeeeee,acc:null,blurb:'The original hoodie hero.'},
- {id:'mo',name:'Mo',full:'Mo Carter',skin:0x5c3a22,pants:0x3a3a3a,shoe:0xffffff,acc:0xd83a3a,blurb:'Fast feet. Has a story of his own.'}];
+ {id:'mo',name:'Mo Dawson',full:'Mo Dawson',skin:0x5c3a22,pants:0x3a3a3a,shoe:0xffffff,acc:0xd83a3a,blurb:'Fast feet. Has a story of his own.'}];
 function chCur(){return CHARS.find(c=>c.id===SAVE.char)||CHARS[0];}
 function chName(){const n=(SAVE.pname||'').trim();return n?n.slice(0,14):chCur().name;}
 function chFull(){const n=(SAVE.pname||'').trim();return n?n.slice(0,14):chCur().full;}
