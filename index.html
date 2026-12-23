@@ -153,10 +153,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 </div>
 <div id="menu">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="324";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 324)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="325";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 325)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 324";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 325";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -19020,7 +19020,8 @@ const HS_LIST=[
   {id:'disco',name:'Disco Feet',x:80,z:99.5,col:'#b06aff',pay:150,how:'Step on the glowing tile before it moves. Get 10.'},
   {id:'rings',name:'Ring Rally',x:-28,z:-108,col:'#3ad0ff',pay:400,how:'Start, grab a car, and drive through 12 rings in 70 seconds.'},
   {id:'rumble',name:'Street Rumble',x:-132,z:-44.5,col:'#ff3030',pay:500,how:'3 waves of Red Caps and then their big one. Bonk them all! (F or click)'},
-  {id:'smash',name:'Crate Smash',x:132,z:27.5,col:'#c08040',pay:300,how:'Start, grab a car, and smash 25 wooden crates in 60 seconds.'}];
+  {id:'smash',name:'Crate Smash',x:132,z:27.5,col:'#c08040',pay:300,how:'Start, grab a car, and smash 25 wooden crates in 60 seconds.'},
+  {id:'chase',name:'Hoodie Thieves',x:-132,z:99.5,col:'#20e0ff',pay:600,how:'The Red Caps took your hoodies! Grab a car and ram their red van 5 times.'}];
 const HS_DUCKS=[[-216,-189.5],[216,-189.5],[-216,189.5],[216,171],[0,243],[-144,-44.5],[144,27.5],[-72,171],[72,-189.5],[40,99.5]];
 function hsSv(){sv();if(!SAVE.hs)SAVE.hs={day:{},ducks:[],wins:0};return SAVE.hs;}
 function hsBox(w,h,d,col,x,y,z,p,glow){const m=new THREE.Mesh(BOX,glow?new THREE.MeshBasicMaterial({color:col}):mat(col));m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=!glow;p.add(m);return m;}
@@ -19034,7 +19035,7 @@ function hsBuild(){if(HS.built)return;HS.built=true;
     const gem=new THREE.Mesh(new THREE.OctahedronGeometry(0.45),new THREE.MeshBasicMaterial({color:new THREE.Color(a.col)}));gem.position.y=3.1;g.add(gem);
     const s=textSprite(a.name,a.col,1.1);s.position.y=4.1;g.add(s);g.position.set(a.x,0,a.z);scene.add(g);HS.marks.push({a,g,gem});}
   const got=hsSv().ducks;HS_DUCKS.forEach(([x,z],i)=>{if(got.includes(i))return;const d=hsDuck();d.position.set(x,0.4,z);scene.add(d);HS.ducks.push({i,x,z,o:d});});}
-function hsHud(t){if(!HS.hud){const d=document.createElement('div');d.style.cssText='position:fixed;top:134px;left:50%;transform:translateX(-50%);z-index:6;background:rgba(0,0,0,0.65);color:#fff;font:bold 17px sans-serif;padding:6px 16px;border-radius:14px;pointer-events:none;white-space:nowrap';document.body.appendChild(d);HS.hud=d;}
+function hsHud(t){if(!HS.hud){const d=document.createElement('div');d.style.cssText='position:fixed;top:172px;left:50%;transform:translateX(-50%);z-index:6;background:rgba(0,0,0,0.65);color:#fff;font:bold 17px sans-serif;padding:6px 16px;border-radius:14px;pointer-events:none;white-space:nowrap';document.body.appendChild(d);HS.hud=d;}
   HS.hud.style.display=t?'block':'none';if(t)HS.hud.textContent=t;}
 function hsAdd(o){scene.add(o);HS.d.objs.push(o);return o;}
 function hsBeam(x,z,col){const g=new THREE.Group();const m=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,14,16,1,true),new THREE.MeshBasicMaterial({color:new THREE.Color(col),transparent:true,opacity:0.35,side:THREE.DoubleSide,depthWrite:false}));m.position.y=7;g.add(m);g.position.set(x,0,z);return g;}
@@ -19049,20 +19050,22 @@ function hsStart(a){if(HS.on||G.car||G.wanted>0){feed(G.wanted>0?'Lose the polic
       const x=a.x+rnd(-32,32),z=a.z+rnd(-7,4);g.position.set(x,0,z);hsAdd(g);D.b.push({o:g,x,z,ph:rnd(0,6)});}}
   if(a.id==='goose'){D.goal=30;HS.t=30;const g=hsGoose();g.position.set(a.x+9,0,a.z);D.g={o:hsAdd(g),x:a.x+9,z:a.z,honk:0};}
   if(a.id==='disco'){D.goal=10;HS.t=4;D.tiles=[];for(let i=0;i<5;i++){const x=a.x+3+i*2.5,z=a.z;const m=hsBox(2.1,0.08,2.1,0x333344,x,0.4,z,scene,true);D.objs.push(m);D.tiles.push({m,x,z});}D.lit=2;D.tiles[2].m.material.color.set(0xff40ff);}
-  if(a.id==='rumble'){D.goal=4;D.wave=0;D.g=[];HS.t=150;const i=wepOwned().findIndex(w=>w.type==='melee');if(i>=0&&curWep().type!=='melee')wepSelect(i);hsWave();}
+  if(a.id==='rumble'){D.goal=4;D.wave=0;D.g=[];HS.t=150;const i=wepOwned().findIndex(w=>w.type==='melee');if(i>=0&&curWep().type!=='melee')wepSelect(i);D.wave=0;cnRumbleStart(()=>{if(HS.d===D)hsWave();})||hsWave();}
   if(a.id==='smash'){D.goal=25;HS.t=60;D.c=[];const L=[-36,36];for(let i=0;i<45;i++){const along=rnd(-105,105),line=pick(L)+rnd(-4,4),x=i%2?along:line,z=i%2?line:along;const g=new THREE.Group();hsBox(1.3,1.3,1.3,0xb07a3a,0,0.65,0,g);for(const y of[0.08,1.22])hsBox(1.38,0.14,1.38,0x6a4420,0,y,0,g);hsBox(0.2,1.5,0.06,0x6a4420,0,0.65,0.67,g).rotation.z=0.78;g.position.set(x,0,z);g.rotation.y=rnd(0,1.5);hsAdd(g);D.c.push({o:g,x,z});}}
+  if(a.id==='chase'){D.goal=5;HS.t=100;D.cd=0;const v=cnCar('van',-108,108,Math.PI,0xc02020);CN.actors.pop();D.objs.push(v.o);D.van={o:v.o,x:-60,z:108,i:1,h:Math.PI/2,wob:0};v.o.position.set(-60,0,108);
+    const tag=textSprite('THIEVES','#ff4040',1.1);tag.position.y=3.6;v.o.add(tag);D.path=[[-108,108],[108,108],[108,-108],[-108,-108]];cnThief(null);}
   if(a.id==='rings'){D.goal=12;HS.t=70;D.pts=[[0,-108],[72,-108],[108,-72],[108,0],[108,72],[72,108],[0,108],[-72,108],[-108,72],[-108,0],[-108,-72],[-72,-108]];
     D.r=D.pts.map(([x,z],i)=>{const r=hsRing(4,'#3ad0ff',0.35);r.position.set(x,3.2,z);const p=D.pts[(i+1)%12];r.rotation.y=Math.atan2(p[0]-x,p[1]-z);return hsAdd(r);});}}
 function hsGoon(x,z,big){const P=makePerson({shirt:0xd02828,pants:0x22222a,cap:0x9a1010});if(big)P.root.scale.setScalar(1.8);P.root.position.set(x,0,z);hsAdd(P.root);HS.d.g.push({P,x,z,hp:big?7:1,big,ph:rnd(0,6),cd:1,fly:0,vx:0,vz:0,vy:0,y:0});}
 function hsWave(){const D=HS.d;D.wave++;const n=[0,4,6,8,3][D.wave];for(let i=0;i<n;i++){const an=i/n*6.283+rnd(-0.4,0.4),r=rnd(10,15);const q={x:player.x+Math.sin(an)*r,z:player.z+Math.cos(an)*r*0.6};collide(q,0.6,0);hsGoon(q.x,q.z,false);}
-  if(D.wave===4){hsGoon(player.x+11,player.z,true);showMsg('HERE COMES BIG BRICK!',2);}else showMsg('WAVE '+D.wave,1.4);}
+  if(D.wave===4){const add=()=>{if(HS.d===D)hsGoon(player.x+9,player.z,true);};if(!cnBoss(add))add();}else showMsg('WAVE '+D.wave,1.4);}
 // a bat swing hits rumble goons in front of you
 function hsSwing(){const D=HS.d;if(!D||!D.g||!D.wave)return;const fx=Math.sin(player.h),fz=Math.cos(player.h);let hit=false;
   for(const g of D.g){if(g.hp<=0)continue;const dx=g.x-player.x,dz=g.z-player.z,d=Math.hypot(dx,dz);if(d>(g.big?3.4:2.6)||(d>0.8&&(dx*fx+dz*fz)/d<0.3))continue;g.hp--;hit=true;const nx=dx/(d||1),nz=dz/(d||1);
     popText(pick(['BONK!','POW!','WHACK!','BOINK!']),g.x,g.big?4.5:2.7,g.z,'#ffd21f',1);if(g.hp<=0){g.fly=1.3;g.vx=nx*13;g.vz=nz*13;g.vy=9;D.n++;}else{g.x+=nx*1.4;g.z+=nz*1.4;g.cd=0.8;}}
   if(hit){SFX.bonk();shake(0.25);}}
 {const _s=swingHit;swingHit=function(){const r=_s.apply(this,arguments);try{if(HS.on&&HS.on.id==='rumble')hsSwing();}catch(e){}return r;};}
-function hsRumble(dt){const D=HS.d;let alive=0;
+function hsRumble(dt){const D=HS.d;let alive=0;if(!D.wave)return false;
   for(const g of D.g){const R=g.P.root;if(g.hp<=0){if(g.fly>0){g.fly-=dt;g.x+=g.vx*dt;g.z+=g.vz*dt;g.y+=g.vy*dt;g.vy-=20*dt;R.position.set(g.x,Math.max(0,g.y),g.z);R.rotation.x-=dt*11;if(g.fly<=0)R.visible=false;}continue;}
     alive++;const dx=player.x-g.x,dz=player.z-g.z,d=Math.hypot(dx,dz)||1,near=g.big?2.2:1.3;g.cd-=dt;
     if(d>near){const sp=g.big?3.4:3.9+D.wave*0.35;g.x+=dx/d*sp*dt;g.z+=dz/d*sp*dt;collide(g,0.4,0);g.ph+=dt*sp*1.9;try{animPerson(g.P,g.ph,0.8,dt,true);}catch(e){}}
@@ -19074,10 +19077,11 @@ function hsRumble(dt){const D=HS.d;let alive=0;
   return false;}
 function hsEnd(win){const a=HS.on;if(!a)return;for(const o of HS.d.objs)scene.remove(o);HS.on=null;HS.d=null;hsHud('');
   if(!win){feed(a.name+': not this time. Try again!','#ff9a80');return;}
+  if(a.id==='rumble')cnRumbleWin();if(a.id==='chase'){if(G.car){G.car.spd=0;exitVehicle(true);}cnThiefWin(HS.vx,HS.vz);}
   const S=hsSv();S.wins++;if(S.day[a.id]!==G.day){S.day[a.id]=G.day;cash(a.pay);showMsg(a.name.toUpperCase()+' DONE! +$'+a.pay,2.5);}else showMsg(a.name.toUpperCase()+' DONE! (paid already today)',2.5);play('levelup',0.6);save();}
 function hsGame(dt){const a=HS.on,D=HS.d,p=G.car||player;
-  if(player.state==='down'||dist2(p.x,p.z,a.x,a.z)>330*330){hsEnd(false);return;}
-  if(G.car&&a.id!=='pizza'&&a.id!=='rings'&&a.id!=='smash'){hsEnd(false);return;}
+  if(player.state==='down'||dist2(p.x,p.z,a.x,a.z)>(a.id==='chase'?450*450:330*330)){hsEnd(false);return;}
+  if(G.car&&a.id!=='pizza'&&a.id!=='rings'&&a.id!=='smash'&&a.id!=='chase'){hsEnd(false);return;}
   HS.t-=dt;let txt='';
   if(a.id==='pizza'){txt='PIZZA '+(D.n+1)+'/4   '+Math.round(Math.hypot(p.x-D.x,p.z-D.z))+' m';if(dist2(p.x,p.z,D.x,D.z)<3.5*3.5){D.n++;popText('YUM!',D.x,2.8,D.z,'#ffd080',0.8);play('levelup',0.35,1.5);if(D.n>=4)return hsEnd(true);hsPizzaNext();}}
   if(a.id==='chick'){for(const c of D.ch){if(c.got)continue;const dx=c.x-player.x,dz=c.z-player.z,d=Math.hypot(dx,dz);let sp=0.8;if(d<7){c.h=Math.atan2(dx,dz)+Math.sin(G.t*5+c.h)*0.5;sp=4.4;}else c.h+=rnd(-2,2)*dt;
@@ -19095,6 +19099,11 @@ function hsGame(dt){const a=HS.on,D=HS.d,p=G.car||player;
   if(a.id==='smash'){for(const c of D.c){if(c.got){if(c.t>0){c.t-=dt;c.o.position.y+=c.vy*dt;c.vy-=24*dt;c.o.position.x+=c.vx*dt;c.o.position.z+=c.vz*dt;c.o.rotation.x+=dt*9;c.o.rotation.z+=dt*7;if(c.t<=0)c.o.visible=false;}continue;}
         if(G.car&&dist2(c.x,c.z,p.x,p.z)<(G.car.r+1)**2){c.got=true;c.t=1;const f=vFwd(G.car),v=G.car.spd*0.7;c.vx=f.x*v+rnd(-5,5);c.vz=f.z*v+rnd(-5,5);c.vy=rnd(7,12);D.n++;popText('CRASH!',c.x,2.4,c.z,'#ffb060',0.8);SFX.bonk();shake(0.15);for(let k=0;k<4;k++)puff(c.x,0.8,c.z,0xb07a3a,0.5,0.7,3,0.8);}}
       txt='CRATES '+D.n+'/25';if(D.n>=25)return hsEnd(true);}
+  if(a.id==='chase'){const v=D.van,q=D.path[v.i];let dx=q[0]-v.x,dz=q[1]-v.z,d=Math.hypot(dx,dz);if(d<4){v.i=(v.i+1)%4;}
+      const sp=(G.car?15+Math.min(4,D.n):9)*(v.wob>0?0.55:1);v.x+=dx/(d||1)*Math.min(d,sp*dt);v.z+=dz/(d||1)*Math.min(d,sp*dt);v.h+=angDiff(v.h,Math.atan2(dx,dz))*clamp(dt*6,0,1);v.wob=Math.max(0,v.wob-dt);D.cd-=dt;
+      v.o.position.set(v.x,0,v.z);v.o.rotation.set(0,v.h+(v.wob>0?Math.sin(v.wob*18)*0.35:0),v.wob>0?Math.sin(v.wob*14)*0.12:0);HS.vx=v.x;HS.vz=v.z;
+      if(G.car&&D.cd<=0&&dist2(v.x,v.z,p.x,p.z)<(G.car.r+2.6)**2){D.cd=1.6;v.wob=1;D.n++;G.car.spd*=0.55;popText('SMASH!',v.x,3.4,v.z,'#ffd21f',1.2);SFX.bonk();shake(0.5);for(let k=0;k<8;k++)puff(v.x+rnd(-1,1),rnd(0.6,2),v.z+rnd(-1,1),0x777777,0.8,0.8,3,0.8);}
+      txt='RAM THE RED VAN '+D.n+'/5   '+Math.round(Math.hypot(p.x-v.x,p.z-v.z))+' m';if(D.n>=5)return hsEnd(true);}
   if(a.id==='rings'){const[x,z]=D.pts[D.n];D.r.forEach((r,i)=>{r.visible=i>=D.n&&i<D.n+3;r.material.color.set(i===D.n?0xffe040:0x3ad0ff);});txt='RING '+(D.n+1)+'/12   '+Math.round(Math.hypot(p.x-x,p.z-z))+' m';if(dist2(p.x,p.z,x,z)<6*6){D.n++;play('levelup',0.3,1.6);if(D.n>=12)return hsEnd(true);}}
   if(HS.t<=0){hsEnd(false);return;}hsHud(txt+'   '+Math.ceil(HS.t)+' s');}
 // returns true when it used the E press
@@ -19109,6 +19118,74 @@ function hsTick(dt,press){hsBuild();const t=G.t;
 function hsRows(c){const S=hsSv();c.insertAdjacentHTML('beforeend','<div style="margin:8px 0 4px;opacity:.85">Hood Hustles (the ! marks on your map). Golden ducks: '+S.ducks.length+' of 10</div>');
   const p=G.car||player;for(const a of HS_LIST)row(c,a.name,a.how+' Pays $'+a.pay+' once a day.'+(S.day[a.id]===G.day?' Paid today.':''),Math.round(Math.hypot(p.x-a.x,p.z-a.z))+' m','b',()=>{},true);}
 {const _r=msRows;msRows=function(c){_r(c);try{hsRows(c);}catch(e){console.warn('hs rows',e);}};}
+
+// ===== CUTSCENES (Irfan 2026-12-23: "add some cutscene, match game graphic"). Prefix cn / CN. =====
+// Played inside the real 3D world with the game's own blocky people and cars. The world pauses; Space / Esc / Skip ends it.
+const CN={on:false,shots:null,i:0,t:0,last:0,actors:[],done:null,ui:null,keep:null};
+function cnPerson(x,z,h,o){const P=makePerson(o||{shirt:0xd02828,pants:0x22222a,cap:0x9a1010});P.root.position.set(x,0,z);P.root.rotation.y=h||0;scene.add(P.root);CN.actors.push(P.root);return P;}
+function cnCar(type,x,z,h,col){const v=makeVehicle(type,x,z,h,col);const i=V.indexOf(v);if(i>=0)V.splice(i,1);if(!v.o.parent)scene.add(v.o);v.o.position.set(x,0,z);v.o.rotation.y=h;CN.actors.push(v.o);return v;}
+function cnAdd(o){scene.add(o);CN.actors.push(o);return o;}
+function cnWalk(P,x0,z0,x1,z1,k,t){const u=clamp(k,0,1);P.root.position.set(x0+(x1-x0)*u,0,z0+(z1-z0)*u);P.root.rotation.y=Math.atan2(x1-x0,z1-z0);try{animPerson(P,t*9,u<1?0.8:0,0.016,false);}catch(e){}}
+// the hero in a cutscene is the real player model
+function cnHero(x,z,h){const P=player.P;resetPose(P);P.root.rotation.set(0,h,0);P.root.position.set(x,player.y,z);return P;}
+function cine(build,done){if(CN.on||!G.started)return false;if(G.car){if(done)done();return false;}closePanels();if(player.emote)emoteStop();
+  CN.on=true;CN.done=done||null;CN.actors=[];CN.keep={x:player.x,z:player.z,h:player.h,vis:player.P.root.visible};
+  try{CN.shots=build();}catch(e){console.warn('cine',e);CN.on=false;cnClean();if(done)done();return false;}
+  CN.hid=[];const near=(a,b,r)=>Math.hypot(a-player.x,b-player.z)<r;for(const v of V)if(v.o.visible&&near(v.x,v.z,55)){v.o.visible=false;CN.hid.push(v.o);}for(const p of PEDS){const R=p.P&&p.P.root;if(R&&R.visible&&near(p.x,p.z,55)){R.visible=false;CN.hid.push(R);}}
+  CN.i=0;CN.t=0;CN.last=performance.now();G.paused=true;document.body.classList.add('cine');
+  if(!CN.ui){const d=document.createElement('div');d.id='cnUI';d.innerHTML='<div class="cnT"></div><div class="cnB"><div id="cnCap"></div></div><button id="cnSkip" class="btn s">Skip (Space)</button>';document.body.appendChild(d);CN.ui=d;$('cnSkip').onclick=cnEnd;}
+  CN.ui.style.display='block';cnShot();requestAnimationFrame(cnLoop);return true;}
+function cnShot(){const s=CN.shots[CN.i];CN.t=0;const c=$('cnCap');c.innerHTML=(s.who?'<b>'+s.who+'</b> ':'')+(s.cap||'');c.style.display=s.cap?'inline-block':'none';if(s.start)try{s.start();}catch(e){console.warn('cine shot',e);}cnFrame(s,0);}
+function cnFrame(s,k){const u=k*k*(3-2*k),a=s.from,b=s.to||s.from,l=s.look,m=s.lookTo||s.look;camera.position.set(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u);
+  if(s.quake&&CN.t<0.6){camera.position.x+=rnd(-0.25,0.25);camera.position.y+=rnd(-0.25,0.25);}camera.lookAt(l[0]+(m[0]-l[0])*u,l[1]+(m[1]-l[1])*u,l[2]+(m[2]-l[2])*u);
+  if(s.tick)try{s.tick(k,CN.t);}catch(e){console.warn('cine tick',e);}}
+function cnLoop(now){if(!CN.on)return;requestAnimationFrame(cnLoop);const dt=Math.min(0.1,Math.max(0,(now-CN.last)/1000));CN.last=now;G.paused=true;CN.t+=dt;const s=CN.shots[CN.i];cnFrame(s,Math.min(1,CN.t/s.t));
+  if(CN.t>=s.t){CN.i++;if(CN.i>=CN.shots.length)cnEnd();else cnShot();}}
+function cnClean(){for(const o of CN.actors)scene.remove(o);CN.actors=[];for(const o of CN.hid||[])o.visible=true;CN.hid=[];const k=CN.keep,P=player.P;if(k&&P){resetPose(P);player.x=k.x;player.z=k.z;player.h=k.h;P.root.visible=k.vis;P.root.position.set(k.x,player.y,k.z);P.root.rotation.set(0,k.h,0);}}
+function cnEnd(){if(!CN.on)return;CN.on=false;cnClean();CN.ui.style.display='none';document.body.classList.remove('cine');G.paused=false;for(const k in keyMap)keyMap[k]=false;const d=CN.done;CN.done=null;if(d)d();}
+{const st=document.createElement('style');st.textContent='body.cine>*:not(#c):not(#cnUI):not(script):not(style){visibility:hidden!important}#cnUI{position:fixed;inset:0;z-index:65;display:none;pointer-events:none}#cnUI .cnT,#cnUI .cnB{position:absolute;left:0;right:0;background:#000;height:10vh}#cnUI .cnT{top:0}#cnUI .cnB{bottom:0;height:16vh;display:flex;align-items:center;justify-content:center;padding:0 14px}#cnCap{color:#fff;font:800 clamp(15px,2.6vw,26px) system-ui,sans-serif;text-align:center}#cnCap b{color:#ffd21f;margin-right:6px}#cnSkip{position:absolute;right:12px;top:calc(10vh + 10px);pointer-events:auto}';document.head.appendChild(st);
+  addEventListener('keydown',e=>{if(!CN.on)return;e.stopImmediatePropagation();e.preventDefault();if(e.code==='Space'||e.code==='Escape'||e.code==='Enter')cnEnd();},true);}
+// ---------- 1. the opening ----------
+function cnIntro(){return cine(()=>{const x=player.x,z=player.z;const van=cnCar('van',x-34,z+9,Math.PI/2,0xc02020);let R=null,B=[];
+  const out=()=>{if(R)return;R=cnPerson(x-7,z+7.5,0,{shirt:0xb01818,pants:0x151518,cap:0xe02020});R.root.scale.setScalar(1.35);B=[cnPerson(x-9,z+7.5,0),cnPerson(x-5,z+7.5,0)];};
+  return[
+   {t:4.5,from:[x-150,75,z-150],to:[x-45,30,z-45],look:[x,0,z],cap:'HOODVILLE CITY. Where everybody has a hoodie.'},
+   {t:3.6,from:[x+4.5,2.6,z+6],to:[x+1.6,1.9,z+3.2],look:[x,1.4,z],who:'DEX:',cap:'New day. Nice and quiet. Nothing can go wrong.',start:()=>cnHero(x,z,0.4),tick:(k,t)=>{const P=cnHero(x,z,0.45);P.armR.rotation.set(-0.2,0,2.5+Math.sin(t*9)*0.3);}},
+   {t:3.6,from:[x+8,2.2,z+2],to:[x+5,2.4,z+1],look:[x-12,1.3,z+9],lookTo:[x-4,1.4,z+8],cap:'SCREEEECH!',tick:(k)=>{van.o.position.x=x-34+28*Math.min(1,k*1.25);if(k>0.8)out();}},
+   {t:4,from:[x-4.5,1.2,z+1.5],to:[x-5.8,1.5,z+2.8],look:[x-7,2.2,z+7.5],who:'BIG CAP ROCCO:',cap:'Nice hoodie, kid. It is MY hoodie now.',start:()=>{out();van.o.position.x=x-6;const h=Math.PI-0.15;R.root.rotation.y=h;B.forEach(q=>q.root.rotation.y=h);},tick:(k,t)=>{R.armR.rotation.x=-1.5+Math.sin(t*5)*0.25;R.head.rotation.x=0.1;}},
+   {t:3.4,from:[x+0.8,0.9,z+3.6],to:[x+0.4,1.5,z+2.4],look:[x,1.7,z],who:'DEX:',cap:'You want it? Come and take it.',tick:(k)=>{const P=cnHero(x,z,0);const u=clamp(k*3,0,1);P.armR.rotation.set(-2.4*u,0,0.25);P.head.rotation.x=-0.1;}},
+   {t:2.6,from:[x+9,6,z+14],to:[x+13,9,z+19],look:[x-6,1,z+7],cap:'HOOD GUYS: CHAOS CITY',tick:(k,t)=>{cnHero(x,z,-0.6);B.forEach((q,i)=>cnWalk(q,x-9+i*4,z+7.5,x-30-i*3,z+9,k,t));cnWalk(R,x-7,z+7.5,x-28,z+8,k,t);}}];});}
+{const _c=chOverlay;chOverlay=function(done){return _c(()=>{done();setTimeout(cnIntro,700);});};}
+// ---------- 2. street rumble ----------
+function cnRumbleStart(done){return cine(()=>{const x=player.x,z=player.z;const G3=[-3,0,3].map((o,i)=>cnPerson(x+14,z+o*0.8,-Math.PI/2));
+  return[{t:2.8,from:[x+3,1.4,z+4],to:[x+4,1.7,z+3],look:[x+10,1.5,z],who:'RED CAPS:',cap:'Hey! This is OUR sidewalk now!',tick:(k,t)=>G3.forEach((q,i)=>cnWalk(q,x+15+i*1.4,z+(i-1)*2,x+6+i*0.6,z+(i-1)*1.6,k,t))},
+   {t:2.2,from:[x-2.6,2,z+1.8],to:[x-1.8,1.9,z+1],look:[x+1,1.5,z],who:'DEX:',cap:'Says who? Bonk time.',tick:(k)=>{const P=cnHero(x,z,Math.PI/2);P.armR.rotation.set(-2.6*Math.min(1,k*3),0,0.3);}}];},done);}
+function cnBoss(done){return cine(()=>{const x=player.x,z=player.z,bx=x+9,bz=z;const B=cnPerson(bx,bz,-Math.PI/2);B.root.scale.setScalar(1.8);
+  return[{t:1.3,from:[bx-7,0.8,bz+2.5],look:[bx,8,bz],lookTo:[bx,2,bz],tick:(k)=>{B.root.position.y=26*(1-k*k);}},
+   {t:3,from:[bx-6,1,bz+2],to:[bx-4.2,1.6,bz+1.2],look:[bx,2.6,bz],quake:true,who:'BIG BRICK:',cap:'WHO. BONKED. MY. BOYS?',start:()=>{B.root.position.y=0;shake(0.6);SFX.bonk();},tick:(k,t)=>{B.armL.rotation.set(0,0,-2.2-Math.sin(t*8)*0.3);B.armR.rotation.set(0,0,2.2+Math.sin(t*8)*0.3);}}];},done);}
+function cnRumbleWin(done){return cine(()=>{const x=player.x,z=player.z;const R=[0,1,2].map(i=>cnPerson(x+3+i,z+i-1,0));
+  return[{t:4,from:[x-3.5,1.6,z+4],to:[x-2,2.6,z+5.5],look:[x+1,1.3,z],who:'DEX:',cap:'And STAY off my sidewalk!',tick:(k,t)=>{const P=cnHero(x,z,-0.6);const s=Math.sin(t*9);P.armL.rotation.set(-0.3,0,-1.6-s);P.armR.rotation.set(-0.3,0,1.6+s);P.body.position.y=Math.abs(s)*0.15;
+    R.forEach((q,i)=>{cnWalk(q,x+3+i,z+i-1,x+22+i*3,z+i*2-2,k,t*1.8);q.armL.rotation.set(-3,0,-0.3);q.armR.rotation.set(-3,0,0.3);});}}];},done);}
+// ---------- 3. Rex hatches ----------
+function cnRex(){return cine(()=>{const x=DINO.x,z=DINO.z,dx=player.x-x,dz=player.z-z,d=Math.hypot(dx,dz)||1,fx=dx/d,fz=dz/d;const R=DINO.P.root,y0=R.position.y;R.visible=true;
+  return[{t:2.2,from:[x+fx*22-fz*8,3,z+fz*22+fx*8],to:[x+fx*18-fz*6,2.5,z+fz*18+fx*6],look:[x,2,z],quake:true,cap:'CRACK... the egg is moving!',start:()=>shake(0.8)},
+   {t:3,from:[x+fx*17,1.5,z+fz*17],to:[x+fx*21,3,z+fz*21],look:[x,0,z],lookTo:[x,7,z],quake:true,who:'REX:',cap:'GRRROOOAAAR!',start:()=>dinoRoar(2.4),tick:(k)=>{R.position.set(x,-12+12*Math.min(1,k*1.4),z);R.rotation.y=DINO.h;}},
+   {t:2,from:[player.x+fx*2.5,2,player.z+fz*2.5],look:[player.x,1.6,player.z],who:'DEX:',cap:'...that is a very big chicken.',start:()=>cnHero(player.x,player.z,Math.atan2(fx,fz))}];},()=>{DINO.P.root.position.y=DINO.y;});}
+{const _s=startDino;startDino=function(){const was=DINO.state;const r=_s.apply(this,arguments);if(was==='sleep'&&DINO.state==='intro')setTimeout(()=>{try{cnRex();}catch(e){console.warn(e);}},50);return r;};}
+// ---------- 4. hoodie thieves ----------
+function cnThief(done){return cine(()=>{const x=player.x,z=player.z;const van=cnCar('van',x+9,z+8,Math.PI/2,0xc02020);const T=[0,1].map(i=>cnPerson(x+1+i*2,z+1.5,Math.PI/2));
+  const bag=T.map(q=>{const g=new THREE.Group();for(const[c,y]of[[0x7a1fa8,0],[0x20a0ff,0.22],[0xffc020,0.44]]){const m=new THREE.Mesh(BOX,mat(c));m.scale.set(0.6,0.2,0.45);m.position.y=y;g.add(m);}g.position.set(0,1.3,0.45);q.body.add(g);q.armL.rotation.x=q.armR.rotation.x=-1.4;return g;});
+  return[{t:3,from:[x-5,2.8,z+3],to:[x-3,2.4,z+3.5],look:[x+5,1.2,z+5.5],who:'RED CAPS:',cap:'Free hoodies! Run!',tick:(k,t)=>T.forEach((q,i)=>{cnWalk(q,x+1+i*2,z+1.5,x+4+i*1.5,z+5.4,k,t*1.2);q.armL.rotation.x=q.armR.rotation.x=-1.4;})},
+   {t:2.6,from:[x+3,3,z+2],look:[x+10,1,z+8],lookTo:[x+30,1,z+8],cap:'VROOOM!',start:()=>T.forEach(q=>q.root.visible=false),tick:(k)=>{van.o.position.x=x+9+k*k*34;}},
+   {t:2.4,from:[x+1.6,1.9,z+2.6],to:[x+1,1.8,z+1.8],look:[x,1.6,z],who:'DEX:',cap:'My hoodies! Get a car!',tick:()=>{const P=cnHero(x,z,0.55);P.armL.rotation.set(-2.9,0,-0.5);P.armR.rotation.set(-2.9,0,0.5);}}];},done);}
+function cnThiefWin(vx,vz,done){return cine(()=>{const x=vx,z=vz;const van=cnCar('van',x,z,0,0xc02020);const H=[];for(let i=0;i<18;i++){const m=new THREE.Mesh(BOX,mat(pick([0x7a1fa8,0x20a0ff,0xffc020,0x30c060,0xff5080])));m.scale.set(0.5,0.18,0.4);cnAdd(m);H.push({m,vx:rnd(-6,6),vy:rnd(7,14),vz:rnd(-6,6)});}
+  return[{t:4,from:[x+9,3,z+9],to:[x+12,5,z+6],look:[x,2,z],quake:true,who:'DEX:',cap:'Those are MINE. Thank you very much.',start:()=>{SFX.bonk();shake(0.6);},tick:(k,t)=>{van.o.rotation.z=Math.min(Math.PI,t*5);van.o.position.y=Math.max(0,Math.sin(Math.min(1,t/0.63)*Math.PI)*3)+(t>0.63?2.2:0);
+    for(const h of H){const tt=Math.min(t,2);h.m.position.set(x+h.vx*tt,Math.max(0.1,1.5+h.vy*tt-9*tt*tt),z+h.vz*tt);h.m.rotation.set(tt*5,tt*3,0);}}}];},done);}
+// watch them again from the pause menu
+function cnPanel(){panel('CUTSCENES',c=>{const play=f=>()=>{closePanels();setTimeout(()=>{if(G.car){feed('Get out of the car first.','#aaa');return;}f();},80);};
+  row(c,'The opening','How it all started','Watch','g',play(cnIntro));row(c,'Sidewalk trouble','The Red Caps show up','Watch','g',play(()=>cnRumbleStart()));row(c,'Big Brick','He is very big','Watch','g',play(()=>cnBoss()));row(c,'The hoodie thieves','Free hoodies, apparently','Watch','g',play(()=>cnThief()));
+  row(c,'Back','','Back','g',pausePanel);});}
+{const _pp=pausePanel;pausePanel=function(){_pp();const c=$('pnl')&&$('pnl').querySelector('.box>div');if(c)row(c,'Cutscenes','Watch the story scenes again','Open','b',cnPanel);};}
 
 // ===== BUILDING FIXES (building-fix helper thread). Runs after the world is built.
 // 1. Flicker: two box faces of different colours lying in exactly the same plane fight each other; push the smaller box out 2 cm.
