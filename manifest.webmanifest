@@ -9,61 +9,61 @@
   "theme_color": "#0b0d12",
   "icons": [
     {
-      "src": "hg-any-48.png?v=236",
+      "src": "hg-any-48.png?v=29966985",
       "sizes": "48x48",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "hg-any-72.png?v=236",
+      "src": "hg-any-72.png?v=29966985",
       "sizes": "72x72",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "hg-any-96.png?v=236",
+      "src": "hg-any-96.png?v=29966985",
       "sizes": "96x96",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "hg-any-144.png?v=236",
+      "src": "hg-any-144.png?v=29966985",
       "sizes": "144x144",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "hg-any-192.png?v=236",
+      "src": "hg-any-192.png?v=29966985",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "hg-any-256.png?v=236",
+      "src": "hg-any-256.png?v=29966985",
       "sizes": "256x256",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "hg-any-384.png?v=236",
+      "src": "hg-any-384.png?v=29966985",
       "sizes": "384x384",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "hg-any-512.png?v=236",
+      "src": "hg-any-512.png?v=29966985",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "hg-mask-192.png?v=236",
+      "src": "hg-mask-192.png?v=29966985",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "hg-mask-512.png?v=236",
+      "src": "hg-mask-512.png?v=29966985",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
