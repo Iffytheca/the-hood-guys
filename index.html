@@ -154,10 +154,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <img id="hgLogo" src="hg-logo.png?v=29966985" alt="Hood Guys logo" onerror="this.remove()" style="position:absolute;top:14px;right:16px;width:clamp(56px,20vh,150px);height:auto;border-radius:16px;box-shadow:0 6px 18px #000a;z-index:2">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="332";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 332)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="333";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 333)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 332";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 333";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -15765,7 +15765,7 @@ function a5Build(){
  const I=(x,z,k,n,r)=>{const e={x,z,r:r||3.5,kind:k,name:n};W.interact.push(e);return e;};
  const X0=A5.x0,X1=A5.x1,Z0=A5.z0,Z1=A5.z1,CX=(X0+X1)/2,CZ=(Z0+Z1)/2,GZ=A5.gz;
  // sandy ground, runway, dirt road in from the Heights
- a5Box(X1-X0,0.1,Z1-Z0,0xd8bf7a,CX,0.04,CZ);a5Box(220,0.12,16,0x3a3a42,CX+20,0.07,Z1-22);for(let i=0;i<16;i++)a5Box(8,0.14,0.8,0xf2f2f2,X0+50+i*13,0.09,Z1-22);
+ a5Box(X1-X0,0.06,Z1-Z0,0xd8bf7a,CX,-0.01,CZ);a5Box(220,0.04,16,0x3a3a42,CX+20,0.02,Z1-22);for(let i=0;i<16;i++)a5Box(8,0.04,0.8,0xf2f2f2,X0+50+i*13,0.035,Z1-22);
  {const wm=new THREE.Mesh(new THREE.PlaneGeometry(560,420),new THREE.MeshLambertMaterial({color:0x2a7ab0,transparent:true,opacity:0.92}));wm.rotation.x=-Math.PI/2;wm.position.set(CX-60,-0.35,CZ);scene.add(wm);}
  a5Box(130,0.3,14,0xc8ac6a,X0-65,-0.05,GZ);for(let i=0;i<13;i++)a5Box(0.4,1,0.4,0x888890,X0-125+i*10,0.55,GZ-7.4);
  // fence
@@ -15791,9 +15791,9 @@ function a5Build(){
  // hangar (open to the west) with the secret UFO
  {const hx0=1730,hx1=1810,hz0=350,hz1=430,wall=0x7a8190;a5Box(hx1-hx0,12,1.2,wall,(hx0+hx1)/2,6,hz1,null,true);a5Box(1.2,12,hz1-hz0,wall,hx1,6,(hz0+hz1)/2,null,true);a5Box(hx1-hx0,12,1.2,wall,(hx0+hx1)/2,6,hz0,null,true);a5Box(hx1-hx0+2,1,hz1-hz0+2,0x565d6c,(hx0+hx1)/2,12.5,(hz0+hz1)/2);
   addSolid(hx0,hz1-0.6,hx1,hz1+0.6,12);addSolid(hx1-0.6,hz0,hx1+0.6,hz1,12);addSolid(hx0,hz0-0.6,hx1,hz0+0.6,12);
-  a5Box(hx1-hx0-4,0.12,hz1-hz0-4,0x2a2f3a,(hx0+hx1)/2,0.08,(hz0+hz1)/2);a5Box(2,0.14,hz1-hz0-6,0x4aff8a,hx0+8,0.12,(hz0+hz1)/2);
+  a5Box(hx1-hx0-4,0.04,hz1-hz0-4,0x2a2f3a,(hx0+hx1)/2,0.025,(hz0+hz1)/2);a5Box(2,0.04,hz1-hz0-6,0x4aff8a,hx0+8,0.04,(hz0+hz1)/2);
   ts('HANGAR 18 and a half','#e8e8f0',hx0+1,14.5,(hz0+hz1)/2,0.9);
-  A5.pad={x:1775,z:390};a5Box(16,0.2,16,0x1a1f2a,1775,0.12,390);for(const a of[0,1,2,3])a5Box(1.4,0.22,1.4,a%2?0xffee60:0x60ff90,1775+(a<2?-7:7),0.16,390+(a%2?-7:7));}
+  A5.pad={x:1775,z:390};a5Box(16,0.04,16,0x1a1f2a,1775,0.045,390);for(const a of[0,1,2,3])a5Box(1.4,0.05,1.4,a%2?0xffee60:0x60ff90,1775+(a<2?-7:7),0.06,390+(a%2?-7:7));}
  // control tower
  {const tx=1630,tz=250;a5Box(4,16,4,0x9aa0ac,tx,8,tz,null,true);a5Box(9,3.4,9,0x7fe8ff,tx,17.7,tz);a5Box(10,0.8,10,0x565d6c,tx,19.8,tz);a5Box(0.3,5,0.3,0x888890,tx,22.5,tz);a5Box(0.8,0.8,0.8,0xff3030,tx,25.2,tz).material=new THREE.MeshBasicMaterial({color:0xff3030});addSolid(tx-2,tz-2,tx+2,tz+2,20);}
  // radar dish (spins)
@@ -15804,7 +15804,7 @@ function a5Build(){
   const tg=new THREE.Mesh(new THREE.CylinderGeometry(2,2,6,14),new THREE.MeshBasicMaterial({color:0x66ff88,transparent:true,opacity:0.45}));tg.position.set(lx,3.2,lz+11);scene.add(tg);a5Box(4.6,0.5,4.6,0x555a68,lx,0.3,lz+11);a5Box(4.6,0.5,4.6,0x555a68,lx,6.4,lz+11);
   const al=a5Box(0.9,1.4,0.7,0x7ddc5a,lx,2,lz+11);a5Box(1.2,1,1,0x7ddc5a,lx,3.4,lz+11);A5.tank=al;I(lx,lz+11,'a5_tank','Glass tank',4.2);addSolid(lx-2,lz+9,lx+2,lz+13,6);}
  // crash site
- {const cx=1790,cz=240;a5Box(18,0.1,18,0x3a2a1a,cx,0.08,cz);const s=new THREE.Mesh(new THREE.SphereGeometry(5,12,6,0,6.283,0,1.571),new THREE.MeshLambertMaterial({color:0x9aa4b8,side:THREE.DoubleSide}));s.position.set(cx,0.2,cz);s.rotation.set(0.5,0.4,0.3);scene.add(s);
+ {const cx=1790,cz=240;a5Box(18,0.04,18,0x3a2a1a,cx,0.025,cz);const s=new THREE.Mesh(new THREE.SphereGeometry(5,12,6,0,6.283,0,1.571),new THREE.MeshLambertMaterial({color:0x9aa4b8,side:THREE.DoubleSide}));s.position.set(cx,0.2,cz);s.rotation.set(0.5,0.4,0.3);scene.add(s);
   for(let i=0;i<7;i++)a5Box(rnd(0.5,1.4),rnd(0.3,0.8),rnd(0.5,1.4),i%2?0x7a8190:0x9aa4b8,cx+rnd(-8,8),0.3,cz+rnd(-8,8),null).rotation.y=rnd(0,6);
   ts('CRASH SITE (it was like that when we found it)','#ffd0a0',cx,8,cz,0.6);A5.smokeAt={x:cx,z:cz};I(cx,cz,'a5_crash','Crashed saucer',6);addSolid(cx-3,cz-3,cx+3,cz+3,4);}
  // containers
@@ -19335,6 +19335,38 @@ function bfxLegs(){const want=[[1100,-262],[1023,-69],[377,470],[405,-460],[1235
     const q=new THREE.Quaternion();s.getWorldQuaternion(q);for(const k of[-1,1]){const o=new THREE.Vector3(k*w*0.4,0,-0.12).applyQuaternion(q);const t=bot>6?0.6:0.22;box(t,bot+0.1,t,0x666a70,P.x+o.x,(bot+0.1)/2,P.z+o.z);BFX.legs++;}}}
 function bfxRun(){try{const L=bfxStatic().filter(o=>!BFX.seen.has(o));bfxLegs();bfxFlicker(L);bfxPosts(L);for(const o of L)BFX.seen.add(o);}catch(e){if(!BFX.err){BFX.err=1;console.warn('buildfix',e);}}}
 setTimeout(bfxRun,7000);setTimeout(()=>{BFX.seen=new WeakSet();bfxRun();},25000);
+
+// ===== PLACE TRACKER (v333): pick a place on the Map, an arrow and distance lead you there. Never list secret things here. =====
+const PTRK={el:null,ar:null,tx:null,last:''};
+function ptrkPlaces(){const l=[['Area 51',()=>[A5.x0-4,A5.gz]]];
+ const k=(n,kind)=>{const d=W.interact.find(e=>e.kind===kind);if(d)l.push([n,()=>[d.x,d.z]]);};
+ if(W.hideout)l.push(['Hideout',()=>[W.hideout.x,W.hideout.z]]);
+ k('Bank','bank');k('Mini Mart','mart');k('Bat and Gun Shop','bats');k('Hoodie Shop','hoodie');k('Clinic','clinic');k('Police','police');k('Car Lot','carlot');
+ l.push(['Airport',()=>[0,-400]],['Farm',()=>[430,0]],['Hospital',()=>[1087,-180]],['Cinema',()=>[1087,-40]],['Neon Hood',()=>[1087,70]],['Museum',()=>[1111,120]]);
+ return l;}
+function ptrkSet(n,x,z){SAVE.ptrk=n?{n,x:Math.round(x),z:Math.round(z)}:null;try{save();}catch(e){}if(!n&&PTRK.el)PTRK.el.style.display='none';}
+function ptrkPill(){if(PTRK.el)return;const d=document.createElement('div');d.id='trk';d.style.cssText='position:fixed;left:50%;bottom:22%;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:#000c;border:2px solid #ffd21f;border-radius:22px;padding:5px 14px 5px 8px;color:#fff;font:800 15px Arial;white-space:nowrap;z-index:6;pointer-events:none';
+ d.innerHTML='<svg width="30" height="30" viewBox="-15 -15 30 30"><path d="M0 -13 L10 10 L0 4 L-10 10 Z" fill="#ffd21f" stroke="#000" stroke-width="2"/></svg><span></span>';
+ ($('hud')||document.body).appendChild(d);PTRK.el=d;PTRK.ar=d.firstChild;PTRK.tx=d.lastChild;}
+function ptrkTick(){const T=SAVE.ptrk;ptrkPill();const pl=G.car||player;
+ const away=!T||!G.started||G.paused||BR.in||BC.in||(typeof rccIn==='function'&&rccIn())||Math.abs(pl.x)>2000||Math.abs(pl.z)>1500;
+ if(away){PTRK.el.style.display='none';return;}
+ const dx=T.x-pl.x,dz=T.z-pl.z,d=Math.hypot(dx,dz);
+ if(d<12){feed('You made it: '+T.n+'!','#ffe27a');try{play('coin',0.5);}catch(e){}ptrkSet(null);return;}
+ const a=Cam.yaw+Math.PI,rx=dx*Math.cos(a)-dz*Math.sin(a),ry=dx*Math.sin(a)+dz*Math.cos(a);
+ PTRK.el.style.display='flex';PTRK.ar.style.transform='rotate('+Math.atan2(rx,-ry).toFixed(3)+'rad)';
+ const s=T.n+' - '+Math.round(d)+' m';if(s!==PTRK.last){PTRK.last=s;PTRK.tx.textContent=s;}
+ // yellow dot on the minimap (held at the rim when far away)
+ const c=$('mini'),g=c.getContext('2d'),R=c.width/2,sc=G.car&&G.car.type==='plane'?0.35:0.75;let mx=rx*sc,my=ry*sc;const m=Math.hypot(mx,my);if(m>R-10){mx*=(R-10)/m;my*=(R-10)/m;}
+ g.save();g.fillStyle='#ffd21f';g.strokeStyle='#000';g.lineWidth=3;g.beginPath();g.arc(R+mx,R+my,7,0,7);g.fill();g.stroke();g.restore();}
+function ptrkMenu(){const cv=$('bigmap');if(!cv||rccIn())return;const c=cv.parentNode;const w=document.createElement('div');w.id='trkmenu';w.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px';
+ w.innerHTML='<div style="width:100%;font-weight:800">TRACK A PLACE'+(SAVE.ptrk?' (now: '+SAVE.ptrk.n+')':'')+'</div>';
+ const btn=(t,cls,fn)=>{const b=document.createElement('button');b.className='btn s '+cls;b.textContent=t;b.onclick=fn;w.appendChild(b);};
+ for(const[n,at]of ptrkPlaces())btn(n,SAVE.ptrk&&SAVE.ptrk.n===n?'g':'b',()=>{const p=at();ptrkSet(n,p[0],p[1]);closePanels();feed('Tracking '+n+'. Follow the yellow arrow.','#ffe27a');});
+ if(SAVE.ptrk)btn('Stop tracking','',()=>{ptrkSet(null);closePanels();});
+ c.insertBefore(w,cv);}
+setTimeout(()=>{const _m=mapPanel;mapPanel=function(){_m();try{ptrkMenu();}catch(e){console.warn('trk',e);}};
+ const _d=drawMini;drawMini=function(){_d();try{ptrkTick();}catch(e){}};},0);
 
 // ===== game: player, crimes, shops, jobs, camera, HUD, loop =====
 const HOODIES=[{id:'black',name:'Black Hoodie',col:0x262626,price:0},{id:'red',name:'Red Hoodie',col:0xc02828,price:50},{id:'blue',name:'Blue Hoodie',col:0x2a5ab8,price:50},{id:'green',name:'Green Hoodie',col:0x2f8a3a,price:50},{id:'purple',name:'Purple Hoodie',col:0x6a2a9a,price:80},{id:'orange',name:'Orange Hoodie',col:0xe0701a,price:80},{id:'white',name:'White Hoodie',col:0xeeeeee,price:120},{id:'yellow',name:'Yellow Hoodie',col:0xe8c020,price:120},{id:'pink',name:'Pink Hoodie',col:0xe070b0,price:150},{id:'gold',name:'Gold Hoodie',col:0xc8a020,price:2500},{id:'alien',name:'Alien Hoodie',col:0x50ff70,price:0,secret:true},{id:'bigfoot',name:'Bigfoot Hoodie',col:0x5a3a22,price:0,secret:true},{id:'arcade',name:'Arcade Hoodie',col:0xff40c0,price:0,secret:true},{id:'snow',name:'Snow Hoodie',col:0xe8f4ff,price:0,secret:true},{id:'mech',name:'Hoodbuster Hoodie',col:0x606a78,price:0,secret:true},{id:'redcap',name:'Red Cap Hoodie',col:0xc81818,price:0,secret:true},{id:'rebel',name:'Rebel Hoodie',col:0x4a4f58,price:0,secret:true},{id:'backrooms',name:'Backrooms Hoodie',col:0xd9c77a,price:0,secret:true},{id:'meow',name:'Meow Hoodie',col:0xe8761e,price:0,secret:true},{id:'wyrmkin',name:'Wyrmkin Hoodie',col:0x2f9a5a,price:0,secret:true},{id:'bob',name:'Bob Hoodie',col:0x3a6ad0,price:0,secret:true},{id:'camo',name:'Camo Hoodie',col:0x5a6b3b,price:0,secret:true},{id:'rainbow',name:'Rainbow Hoodie',col:0xff3b3b,price:0,secret:true},{id:'pizzah',name:'Pizza Hoodie',col:0xf2b13b,price:0,secret:true},{id:'lava',name:'Lava Hoodie',col:0x2b1d17,price:0,secret:true},{id:'icecream',name:'Ice Cream Hoodie',col:0xffc3da,price:0,secret:true},{id:'galaxy',name:'Galaxy Hoodie',col:0x2b1b5b,price:0,secret:true},{id:'doner',name:'Doner Kebab Hoodie',col:0xc98a4b,price:0,secret:true},{id:'cheater',name:'Cheater Hoodie',col:0x7a6b3e,price:0,secret:true},{id:'chaos',name:'Chaos Hoodie',col:0x6a1bd0,price:0,secret:true},{id:'tiny',name:'Tiny Hoodie',col:0x6ad0ff,price:0,secret:true},{id:'giant',name:'Giant Hoodie',col:0x9a1a1a,price:0,secret:true},{id:'hardcore',name:'Hardcore Hoodie',col:0x161616,price:0,secret:true},{id:'ghost',name:'Ghost Hoodie',col:0xf4f4ff,price:0,secret:true},{id:'subway',name:'Subway Hoodie',col:0x22305a,price:0,secret:true},{id:'zombie',name:'Zombie Hoodie',col:0x5f8a3a,price:0,secret:true},{id:'cop',name:'Cop Hoodie',col:0x1f3a8a,price:0,secret:true},{id:'racer',name:'Racer Hoodie',col:0xe0e0e0,price:0,secret:true},{id:'ninja',name:'Ninja Hoodie',col:0x151515,price:0,secret:true},{id:'money',name:'Money Hoodie',col:0x2f9a4a,price:0,secret:true},{id:'legend',name:'Hood Legend Hoodie',col:0x8a8a8a,price:0,secret:true},{id:'longword',name:LW_WORD,col:0xffffff,price:0,secret:true},{id:'conductor',name:'Conductor Hoodie',col:0x1e2a50,price:0,secret:true},{id:'fcland',name:'Everything Hoodie',col:0xffd34a,price:0,secret:true},{id:'custom',name:'My Own Hoodie',get col(){const c=SAVE&&SAVE.b1&&SAVE.b1.ch&&SAVE.b1.ch.c;return typeof c==='number'?c:0x2a5ab8;},price:0,secret:true},{id:'rush',name:'Boss Rush Hoodie',col:0x1a1a1b,price:0,secret:true},{id:'sixstar',name:'Six Star Hoodie',col:0xf4f4f5,price:0,secret:true},{id:'fire',name:'Firefighter Hoodie',col:0xb8241a,price:0,secret:true},{id:'star',name:'Star Hoodie',col:0xf2c21a,price:0,secret:true},{id:'splash',name:'Splash Hoodie',col:0x2ab8e0,price:0,secret:true},{id:'shark',name:'Shark Hoodie',col:0x5a7a8a,price:0,secret:true},{id:'moon',name:'Moon Hoodie',col:0xe8e8f0,price:0,secret:true},{id:'magma',name:'Volcano Hoodie',col:0x3a1a10,price:0,secret:true},{id:'mallh',name:'Hood Mall Hoodie',col:0xff5ab0,price:0,secret:true},{id:'goldm',name:'Golden Bling Hoodie',col:0xd4a017,price:0,secret:true},{id:'diamond',name:'Diamond Hoodie',col:0x9ff0ff,price:0,secret:true},{id:'millionaire',name:'Millionaire Hoodie',col:0x1f7a3a,price:0,secret:true}];
