@@ -154,10 +154,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <img id="hgLogo" src="hg-logo.png?v=29966985" alt="Hood Guys logo" onerror="this.remove()" style="position:absolute;top:14px;right:16px;width:clamp(56px,20vh,150px);height:auto;border-radius:16px;box-shadow:0 6px 18px #000a;z-index:2">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="327";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 327)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="328";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 328)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 327";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 328";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -19175,11 +19175,27 @@ function cnBoss(done){return cine(()=>{const x=player.x,z=player.z,bx=x+9,bz=z;c
 function cnRumbleWin(done){return cine(()=>{const x=player.x,z=player.z;const R=[0,1,2].map(i=>cnPerson(x+3+i,z+i-1,0));
   return[{t:4,from:[x-3.5,1.6,z+4],to:[x-2,2.6,z+5.5],look:[x+1,1.3,z],who:'DEX:',cap:'And STAY off my sidewalk!',tick:(k,t)=>{const P=cnHero(x,z,-0.6);const s=Math.sin(t*9);P.armL.rotation.set(-0.3,0,-1.6-s);P.armR.rotation.set(-0.3,0,1.6+s);P.body.position.y=Math.abs(s)*0.15;
     R.forEach((q,i)=>{cnWalk(q,x+3+i,z+i-1,x+22+i*3,z+i*2-2,k,t*1.8);q.armL.rotation.set(-3,0,-0.3);q.armR.rotation.set(-3,0,0.3);});}}];},done);}
+// ---------- epic helpers (Irfan 2026-12-23: "getting hoodzilla or rexy start an epic cutscene") ----------
+// flying rubble, tossed cars, running people, white flash and a huge name card
+function cnRubble(x,z,n,cols,pw){const L=[];for(let i=0;i<n;i++){const m=new THREE.Mesh(BOX,mat(pick(cols)));m.scale.set(rnd(0.3,1.1),rnd(0.3,0.9),rnd(0.3,1.1));m.position.set(x,-5,z);cnAdd(m);const a=rnd(0,6.28),v=rnd(3,12)*(pw||1);L.push({m,vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:rnd(8,19)*(pw||1),s:rnd(2,9)});}
+  return t=>{for(const q of L){q.m.position.set(x+q.vx*t,Math.max(0.25,1+q.vy*t-11*t*t),z+q.vz*t);if(q.m.position.y>0.3)q.m.rotation.set(t*q.s,t*q.s*0.7,0);}};}
+function cnCars(x,z,r){const L=[0,1,2,3].map(i=>{const a=i*1.57+0.8,v=cnCar(pick(['sedan','taxi','van','sports']),x+Math.cos(a)*r,z+Math.sin(a)*r,a,pick([0xd02828,0x2a70d0,0xffc020,0x30a050]));return{v,a,h:v.o.rotation.y};});
+  return t=>{for(const q of L){const u=Math.min(t,1.7),d=r+u*7;q.v.o.position.set(x+Math.cos(q.a)*d,Math.max(0,u*15-9*u*u),z+Math.sin(q.a)*d);q.v.o.rotation.set(u*3.7,q.h,u*2.2);}};}
+function cnRunners(x,z,fx,fz){const L=[0,1,2,3,4].map(i=>{const s=(i-2)*3.2,sx=x+fx*9+fz*s,sz=z+fz*9-fx*s;return{P:cnPerson(sx,sz,0,{shirt:pick([0x2a70d0,0xffc020,0x30a050,0xff5080]),pants:0x222233}),sx,sz};});
+  return(k,t)=>L.forEach((q,i)=>{cnWalk(q.P,q.sx,q.sz,q.sx+fx*22,q.sz+fz*22,k,t*2);q.P.armL.rotation.set(-3,0,-0.4-Math.sin(t*14+i)*0.3);q.P.armR.rotation.set(-3,0,0.4+Math.sin(t*14+i)*0.3);});}
+function cnFlash(){if(!CN.ui)return;let f=$('cnFl');if(!f){f=document.createElement('div');f.id='cnFl';f.style.cssText='position:absolute;inset:0;background:#fff;pointer-events:none;opacity:0';CN.ui.prepend(f);}f.style.transition='none';f.style.opacity=0.9;requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity .5s';f.style.opacity=0;}));boom(0.5);}
+function cnTitle(a,b){if(!CN.ui)return;let d=$('cnBig');if(!d){d=document.createElement('div');d.id='cnBig';d.style.cssText='position:absolute;left:0;right:0;bottom:19vh;text-align:center;pointer-events:none;font-family:Impact,system-ui,sans-serif;color:#ffd21f;text-shadow:0 4px 0 #a01818,0 0 24px #000;transition:transform .35s cubic-bezier(.2,2,.4,1)';CN.ui.appendChild(d);}
+  if(!a){d.style.display='none';return;}d.innerHTML='<div style="font-size:clamp(40px,11vw,110px);line-height:1">'+a+'</div><div style="font-size:clamp(14px,3vw,30px);color:#fff">'+b+'</div>';d.style.display='block';d.style.transition='none';d.style.transform='scale(3)';void d.offsetWidth;d.style.transition='transform .35s cubic-bezier(.2,2,.4,1)';d.style.transform='scale(1)';}
+{const _sh=cnShot;cnShot=function(){cnTitle('');return _sh.apply(this,arguments);};}
 // ---------- 3. Rex hatches ----------
-function cnRex(){return cine(()=>{const x=DINO.x,z=DINO.z,dx=player.x-x,dz=player.z-z,d=Math.hypot(dx,dz)||1,fx=dx/d,fz=dz/d;const R=DINO.P.root,y0=R.position.y;R.visible=true;
-  return[{t:2.2,from:[x+fx*22-fz*8,3,z+fz*22+fx*8],to:[x+fx*18-fz*6,2.5,z+fz*18+fx*6],look:[x,2,z],quake:true,cap:'CRACK... the egg is moving!',start:()=>shake(0.8)},
-   {t:3,from:[x+fx*17,1.5,z+fz*17],to:[x+fx*21,3,z+fz*21],look:[x,0,z],lookTo:[x,7,z],quake:true,who:'REX:',cap:'GRRROOOAAAR!',start:()=>dinoRoar(2.4),tick:(k)=>{R.position.set(x,-12+12*Math.min(1,k*1.4),z);R.rotation.y=DINO.h;}},
-   {t:2,from:[player.x+fx*2.5,2,player.z+fz*2.5],look:[player.x,1.6,player.z],who:'DEX:',cap:'...that is a very big chicken.',start:()=>cnHero(player.x,player.z,Math.atan2(fx,fz))}];},()=>{DINO.P.root.position.y=DINO.y;});}
+function cnRex(){return cine(()=>{const x=DINO.x,z=DINO.z,dx=player.x-x,dz=player.z-z,d=Math.hypot(dx,dz)||1,fx=dx/d,fz=dz/d,h=Math.atan2(fx,fz);const R=DINO.P.root;R.visible=true;
+  const at=(f,s,y)=>[x+fx*f+fz*s,y,z+fz*f-fx*s];const egg=new THREE.Mesh(SPH,mat(0xf2ead2));egg.scale.set(3.6,4.6,3.6);egg.position.set(x,4,z);cnAdd(egg);R.position.set(x,-30,z);
+  let shell,rub,cars,run;const up=k=>{R.position.set(x,-12+12*Math.min(1,k),z);R.rotation.y=h;};
+  return[{t:2.2,from:at(20,9,2),to:at(13,4,3),look:[x,4,z],quake:true,cap:'CRACK...',start:()=>{shake(0.6);run=cnRunners(x,z,fx,fz);},tick:(k,t)=>{egg.rotation.z=Math.sin(t*(8+t*9))*0.12*(0.4+k);run(k,t);}},
+   {t:1.6,from:at(12,-6,1),to:at(14,-7,1.5),look:[x,4,z],quake:true,cap:'CRACK CRACK... KABOOM!',start:()=>{cnFlash();egg.visible=false;shell=cnRubble(x,z,45,[0xf2ead2,0xf2ead2,0xd8cfae],1);cars=cnCars(x,z,9);dinoRoar(1.2);},tick:(k,t)=>{shell(t);cars(t);up(k*0.5);}},
+   {t:2.6,from:at(13,2,0.7),to:at(16,0,1),look:[x,2,z],lookTo:[x,9,z],quake:true,cap:'',start:()=>{rub=cnRubble(x,z,30,[0x6a5a4a,0x8a7a62,0x55504a],0.8);},tick:(k,t)=>{rub(t);shell(t+1.6);cars(t+1.6);up(0.5+k*0.5);}},
+   {t:3.6,from:at(19,10,3),to:at(19,-10,5),look:[x,6,z],quake:true,cap:'GRRRRROOOOOAAAAAR!',start:()=>{up(1);cnFlash();cnTitle('REXY','THE BIG CHICKEN OF HOOD CITY');dinoRoar(2.6);shake(1);},tick:(k,t)=>{up(1);}},
+   {t:2.4,from:[player.x+fx*2.5,2,player.z+fz*2.5],to:[player.x+fx*1.6,1.8,player.z+fz*1.6],look:[player.x,1.6,player.z],who:'DEX:',cap:'...that is a VERY big chicken.',start:()=>cnHero(player.x,player.z,h),tick:(k,t)=>{const P=cnHero(player.x,player.z,h);P.head.rotation.x=-0.35*Math.min(1,k*3);}}];},()=>{DINO.P.root.position.y=DINO.y;});}
 {const _s=startDino;startDino=function(){const was=DINO.state;const r=_s.apply(this,arguments);if(was==='sleep'&&DINO.state==='intro')setTimeout(()=>{try{cnRex();}catch(e){console.warn(e);}},50);return r;};}
 // ---------- 4. hoodie thieves ----------
 function cnThief(done){return cine(()=>{const x=player.x,z=player.z;const van=cnCar('van',x+9,z+8,Math.PI/2,0xc02020);const T=[0,1].map(i=>cnPerson(x+1+i*2,z+1.5,Math.PI/2));
@@ -19223,9 +19239,13 @@ function hzlStart(){if(HZL.on)return;if(!HZL.P){HZL.P=hzlMake();scene.add(HZL.P.
   const go=()=>{if(HZL.on){HZL.state='chase';HZL.t=3;P.root.position.y=0;dinoBarSet('HOODZILLA',1);showMsg('BONK HOODZILLA!',2.5);}};
   if(!hzlScene(go))go();}
 function hzlScene(done){return cine(()=>{const x=HZL.px,z=HZL.pz,P=HZL.P,fx=Math.sin(HZL.h),fz=Math.cos(HZL.h);const at=(f,s,y)=>[x+fx*f+fz*s,y,z+fz*f-fx*s];
-  return[{t:2.2,from:at(30,9,3),to:at(26,7,2.5),look:[x,2,z],quake:true,cap:'The ground is shaking... and it smells like old socks.',start:()=>{P.root.position.y=-20;shake(0.8);boom(0.5);}},
-   {t:3.6,from:at(24,0,2),to:at(30,0,5),look:[x,3,z],lookTo:[x,10,z],quake:true,who:'HOODZILLA:',cap:'WHO. SNIFFED. MY. SOCK?',start:()=>dinoRoar(2.4),tick:(k,t)=>{P.root.position.y=-20*(1-Math.min(1,k*1.5));P.jaw.rotation.x=0.45+Math.sin(t*12)*0.12;P.arms[0].rotation.z=-1.9-Math.sin(t*6)*0.3;P.arms[1].rotation.z=1.9+Math.sin(t*6)*0.3;}},
-   {t:2.4,from:[player.x+fz*1.8-fx*2.5,2,player.z-fx*1.8-fz*2.5],look:[player.x,1.7,player.z],who:'DEX:',cap:'It was like that when I got here.',start:()=>cnHero(player.x,player.z,HZL.h+Math.PI)}];},done);}
+  P.root.position.y=-30;let run,cars,rub,rub2;const rise=k=>{P.root.position.y=-20*(1-Math.min(1,k));};const roar=t=>{P.jaw.rotation.x=0.45+Math.sin(t*12)*0.14;P.arms[0].rotation.z=-2-Math.sin(t*6)*0.3;P.arms[1].rotation.z=2+Math.sin(t*6)*0.3;P.segs.forEach((g,i)=>g.rotation.y=Math.sin(t*5-i*0.7)*0.3);};
+  return[{t:2.4,from:at(30,12,2),to:at(24,8,2.5),look:[x,2,z],quake:true,cap:'The ground is shaking... and it smells like old socks.',start:()=>{shake(0.8);boom(0.5);run=cnRunners(x,z,fx,fz);},tick:(k,t)=>run(k,t)},
+   {t:2.2,from:at(20,-9,1),to:at(23,-10,2),look:[x,3,z],quake:true,cap:'KABOOOOM!',start:()=>{cnFlash();rub=cnRubble(x,z,55,[0x5a8a3a,0x6a5a4a,0x8a7a62],1.2);cars=cnCars(x,z,8);},tick:(k,t)=>{rub(t);cars(t);rise(k*0.35);}},
+   {t:3,from:at(19,3,0.8),to:at(24,0,1.5),look:[x,2,z],lookTo:[x,12,z],quake:true,cap:'',start:()=>{rub2=cnRubble(x,z,30,[0x6a5a4a,0x55504a],0.8);},tick:(k,t)=>{rub2(t);rub(t+2.2);cars(t+2.2);rise(0.35+k*0.65);roar(t*0.3);}},
+   {t:2,from:at(13,3,12.5),to:at(9,1,13),look:[x,13,z],who:'HOODZILLA:',cap:'WHO. SNIFFED. MY. SOCK?',start:()=>{rise(1);},tick:(k,t)=>{rise(1);P.jaw.rotation.x=0.2+Math.sin(t*9)*0.15;}},
+   {t:3.8,from:at(26,14,3),to:at(26,-14,7),look:[x,9,z],quake:true,cap:'RRRAAAAAAWWWR!',start:()=>{cnFlash();cnTitle('HOODZILLA','DESTROYER OF LAUNDRY');dinoRoar(2.6);shake(1);},tick:(k,t)=>{rise(1);roar(t);}},
+   {t:2.6,from:[player.x+fz*1.8-fx*2.5,2,player.z-fx*1.8-fz*2.5],to:[player.x+fz*1.2-fx*1.8,1.8,player.z-fx*1.2-fz*1.8],look:[player.x,1.7,player.z],who:'DEX:',cap:'It was like that when I got here.',start:()=>cnHero(player.x,player.z,HZL.h+Math.PI)}];},done);}
 function hzlClear(){for(const s of HZL.socks){scene.remove(s.o);scene.remove(s.mark);}HZL.socks=[];if(HZL.ring)HZL.ring.visible=false;}
 function hzlLeave(){HZL.on=false;HZL.state='idle';HZL.sniff=0;hzlClear();if(HZL.P)HZL.P.root.visible=false;dinoBarSet(null);}
 function hzlHit(n){if(!HZL.on||HZL.state==='out'||HZL.state==='intro'||HZL.hitCD>G.t)return;HZL.hitCD=G.t+0.12;const k=HZL.state==='dizzy'?2:1;HZL.hp-=Math.min(14,Math.max(1,n))*k;
