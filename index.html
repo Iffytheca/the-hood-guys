@@ -159,10 +159,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <img id="hgLogo" src="hg-logo.png?v=29966985" alt="Hood Guys logo" onerror="this.remove()" style="position:absolute;top:14px;right:16px;width:clamp(56px,20vh,150px);height:auto;border-radius:16px;box-shadow:0 6px 18px #000a;z-index:2">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="344";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 344)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="345";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 345)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 344";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 345";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -4729,7 +4729,7 @@ function makeSign(text,bg,fg,w,h){const t=canvasTex(512,128,(g,W2,H)=>{g.fillSty
 
 // ---- ground ----
 function buildGround(){
-  const grassTex=canvasTex(256,256,(g)=>{g.fillStyle='#5f8f3e';g.fillRect(0,0,256,256);for(let i=0;i<4000;i++){g.fillStyle=pick(['#6a9a45','#56833a','#73a24d','#4f7a35']);g.fillRect(Math.random()*256,Math.random()*256,2,3);}},true);grassTex.repeat.set(370,400);
+  const grassTex=canvasTex(256,256,(g)=>{g.fillStyle='#5f8f3e';g.fillRect(0,0,256,256);for(let i=0;i<4000;i++){g.fillStyle=pick(['#649442','#5a893b','#689843','#57853a']);g.fillRect(Math.random()*256,Math.random()*256,2,3);}},true);grassTex.repeat.set(370,400);
   const gr=new THREE.Mesh(new THREE.PlaneGeometry(3700,4000,37,40),new THREE.MeshLambertMaterial({map:grassTex}));gr.rotation.x=-Math.PI/2;gr.position.set(-350,-0.1,0);gr.receiveShadow=true;scene.add(gr);
   const S=528,PX=2048,s=PX/S,o=S/2;const X=v=>(v+o)*s;
   const tex=canvasTex(PX,PX,(g)=>{g.fillStyle='#a3a39d';g.fillRect(0,0,PX,PX);
@@ -4895,7 +4895,7 @@ function buildFarm(){const FX0=300,FX1=560,FZ0=-170,FZ1=170;
     if(f.type==='corn'){geo=new THREE.CylinderGeometry(0.12,0.18,2.6,5);geo.translate(0,1.3,0);m=mat(0x4f9a2e);geo2=new THREE.CylinderGeometry(0.2,0.2,0.7,6);geo2.translate(0.2,1.7,0);m2=mat(0xf2d23a);}
     else if(f.type==='wheat'){geo=new THREE.BoxGeometry(0.9,1.3,0.9);geo.translate(0,0.65,0);m=mat(0xe0c050);}
     else if(f.type==='pumpkin'){geo=new THREE.SphereGeometry(0.7,8,6);geo.scale(1,0.75,1);geo.translate(0,0.5,0);m=mat(0xf07818);geo2=new THREE.CylinderGeometry(0.06,0.08,0.35,5);geo2.translate(0,1.1,0);m2=mat(0x3a6a20);}
-    else if(f.type==='cabbage'){geo=new THREE.SphereGeometry(0.6,7,5);geo.translate(0,0.45,0);m=mat(0x8cd060);}
+    else if(f.type==='cabbage'){geo=new THREE.SphereGeometry(0.45,7,5);geo.scale(1,0.8,1);geo.translate(0,0.32,0);m=mat(0x3f7a2c);}
     else {geo=new THREE.CylinderGeometry(0.08,0.1,2.8,5);geo.translate(0,1.4,0);m=mat(0x4f9a2e);geo2=new THREE.CylinderGeometry(0.55,0.55,0.15,10);geo2.rotateX(Math.PI/2.4);geo2.translate(0,2.8,0.1);m2=mat(0xffcc1a);}
     f.mesh=new THREE.InstancedMesh(geo,m,nx*nz);f.mesh.castShadow=true;f.mesh.receiveShadow=true;if(geo2){f.mesh2=new THREE.InstancedMesh(geo2,m2,nx*nz);}
     for(let a=0;a<nx;a++)for(let b=0;b<nz;b++){const k=a*nz+b;f.broken[k]=0;cropMatrix(f,k,1);}
@@ -11553,7 +11553,10 @@ function litApply(){const want=LIT.mode!=='off';if(renderer.shadowMap.enabled!==
 function litSun(){const hr=G.time/60;const el=Math.sin((hr-6)/12*Math.PI);const day=clamp(el*2.2+0.2,0,1);LIT.night=1-day;const pl=G.car||player;
   let az,e;if(el>-0.05){az=(hr-6)/12*Math.PI;e=clamp(0.3+el*0.9,0.3,1.1);}else{az=(hr-18)/12*Math.PI;e=0.9;}// moon at night
   const ce=Math.cos(e);sun.position.set(pl.x+Math.cos(az)*ce*150,Math.sin(e)*150,pl.z+ce*0.55*150);sun.target.position.set(pl.x,0,pl.z);sun.target.updateMatrixWorld();
-  if(!(b3In()||BC.in||FC.in||BR.in||(typeof SUB!=='undefined'&&SUB.in))){sun.intensity=0.12+day*2.0;hemi.intensity=0.24+day*0.5;if(!window.__fillL){window.__fillL=new THREE.DirectionalLight(0x9fc4ff,0);window.__fillL.position.set(-60,40,-40);scene.add(window.__fillL);}window.__fillL.intensity=day*0.28;if(day<0.3)sun.color.setHSL(0.62,0.35,0.75);else sun.color.setHSL(0.09,0.7-day*0.3,0.62+day*0.28);
+  const inside=b3In()||BC.in||FC.in||BR.in||(typeof SUB!=='undefined'&&SUB.in);
+  // Irfan 2026-12-24 "looks like a mess": daylight was so strong that colours washed out to pale pastels
+  renderer.toneMappingExposure=inside?1.16:1.16-day*0.2;
+  if(!inside){sun.intensity=0.12+day*1.35;hemi.intensity=0.24+day*0.37;if(!window.__fillL){window.__fillL=new THREE.DirectionalLight(0x9fc4ff,0);window.__fillL.position.set(-60,40,-40);scene.add(window.__fillL);}window.__fillL.intensity=day*0.7*0.28;if(day<0.3)sun.color.setHSL(0.62,0.35,0.75);else sun.color.setHSL(0.09,0.7-day*0.3,0.62+day*0.28);
     hemi.groundColor.setHSL(0.09,0.25,0.18+day*0.12);}}
 // every solid object casts and gets shadows (many were built without it); runs every 3 s so new things are covered too
 function litShadowAll(){const roots=[scene];if(typeof ZN!=='undefined')for(const g of Object.values(ZN.groups))if(g.parent!==scene)roots.push(g);
@@ -11630,7 +11633,8 @@ function crewTick(dt){const L=crewSv();if(L.length!==CREW.list.length||CREW.list
         p.state='flee';p.flee=5;p.fx=m.x;p.fz=m.z;if(Math.random()<0.5)popText(pick(['HEY! MY WALLET!','THIEF!','Where did my money go?']),p.x,2.6,p.z,'#fff',0.6);
         const seen=Math.random()<0.35*(CREW.list.some(q=>q.c.type==='lookout')?0.5:1);if(seen)addWanted(1,'Someone saw your crew stealing!');Jobs.add('crewsteal',1);}}
     else if(stay){const a=i*1.05;tx=R.gx+Math.sin(a)*2.5;tz=R.gz+Math.cos(a)*2.5;const d=Math.hypot(tx-m.x,tz-m.z);spd=d>1?4:0;}
-    else{const a=pl.h+Math.PI+(i-(CREW.list.length-1)/2)*0.95;const r=3.6+Math.floor(i/4)*2.2;tx=pl.x+Math.sin(a)*r;tz=pl.z+Math.cos(a)*r;const d=Math.hypot(tx-m.x,tz-m.z);spd=d>8?10:d>1?4:0;}
+    else{// crew walk in two side columns so they never stand between the camera and you
+      const side=i%2?1:-1,rank=Math.floor(i/2),lat=(3.4+rank*1.7)*side,back=rank*0.7-0.6;tx=pl.x+Math.cos(pl.h)*lat-Math.sin(pl.h)*back;tz=pl.z-Math.sin(pl.h)*lat-Math.cos(pl.h)*back;const d=Math.hypot(tx-m.x,tz-m.z);spd=d>8?10:d>1?4:0;}
     const dx=tx-m.x,dz=tz-m.z,d=Math.hypot(dx,dz);if(spd&&d>0.3){m.h+=angDiff(m.h,Math.atan2(dx,dz))*clamp(dt*8,0,1);const s=Math.min(spd,d/dt);m.x+=Math.sin(m.h)*s*dt;m.z+=Math.cos(m.h)*s*dt;m.ph+=dt*spd*2;animPerson(P,m.ph,clamp(spd*0.1,0.2,0.8),dt,spd>5);}
     else{animPerson(P,0,0,dt);if(!stay&&d<1.5)m.h+=angDiff(m.h,pl.h)*clamp(dt*3,0,1);}
     if(m.t<0.5)P.armR.rotation.x=lerp(P.armR.rotation.x,0,dt*8);
@@ -15431,7 +15435,7 @@ function hlBuild(){
   const g=new THREE.Group();g.name='hoodland';scene.add(g);HL.g=g;
   const lin=c=>new THREE.Color(c).convertSRGBToLinear();const lm=c=>new THREE.MeshLambertMaterial({color:lin(c)});
   const plane=(w,d,c,x,z,y)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),lm(c));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;g.add(m);return m;};
-  plane(520,400,0x4aa83a,310,900,0.03);plane(26,380,0xcfc8b8,300,900,0.05);plane(500,22,0xcfc8b8,310,900,0.05);plane(60,60,0xcfc8b8,300,760,0.05);
+  {const m=plane(520,400,0xffffff,310,900,0.03);const t=canvasTex(128,128,c=>{c.fillStyle='#55933c';c.fillRect(0,0,128,128);for(let i=0;i<900;i++){c.fillStyle=pick(['#5c9a42','#4e8937','#61a046','#4a8334']);c.fillRect(Math.random()*128,Math.random()*128,2,3);}},true);t.repeat.set(52,40);t.encoding=THREE.sRGBEncoding;m.material.map=t;}{const pv=(w,d,x,z)=>{const m=plane(w,d,0xffffff,x,z,0.05);const t=canvasTex(64,64,c=>{c.fillStyle='#8f877a';c.fillRect(0,0,64,64);for(let i=0;i<4;i++)for(let j=0;j<4;j++){c.fillStyle=pick(['#a79d8c','#b0a594','#9d9382']);c.fillRect(i*16+1,j*16+1,14,14);}},true);t.repeat.set(w/8,d/8);t.encoding=THREE.sRGBEncoding;m.material.map=t;};pv(26,380,300,900);pv(500,22,310,900);pv(60,60,300,760);}
   // roads in from the old south highway
   const rt=canvasTex(64,256,(c)=>{c.fillStyle='#34363a';c.fillRect(0,0,64,256);c.fillStyle='#e8c23a';c.fillRect(30,0,4,256);c.fillStyle='#eee';c.fillRect(2,0,2,256);c.fillRect(60,0,2,256);},true);
   const road=(x,z,len,rot)=>{const t=rt.clone();t.needsUpdate=true;t.repeat.set(1,len/32);const m=new THREE.Mesh(new THREE.PlaneGeometry(14,len),new THREE.MeshLambertMaterial({map:t}));m.rotation.x=-Math.PI/2;m.rotation.z=rot||0;m.position.set(x,0.06,z);m.receiveShadow=true;g.add(m);};
