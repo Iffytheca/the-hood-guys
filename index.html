@@ -159,10 +159,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <img id="hgLogo" src="hg-logo.png?v=29966985" alt="Hood Guys logo" onerror="this.remove()" style="position:absolute;top:14px;right:16px;width:clamp(56px,20vh,150px);height:auto;border-radius:16px;box-shadow:0 6px 18px #000a;z-index:2">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="341";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 341)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="342";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 342)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 341";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 342";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -10731,7 +10731,6 @@ setTimeout(()=>{try{
   const _p=extraPlace3;extraPlace3=function(d){const f=HMS_ACT[d.kind];if(f){f(d);return true;}return _p(d);};
   const _hw=hkWin;hkWin=function(Gm){if(Gm.house===undefined)return _hw(Gm);Gm.phase='over';gcEnd(Gm,'YOU WIN!');
     if(Gm.paid){const S=hmsSv();S.hack[Gm.house]=G.day;cash(Gm.loot);Gm.overMsg='ACCESS GRANTED: +$'+Gm.loot;addWanted(1,'The house alarm went off. The police are coming!',true);try{save();}catch(e){}}else Gm.overMsg='PRACTICE WIN (already hacked today)';};
-  const _tp=ptrkPlaces;ptrkPlaces=function(){const l=_tp();l.push(['Houses',()=>[205,-328]]);return l;};
 }catch(e){console.warn('homes init',e);}},0);
 
 // Update checker (Irfan 2026-12-22: an open game window kept an old copy and showed old features). Checks the site every minute.
@@ -19462,38 +19461,6 @@ function bfxLegs(){const want=[[1100,-262],[1023,-69],[377,470],[405,-460],[1235
     const q=new THREE.Quaternion();s.getWorldQuaternion(q);for(const k of[-1,1]){const o=new THREE.Vector3(k*w*0.4,0,-0.12).applyQuaternion(q);const t=bot>6?0.6:0.22;box(t,bot+0.1,t,0x666a70,P.x+o.x,(bot+0.1)/2,P.z+o.z);BFX.legs++;}}}
 function bfxRun(){try{const L=bfxStatic().filter(o=>!BFX.seen.has(o));bfxLegs();bfxFlicker(L);bfxPosts(L);for(const o of L)BFX.seen.add(o);}catch(e){if(!BFX.err){BFX.err=1;console.warn('buildfix',e);}}}
 setTimeout(bfxRun,7000);setTimeout(()=>{BFX.seen=new WeakSet();bfxRun();},25000);
-
-// ===== PLACE TRACKER (v333): pick a place on the Map, an arrow and distance lead you there. Never list secret things here. =====
-const PTRK={el:null,ar:null,tx:null,last:''};
-function ptrkPlaces(){const l=[['Area 51',()=>[A5.x0-4,A5.gz]]];
- const k=(n,kind)=>{const d=W.interact.find(e=>e.kind===kind);if(d)l.push([n,()=>[d.x,d.z]]);};
- if(W.hideout)l.push(['Hideout',()=>[W.hideout.x,W.hideout.z]]);
- k('Bank','bank');k('Mini Mart','mart');k('Bat and Gun Shop','bats');k('Hoodie Shop','hoodie');k('Clinic','clinic');k('Police','police');k('Car Lot','carlot');
- l.push(['Airport',()=>[0,-400]],['Farm',()=>[430,0]],['Hospital',()=>[1087,-180]],['Cinema',()=>[1087,-40]],['Neon Hood',()=>[1087,70]],['Museum',()=>[1111,120]]);
- return l;}
-function ptrkSet(n,x,z){SAVE.ptrk=n?{n,x:Math.round(x),z:Math.round(z)}:null;try{save();}catch(e){}if(!n&&PTRK.el)PTRK.el.style.display='none';}
-function ptrkPill(){if(PTRK.el)return;const d=document.createElement('div');d.id='trk';d.style.cssText='position:fixed;left:50%;bottom:22%;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:#000c;border:2px solid #ffd21f;border-radius:22px;padding:5px 14px 5px 8px;color:#fff;font:800 15px Arial;white-space:nowrap;z-index:6;pointer-events:none';
- d.innerHTML='<svg width="30" height="30" viewBox="-15 -15 30 30"><path d="M0 -13 L10 10 L0 4 L-10 10 Z" fill="#ffd21f" stroke="#000" stroke-width="2"/></svg><span></span>';
- ($('hud')||document.body).appendChild(d);PTRK.el=d;PTRK.ar=d.firstChild;PTRK.tx=d.lastChild;}
-function ptrkTick(){const T=SAVE.ptrk;ptrkPill();const pl=G.car||player;
- const away=!T||!G.started||G.paused||BR.in||BC.in||(typeof rccIn==='function'&&rccIn())||Math.abs(pl.x)>2000||Math.abs(pl.z)>1500;
- if(away){PTRK.el.style.display='none';return;}
- const dx=T.x-pl.x,dz=T.z-pl.z,d=Math.hypot(dx,dz);
- if(d<12){feed('You made it: '+T.n+'!','#ffe27a');try{play('coin',0.5);}catch(e){}ptrkSet(null);return;}
- const a=Cam.yaw+Math.PI,rx=dx*Math.cos(a)-dz*Math.sin(a),ry=dx*Math.sin(a)+dz*Math.cos(a);
- PTRK.el.style.display='flex';PTRK.ar.style.transform='rotate('+Math.atan2(rx,-ry).toFixed(3)+'rad)';
- const s=T.n+' - '+Math.round(d)+' m';if(s!==PTRK.last){PTRK.last=s;PTRK.tx.textContent=s;}
- // yellow dot on the minimap (held at the rim when far away)
- const c=$('mini'),g=c.getContext('2d'),R=c.width/2,sc=G.car&&G.car.type==='plane'?0.35:0.75;let mx=rx*sc,my=ry*sc;const m=Math.hypot(mx,my);if(m>R-10){mx*=(R-10)/m;my*=(R-10)/m;}
- g.save();g.fillStyle='#ffd21f';g.strokeStyle='#000';g.lineWidth=3;g.beginPath();g.arc(R+mx,R+my,7,0,7);g.fill();g.stroke();g.restore();}
-function ptrkMenu(){const cv=$('bigmap');if(!cv||rccIn())return;const c=cv.parentNode;const w=document.createElement('div');w.id='trkmenu';w.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px';
- w.innerHTML='<div style="width:100%;font-weight:800">TRACK A PLACE'+(SAVE.ptrk?' (now: '+SAVE.ptrk.n+')':'')+'</div>';
- const btn=(t,cls,fn)=>{const b=document.createElement('button');b.className='btn s '+cls;b.textContent=t;b.onclick=fn;w.appendChild(b);};
- for(const[n,at]of ptrkPlaces())btn(n,SAVE.ptrk&&SAVE.ptrk.n===n?'g':'b',()=>{const p=at();ptrkSet(n,p[0],p[1]);closePanels();feed('Tracking '+n+'. Follow the yellow arrow.','#ffe27a');});
- if(SAVE.ptrk)btn('Stop tracking','',()=>{ptrkSet(null);closePanels();});
- c.insertBefore(w,cv);}
-setTimeout(()=>{const _m=mapPanel;mapPanel=function(){_m();try{ptrkMenu();}catch(e){console.warn('trk',e);}};
- const _d=drawMini;drawMini=function(){_d();try{ptrkTick();}catch(e){}};},0);
 
 // Real models (CC BY, from Objaverse) baked to per-face colours; positions in mm, front = +z.
 // Motorcycle: "Cagiva v593" by Yudha Mfr. Bike: "Bmx Bike" by slimecent. Scooter: "HCR2 Scooter" by oakar258. Kick scooter: "Electric Scooter" by Gest.lt.
