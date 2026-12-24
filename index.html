@@ -159,10 +159,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <img id="hgLogo" src="hg-logo.png?v=29966985" alt="Hood Guys logo" onerror="this.remove()" style="position:absolute;top:14px;right:16px;width:clamp(56px,20vh,150px);height:auto;border-radius:16px;box-shadow:0 6px 18px #000a;z-index:2">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="343";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 343)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="344";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 344)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 343";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 344";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -5200,7 +5200,9 @@ function pedsTick(dt){const pl=player;const cam=camera.position;
       let tx,tz,spd=p.spd;
       if(p.kind==='cop'){const tgt=G.car||pl;if(G.wanted<=0){p.state='leave';}
         if(p.state==='leave'){tx=p.x+Math.sin(p.h)*5;tz=p.z+Math.cos(p.h)*5;spd=2.5;if(dist2(p.x,p.z,pl.x,pl.z)>120*120){removePed(p);continue;}}
-        else{tx=tgt.x;tz=tgt.z;spd=G.car?3:5.6+G.wanted*0.25;const d=Math.sqrt(dist2(p.x,p.z,tx,tz));if(d<1.6&&!G.car){spd=0;G.bustNear=true;P.armR.rotation.x=-1.4;}else P.armR.rotation.x=0;
+        else{tx=tgt.x;tz=tgt.z;spd=G.car?3:5.6+G.wanted*0.25;const d=Math.sqrt(dist2(p.x,p.z,tx,tz));
+          // smarter chase: split up and come from the sides, then close in
+          if(!G.car&&d>5){if(p.flank===undefined)p.flank=pick([-1,0,1]);const off=Math.min(9,(d-4)*0.55)*p.flank;tx+=(tgt.z-p.z)/d*off;tz-=(tgt.x-p.x)/d*off;}if(d<1.6&&!G.car){spd=0;G.bustNear=true;P.armR.rotation.x=-1.4;}else P.armR.rotation.x=0;
           if(G.car&&d<3.5&&Math.abs(G.car.spd)<2.5)G.bustNear=true;if(d>200){removePed(p);continue;}}}
       else if(p.mb){// real indoor person (Hood Mall): wanders or stands at a counter, runs from trouble, can be bonked like anyone
         const B=p.mb,dd=dist2(p.x,p.z,pl.x,pl.z);p.mf=(p.mf||0)-dt;
@@ -13994,7 +13996,7 @@ function hqStep(g,dx,dz){const mv=Math.hypot(dx,dz);const tryM=(mx,mz)=>{const q
 function hqGoonTick(g,dt){if(g.down>0){if(!g.lay){g.lay=1;hqLay(g.P);}g.down-=dt;if(g.down<=0.4){g.gone=true;}return;}const pl=G.car||player;const d=Math.hypot(pl.x-g.x,pl.z-g.z);
   if(g.stun>0){g.stun-=dt;g.P.root.position.set(g.x,Math.max(heightAt(g.x,g.z),0),g.z);return;}
   if(d<45&&d>1.7){let tx=pl.x,tz=pl.z;const a=Math.atan2(tx-g.x,tz-g.z);g.h=a;hqStep(g,Math.sin(a)*3.9*dt,Math.cos(a)*3.9*dt);try{animPerson(g.P,G.t*9,0.9,dt,true);}catch(e){}}
-  g.cd-=dt;if(d<2.1&&g.cd<=0&&!G.car&&player.state==='foot'&&(player.y||0)<2.5){g.cd=2.6;player.hp-=4;popText('BONK!',g.x,2.5,g.z,'#ff8040',0.9);try{knockPlayer(0.8,g.x,g.z);}catch(e){}}
+  g.cd-=dt;if(d<2.1&&g.cd<=0&&!(G.t<CFX.grace)&&!G.car&&player.state==='foot'&&(player.y||0)<2.5){g.cd=2.6;CFX.grace=G.t+4;player.hp-=4;popText('BONK!',g.x,2.5,g.z,'#ff8040',0.9);try{knockPlayer(0.8,g.x,g.z);}catch(e){}}
   g.P.root.position.set(g.x,Math.max(heightAt(g.x,g.z),0),g.z);g.P.root.rotation.y=g.h;}
 // ---- boss
 function hqBoss(){const B=HQ.info.boss;const pl=player;const a=Math.random()*6.28;const P=makePerson({shirt:B.col,pants:0x222233,cap:B.col,skin:0xe0b090});P.root.scale.setScalar(1.7);
@@ -16127,7 +16129,7 @@ function cuTick(dt){if(!G.started)return;CU.fcd-=dt;CU.cowCd-=dt;CU.dinoCd-=dt;c
 // ===== COPS FIGHT BACK (Irfan 2026-12-22: "if you attack police they have health bar, after they die no blood no gore, simply bonked, you get coins... police attack and shoot you, they bonk you").
 // Prefix cfx. Cops get 45 health with a small bar over their head when hurt. At 0 they get BONKED OUT (poof, +$25). At wanted level 2+ they bonk you up close and fire
 // cartoon "bonk bullets" from a distance. No blood, no gore. Cops keep the old arrest behaviour at wanted level 1.
-const CFX={bullets:[],reward:25,hp:45};
+const CFX={bullets:[],reward:25,hp:45,grace:0};
 function cfxBar(p){if(p.cbar)return p.cbar;const g=new THREE.Group();const bg=box(1.3,0.2,0.05,0x14141c,0,0,0,g),fg=box(1.2,0.12,0.06,0x44dd44,0,0,0.03,g);g.add(bg);scene.add(g);p.cbar={g,fg};return p.cbar;}
 {const _k=knockPed;knockPed=function(p,vx,vy,vz,why){
   if(p&&p.kind==='cop'&&!p.out){const now=G.t;if(!(p.cfxT>now-0.2)){p.cfxT=now;if(p.chp===undefined)p.chp=CFX.hp;const sp=Math.hypot(vx||0,vz||0);p.chp-=clamp(sp*1.0,10,45);
@@ -16154,12 +16156,17 @@ function cfxTick(dt){
   // hurt cop's bar created lazily above; create for newly damaged
   for(const p of PEDS)if(p.kind==='cop'&&p.chp!==undefined&&p.chp<CFX.hp&&!p.cbar)cfxBar(p);
   const pl=player;const canFight=G.wanted>=2&&!G.car&&pl.state==='foot'&&!(typeof jetInside==='function'&&jetInside());
-  if(canFight)for(const p of PEDS){if(p.kind!=='cop'||p.out||p.state==='down'||p.state==='fly'||p.state==='up')continue;const d=Math.hypot(pl.x-p.x,pl.z-p.z);p.atkT=(p.atkT||0)-dt;if(p.atkT>0)continue;
-    if(d<2.3){p.atkT=1.6;pl.hp-=8;knockPlayer(0.9,p.x,p.z);popText('BONK!',pl.x,2.8,pl.z,'#ff9a6a',0.9);}
-    else if(d<30&&d>5&&!lineBlocked(p.x,p.z,pl.x,pl.z)){p.atkT=2.2+Math.random();cfxShoot(p,pl);}}
+  // Irfan 2026-12-24 "police is not tense its annoying": only 2 cops attack at a time, they shout and aim first (move and the shot misses),
+  // and after you get bonked they hold fire for a few seconds so you can get up and run.
+  if(canFight){const L=PEDS.filter(p=>p.kind==='cop'&&!p.out&&p.state!=='down'&&p.state!=='fly'&&p.state!=='up').sort((a,b)=>Math.hypot(pl.x-a.x,pl.z-a.z)-Math.hypot(pl.x-b.x,pl.z-b.z)).slice(0,2);
+    for(const p of L){const d=Math.hypot(pl.x-p.x,pl.z-p.z);p.atkT=(p.atkT===undefined?1.5:p.atkT)-dt;
+      if(p.aim){const q=p.aim;if(p.P){p.P.aimT=G.t+0.2;p.P.armR.rotation.set(-1.57,0,0);}if(G.t>=q.at){p.aim=null;if(G.t>=CFX.grace)cfxShoot(p,q);}continue;}
+      if(p.atkT>0||G.t<CFX.grace)continue;
+      if(d<2.3){p.atkT=3.5;pl.hp-=8;CFX.grace=G.t+4;knockPlayer(0.9,p.x,p.z);popText('BONK!',pl.x,2.8,pl.z,'#ff9a6a',0.9);}
+      else if(d<30&&d>5&&!lineBlocked(p.x,p.z,pl.x,pl.z)){p.atkT=4+Math.random()*2;p.aim={x:pl.x,z:pl.z,at:G.t+1};cfxGun(p);if(p.P)p.P.aimT=G.t+1;popText(pick(['FREEZE!','STOP RIGHT THERE!','DON\'T MOVE!']),p.x,3,p.z,'#ff5a5a',1);try{tone(880,0.12,'square',0.12);}catch(e){}}}}
   for(let i=CFX.bullets.length-1;i>=0;i--){const b=CFX.bullets[i];b.t+=dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.m.position.set(b.x,b.y,b.z);
     let kill=b.t>1.6;if(!kill&&!G.car&&pl.state==='foot'&&Math.hypot(pl.x-b.x,pl.z-b.z)<1.0&&pl.y<3){pl.hp-=6;knockPlayer(0.8,b.x-b.vx,b.z-b.vz);popText('BONK!',pl.x,2.8,pl.z,'#ff9a6a',0.9);kill=true;}
-    if(kill){scene.remove(b.m);CFX.bullets.splice(i,1);}}}
+    if(kill){if(b.t<=1.6)CFX.grace=G.t+4;scene.remove(b.m);CFX.bullets.splice(i,1);}}}
 // ---- TENSION: red edge glow + heartbeat that speeds up as the nearest fighting cop gets closer. Quiet again when the heat is off.
 const CFX_T={el:null,beat:0,k:0};
 function cfxTense(dt){const pl=player;let near=999;if(G.wanted>=2&&!G.car&&pl.state!=='down'&&!(typeof jetInside==='function'&&jetInside()))for(const p of PEDS)if(p.kind==='cop'&&!p.out&&p.state!=='down'&&p.state!=='fly'){const d=Math.hypot(pl.x-p.x,pl.z-p.z);if(d<near)near=d;}
