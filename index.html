@@ -159,10 +159,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <img id="hgLogo" src="hg-logo.png?v=29966985" alt="Hood Guys logo" onerror="this.remove()" style="position:absolute;top:14px;right:16px;width:clamp(56px,20vh,150px);height:auto;border-radius:16px;box-shadow:0 6px 18px #000a;z-index:2">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="339";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 339)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="340";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 340)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 339";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 340";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -10624,6 +10624,30 @@ function whkPlay(){if(WHK.on)return;WHK.on=true;const prevP=G.paused;G.paused=tr
     for(const h of holes){if(h.up>0.35&&h.hit<=0&&Math.abs(x-h.x)<36*s&&y>h.y-70*s*h.up-10&&y<h.y+4){h.hit=0.35;h.life=0;const pts=h.kind===2?5:h.kind===3?-3:1;score+=pts;fl.push({x:h.x,y:h.y-70*s,t:0.7,s:pts>0?'BONK +'+pts:'OOPS '+pts,c:pts>0?'#ffd21f':'#ff6a6a'});try{SFX.bonk();}catch(er){}return;}}}
   cv.addEventListener('pointerdown',e=>{e.preventDefault();hit(e);});cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();mx=(e.clientX-r.left)*W/r.width;my=(e.clientY-r.top)*H/r.height;});
   raf=requestAnimationFrame(frame);}
+
+// ===== CINEMA + DRIVE-IN SCREENS (Irfan 2026-12-24: "make movie match game graphic") =====
+// The in-world screens show the real blocky 3D films (same scenes as movies.js), not flat drawings. Prefix scrn.
+function scrnDrop(S){if(!S.sc)return;S.sc.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&o.geometry&&o.geometry!==BOX)o.geometry.dispose();});S.sc=S.film=null;}
+function scrnBuild(S){scrnDrop(S);const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,S.aspect,0.1,400);cam.zoom=1.5;cam.updateProjectionMatrix();S.sc=sc;S.cam=cam;S.t=0;
+  sc.add(new THREE.HemisphereLight(0xffffff,0x8a8a98,0.95));const dl=new THREE.DirectionalLight(0xffffff,0.9);dl.position.set(8,16,10);sc.add(dl);
+  const fx={shout(){},bonk(){}},k=S.k;
+  const sign=S.label.userData,g=sign.c.getContext('2d');g.fillStyle='#111';g.fillRect(0,0,512,56);g.fillStyle='#ffd24a';g.font='900 30px Impact,Arial Black,Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(S.title+': '+MVX_INFO[k][0].toUpperCase(),256,29,500);sign.t.needsUpdate=true;
+  try{if(k===0)S.film=mvxBonk(sc,cam,fx);else if(k===2)S.film=mvxDonut(sc,cam,fx);else mvxRexLoad(gl=>{if(S.sc!==sc)return;if(!gl){S.k=2;S.sc=null;return;}try{S.film=mvxRexMovie(sc,cam,fx,gl);}catch(e){console.warn('screen rex',e);S.k=2;S.sc=null;}});}catch(e){console.warn('screen film',e);S.k=(k+1)%3;S.sc=null;}}
+function scrnMake(mesh,w,h,title,ly,k){const rt=new THREE.WebGLRenderTarget(512,Math.round(512*h/w));// raw shader: show the film in its true colours (the world's brightening would wash it out)
+  mesh.material=new THREE.ShaderMaterial({uniforms:{map:{value:rt.texture}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform sampler2D map;varying vec2 v;void main(){gl_FragColor=texture2D(map,v);}'});
+  const c=document.createElement('canvas');c.width=512;c.height=56;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+  const side=mesh.scale.x<1||mesh.geometry.parameters&&mesh.geometry.parameters.width<1;
+  const lw=Math.min(w*0.75,14),label=new THREE.Mesh(new THREE.PlaneGeometry(lw,lw*56/512),new THREE.MeshBasicMaterial({map:t,fog:false}));label.userData={c,t};
+  label.position.copy(mesh.position);label.position.y+=ly;if(side){label.position.x+=0.14;label.rotation.y=Math.PI/2;}else label.position.z+=0.16;mesh.parent.add(label);
+  return{rt,label,aspect:w/h,title,k,sc:null,film:null,t:0,acc:0};}
+function scrnTick(S,dt){S.acc+=dt;if(S.acc<0.1)return;const step=Math.min(0.2,S.acc);S.acc=0;
+  if(!S.sc)scrnBuild(S);if(!S.film)return;S.t+=step;
+  if(S.t>=MVX_INFO[S.k][1]){S.k=(S.k+1)%3;scrnBuild(S);return;}
+  try{S.film.update(S.t,step);}catch(e){console.warn('screen',e);}
+  const r=renderer,nu=r.shadowMap.needsUpdate,se=r.shadowMap.enabled,old=r.getRenderTarget();r.shadowMap.enabled=false;r.setRenderTarget(S.rt);r.render(S.sc,S.cam);r.setRenderTarget(old);r.shadowMap.enabled=se;r.shadowMap.needsUpdate=nu;}
+let scrnCine=null,scrnDrive=null;
+hhScreenTick=function(dt){if(!HH.screen||Math.hypot(player.x-1071,player.z+40)>40)return;if(!scrnCine)scrnCine=scrnMake(HH.screen,16,6,'NOW SHOWING',3.7,0);scrnTick(scrnCine,dt);};
+strScreen=function(dt){if(!STR.screen||Math.hypot(player.x-720,player.z-70)>130)return;if(!scrnDrive)scrnDrive=scrnMake(STR.screen,23,10.5,'HOOD CARTOONS',-6,1);scrnTick(scrnDrive,dt);};
 
 // Update checker (Irfan 2026-12-22: an open game window kept an old copy and showed old features). Checks the site every minute.
 const UPD={shown:false};
