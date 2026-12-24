@@ -159,10 +159,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <img id="hgLogo" src="hg-logo.png?v=29966985" alt="Hood Guys logo" onerror="this.remove()" style="position:absolute;top:14px;right:16px;width:clamp(56px,20vh,150px);height:auto;border-radius:16px;box-shadow:0 6px 18px #000a;z-index:2">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="348";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 348)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="349";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 349)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 348";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 349";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -10788,6 +10788,72 @@ setTimeout(()=>{try{
   const _l=extraLabel3;extraLabel3=function(d){return PD_LABEL[d.kind]||_l(d);};
   const _p=extraPlace3;extraPlace3=function(d){if(d.kind==='pd_dog'){pdSteal();return true;}if(d.kind==='pd_hide'){pdHide(d);return true;}return _p(d);};
 }catch(e){console.warn('petdog init',e);}},0);
+
+// ===== CRIME, EXPANDED (Irfan 2026-12-24: "expand the crime of this game"). Prefix crm / CRM.
+// New: break into parked cars and vans, steal porch parcels, take valuables from houses, then sell it all to Slippery Sal by the Hideout.
+// Police only come if someone actually SEES you. Crimes raise Hood Rep. Phone > Crime Book lists every crime. Cartoon only, nobody is hurt.
+const CRM={built:false,t:0,prog:0,tgt:null,hint:null,txt:null,bar:null,btn:null,touch:false,sal:null,parcels:[],day:-1,err:0};
+const CRM_MAX=8;
+const CRM_LOOT={car:[['Car radio',60],['Cool sunglasses',35],['Gym bag',45],['Old laptop',120]],van:[['Box of sneakers',220],['Crate of game consoles',320],['Drum kit',180]],
+  parcel:[['Headphones',70],['Mystery toy',40],['New phone',150],['Fluffy slippers',20]],house:[['Gold watch',180],['Jewelry box',240],['Game console',130]]};
+const CRM_CARS=['sedan','taxi','sports','muscle','van','pickup','truck','buggy','compact','suv','hatch'];
+function crmSv(){sv();let S=SAVE.crime;if(!S||typeof S!=='object')S=SAVE.crime={};S.bag=Array.isArray(S.bag)?S.bag:[];S.sold=S.sold||0;S.done=S.done||0;return S;}
+// today's order: Sal pays double for one thing
+function crmOrder(){const all=[].concat(...Object.values(CRM_LOOT));return all[(G.day*7+3)%all.length][0];}
+const crmPrice=it=>Math.round(it[1]*(it[0]===crmOrder()?2:1));
+function crmFull(){if(crmSv().bag.length<CRM_MAX)return false;popText('YOUR BAG IS FULL! SELL TO SAL',player.x,2.8,player.z,'#ffb070',1);return true;}
+function crmWitness(){let ped=false;for(const p of PEDS){if(p.state==='fly'||p.state==='down')continue;const d=dist2(p.x,p.z,player.x,player.z);if(p.kind==='cop'&&d<26*26)return 2;if(d<13*13)ped=true;}return ped?1:0;}
+function crmTake(src,xp){const S=crmSv(),it=pick(CRM_LOOT[src]).slice();S.bag.push(it);S.done++;const w=crmWitness();
+  popText('GOT: '+it[0].toUpperCase(),player.x,2.9,player.z,'#ffe060',1);try{play('coin',0.4);}catch(e){}
+  if(w){addWanted(w,w===2?'A cop saw you!':'Someone saw you and called the cops!',true);}else feed('Nobody saw you. Sell it to Sal by your Hideout.','#9dff9d');
+  try{hrAddXp(xp);}catch(e){}try{save();}catch(e){}}
+// ---------- parked cars and vans: hold N ----------
+function crmUI(){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;bottom:190px;transform:translateX(-50%);background:rgba(20,20,30,.82);color:#ffe9a8;padding:8px 14px;border-radius:12px;font:700 14px system-ui,sans-serif;z-index:30;display:none;text-align:center;pointer-events:none';
+  const t=document.createElement('div'),o=document.createElement('div'),b=document.createElement('div');o.style.cssText='height:7px;background:#333;border-radius:4px;margin-top:5px;overflow:hidden';b.style.cssText='height:100%;width:0;background:#ffd040';o.appendChild(b);d.appendChild(t);d.appendChild(o);document.body.appendChild(d);CRM.hint=d;CRM.txt=t;CRM.bar=b;
+  if(IS_TOUCH){const q=document.createElement('button');q.textContent='BREAK IN';q.style.cssText='position:fixed;right:18px;bottom:250px;z-index:31;display:none;padding:14px 16px;border-radius:14px;border:2px solid #fff;background:#8a3a1a;color:#fff;font:800 14px system-ui';
+    q.addEventListener('touchstart',e=>{e.preventDefault();CRM.touch=true;},{passive:false});q.addEventListener('touchend',()=>{CRM.touch=false;});document.body.appendChild(q);CRM.btn=q;}}
+function crmCar(){let best=null,bd=1e9;for(const v of V){if(v.driver||v.owned||v.forSale||v.broken||v===G.car||v.crmDay===G.day||!CRM_CARS.includes(v.type)||Math.abs(v.spd||0)>0.5)continue;
+    const d=Math.sqrt(dist2(v.x,v.z,player.x,player.z))-(v.r||1.5);if(d<1.6&&d<bd){bd=d;best=v;}}return best;}
+function crmCarTick(dt){const ok=!G.paused&&!G.car&&player.state==='foot'&&!hcIn()&&!RIDE.on;const v=ok?crmCar():null;CRM.hint.style.display=v?'block':'none';if(CRM.btn)CRM.btn.style.display=v?'block':'none';
+  if(!v){CRM.prog=0;CRM.tgt=null;return;}if(CRM.tgt!==v){CRM.tgt=v;CRM.prog=0;}const van=v.type==='van'||v.type==='truck',need=van?3.2:1.8;
+  if(van&&hrRank()<1){CRM.txt.textContent='Vans need rank Corner Kid (do more crimes)';CRM.bar.style.width='0%';return;}
+  if(!(K.KeyN||CRM.touch)){CRM.prog=0;CRM.bar.style.width='0%';CRM.txt.textContent='Hold '+(CRM.btn?'BREAK IN':'N')+' to break into the '+(van?'van':'car');return;}
+  if(crmSv().bag.length>=CRM_MAX){CRM.txt.textContent='Your bag is full. Sell to Sal.';return;}
+  CRM.prog+=dt/need;CRM.txt.textContent='Breaking in...';CRM.bar.style.width=Math.min(100,CRM.prog*100)+'%';
+  if(CRM.prog>=1){CRM.prog=0;v.crmDay=G.day;popText('CRACK!',v.x,2.4,v.z,'#fff',0.8);crmTake(van?'van':'car',van?8:4);}}
+// ---------- Sal (the fence) and porch parcels ----------
+function crmFree(x,z){const q={x,z};collide(q,0.6,0);return Math.hypot(q.x-x,q.z-z)<0.05;}
+function crmNear(x,z){for(let r=0;r<=8;r+=1.5)for(let a=0;a<6.28;a+=0.52){const X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(crmFree(X,Z))return[X,Z];}return[x,z];}
+function crmBuild(){const h=W.hideout;const[sx,sz]=crmNear(h.x+7,h.z+5);const P=makePerson({shirt:0x2a3a2a,pants:0x202028,hood:0x2a3a2a,cap:0x8a6a20});P.root.position.set(sx,heightAt(sx,sz),sz);scene.add(P.root);
+  const tg=textSprite('SLIPPERY SAL (buys stuff)','#ffe060',0.36);tg.position.y=2.5;P.root.add(tg);CRM.sal={P,x:sx,z:sz};addPlace('crm_sal',sx,sz,2.4,'Sal');
+  const spots=[];for(const H of(typeof HMS!=='undefined'?HMS.list:[]))spots.push([H.x0+11.6,H.Z(-1.3)]);
+  for(const d of W.interact)if(d.kind==='mart')spots.push(crmNear(d.x+2.8,d.z));
+  for(const[x,z]of spots){const g=new THREE.Group();g.position.set(x,heightAt(x,z),z);box(0.7,0.5,0.55,mat(0xa8763c),0,0.27,0,g);box(0.12,0.51,0.56,mat(0xe8d8a0),0,0.27,0,g);box(0.2,0.14,0.02,mat(0xf4f4f4),0.2,0.3,0.285,g);scene.add(g);
+    addPlace('crm_parcel',x,z,1.6,'Parcel');const pl=W.interact[W.interact.length-1];CRM.parcels.push({g,pl,x,z});pl.n=CRM.parcels.length-1;}}
+function crmParcel(d){const q=CRM.parcels[d.n];if(!q||!q.g.visible||crmFull())return;q.g.visible=false;q.pl.x=q.pl.z=99999;crmTake('parcel',3);}
+function crmSal(){const S=crmSv();panel('SLIPPERY SAL',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">"I pay cash, no questions." Today I pay DOUBLE for: <b>'+crmOrder()+'</b></div>');
+    if(!S.bag.length){c.insertAdjacentHTML('beforeend','<div>Your bag is empty. Break into parked cars, grab porch parcels or rob houses.</div>');return;}
+    const total=S.bag.reduce((a,it)=>a+crmPrice(it),0);row(c,'Sell everything ('+S.bag.length+' things)','You get $'+total,'Sell','g',()=>{const t=S.bag.reduce((a,it)=>a+crmPrice(it),0);if(!t)return;S.bag=[];S.sold+=t;cash(t);try{hrAddXp(Math.floor(t/60)+2);}catch(e){}save();closePanels();feed('Sal paid $'+t+'.','#7dff7d');});
+    for(const it of S.bag)row(c,it[0],'$'+crmPrice(it),null);});}
+function crmBook(){const S=crmSv(),R=HR_RANKS[hrRank()][0];panel('CRIME BOOK',c=>{c.insertAdjacentHTML('beforeend','<div style="margin-bottom:8px">Rank: <b>'+R+'</b> | Stolen goods: '+S.bag.length+'/'+CRM_MAX+' | Sold to Sal: $'+S.sold+'</div>');
+    for(const[t,s]of[['Pickpocket','Walk behind someone and hold N'],['Break into cars','Hold N next to a parked car. Vans pay more (rank Corner Kid)'],['Porch parcels','Press E at a box by a front door or mini mart'],['Rob houses','Drawers on Hoodie Street hold cash and valuables'],
+      ['Sell to Sal','He waits by your Hideout (H)'],['Smash ATMs','Hit a cash machine with your bat'],['Rob a Mini Mart','Press E at the till'],['Planned jobs','Ask on your phone: quiet or loud'],['Big heists','City Bank, casino, armored truck, black market vault']])row(c,t,s,null);
+    c.insertAdjacentHTML('beforeend','<div style="margin-top:8px;opacity:.85">Police only come for street crimes if someone sees you. Look around first.</div>');});}
+function crmTick(dt){if(!G.started)return;dt=Math.min(dt,0.1);
+  if(!CRM.built){CRM.t+=dt;if(CRM.t<1||(typeof HMS!=='undefined'&&!HMS.built))return;CRM.built=true;crmUI();crmBuild();}
+  if(CRM.day!==G.day){CRM.day=G.day;for(const q of CRM.parcels){q.g.visible=true;q.pl.x=q.x;q.pl.z=q.z;}}
+  crmCarTick(dt);}
+const CRM_LABEL={crm_parcel:'Press E: Steal the parcel',crm_sal:'Press E: Sell stolen stuff to Sal'};
+setTimeout(()=>{try{
+  const _w=wepTick;wepTick=function(dt){_w(dt);try{crmTick(dt);}catch(e){if(!CRM.err){CRM.err=1;console.warn('crime',e);}}};
+  const _l=extraLabel3;extraLabel3=function(d){return CRM_LABEL[d.kind]||_l(d);};
+  const _p=extraPlace3;extraPlace3=function(d){if(d.kind==='crm_parcel'){crmParcel(d);return true;}if(d.kind==='crm_sal'){crmSal();return true;}return _p(d);};
+  // getting busted takes your stolen goods
+  const _b=busted;busted=function(){const S=crmSv();if(S.bag.length){S.bag=[];feed('The cops took your stolen goods!','#ff8080');}return _b.apply(this,arguments);};
+  // houses: the drawer holds a valuable too
+  const _r=HMS_ACT.hms_rob;HMS_ACT.hms_rob=function(d){const was=hmsSv().rob[d.home];_r(d);if(was!==G.day&&crmSv().bag.length<CRM_MAX){const it=pick(CRM_LOOT.house).slice();crmSv().bag.push(it);crmSv().done++;feed('You also grabbed a '+it[0]+'. Sell it to Sal.','#ffe060');try{hrAddXp(5);}catch(e){}save();}};
+  const _pp=phonePanel;phonePanel=function(){const _panel=panel;panel=function(t,b){panel=_panel;if(t==='PHONE')return _panel(t,c=>{try{row(c,'CRIME BOOK','Every crime, your rank and your stolen goods','Open','g',crmBook);}catch(e){}b(c);});return _panel(t,b);};try{return _pp.apply(this,arguments);}finally{panel=_panel;}};
+}catch(e){console.warn('crime init',e);}},0);
 
 // Update checker (Irfan 2026-12-22: an open game window kept an old copy and showed old features). Checks the site every minute.
 const UPD={shown:false};
