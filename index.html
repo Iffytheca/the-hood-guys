@@ -159,10 +159,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <img id="hgLogo" src="hg-logo.png?v=29966985" alt="Hood Guys logo" onerror="this.remove()" style="position:absolute;top:14px;right:16px;width:clamp(56px,20vh,150px);height:auto;border-radius:16px;box-shadow:0 6px 18px #000a;z-index:2">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="342";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 342)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="343";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 343)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 342";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 343";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -5090,6 +5090,9 @@ function vehicleVisual(v,dt){v.o.position.set(v.x,v.y,v.z);v.o.rotation.y=v.h;
 function vehicleCollisions(){for(let a=0;a<V.length;a++){const A=V[a];if(A.type==='plane'&&A.y>3)continue;for(let b=a+1;b<V.length;b++){const B=V[b];if(B.type==='plane'&&B.y>3)continue;const dx=B.x-A.x,dz=B.z-A.z;const R=A.r+B.r;if(Math.abs(dx)>R||Math.abs(dz)>R)continue;if(Math.abs(A.y-B.y)>2.2){if(A.type==='monster'&&A.y<B.y+3&&Math.abs(A.spd)>4){}continue;}const d2=dx*dx+dz*dz;if(d2>R*R||d2<1e-6)continue;const d=Math.sqrt(d2),nx=dx/d,nz=dz/d,pen=R-d;
   // monster truck crushes over small cars
   const cA=A.type==='monster'||A.type==='tank',cB=B.type==='monster'||B.type==='tank';if(cA!==cB){const M=cA?A:B,O=M===A?B:A;if(Math.abs(M.spd)>(M.type==='tank'?3:6)&&O.type!=='plane'&&!VSPEC[O.type].water){if(M.type!=='tank'){M.vy=7;M.air=0.001;M.y+=0.3;}O.hp-=M.type==='tank'?60:25;if(M===G.car){SFX.crash();popText('CRUSH!',O.x,2.5,O.z,'#ff8040');}if(O.hp<=0&&!O.broken)breakVehicle(O);continue;}}
+  // a police car never blocks you: only the police car gets shoved (sideways, out of your way); a fast ram still dents it
+  if((A===G.car&&B.ai==='police')||(B===G.car&&A.ai==='police')){const P=G.car,C=A===P?B:A,s=C===B?1:-1,f=vFwd(P);let sx=f.z,sz=-f.x;if((C.x-P.x)*sx+(C.z-P.z)*sz<0){sx=-sx;sz=-sz;}
+    C.x+=nx*s*pen+sx*0.6;C.z+=nz*s*pen+sz*0.6;C.spd*=0.5;const v=Math.abs(P.spd);if(v>12&&!(C.ramT>G.t)){C.ramT=G.t+0.6;C.hp-=v*0.6;SFX.crash();shake(v*0.01);onCarRam(C,v);if(C.hp<=0&&!C.broken)breakVehicle(C);}continue;}
   const ma=A.type==='plane'?3:1,mb=B.type==='plane'?3:1;const wa=mb/(ma+mb),wb=ma/(ma+mb);
   A.x-=nx*pen*wa;A.z-=nz*pen*wa;B.x+=nx*pen*wb;B.z+=nz*pen*wb;
   const fa=vFwd(A),fb=vFwd(B);const va=(fa.x*nx+fa.z*nz)*A.spd,vb=(fb.x*nx+fb.z*nz)*B.spd;const rel=va-vb;
@@ -5277,7 +5280,7 @@ function makeHeli(){const g=new THREE.Group();const bm=mat(0x1a2a5a);const b=new
   box(2.4,0.1,0.1,0x333333,0,-1.6,0.6,g);box(2.4,0.1,0.1,0x333333,0,-1.6,-0.6,g);const pol=box(2.6,0.5,0.02,0xffffff,0,0.2,1.2,g);
   const sl=new THREE.SpotLight(0xffffee,2,120,0.25,0.5,1);sl.position.set(0,-1,0);g.add(sl);g.add(sl.target);g.userData.spot=sl;scene.add(g);return g;}
 function policeTick(dt){const pl=G.car||player;
-  const want=G.wanted===0?0:[0,2,3,5,6,8][G.wanted];
+  const want=G.wanted===0?0:[0,1,1,2,3,4][G.wanted];
   const active=COPS.filter(c=>c.ai==='police');
   if(active.length<want&&Math.random()<dt*0.8)spawnCopCar();
   let seen=false;
@@ -5296,13 +5299,17 @@ function policeTick(dt){const pl=G.car||player;
     if(!G.car&&d<30){// on foot: cops pull up next to you and get out, they don't try to run you over
       if(d<16||Math.abs(v.spd)>9)thr=Math.abs(v.spd)>1?-Math.sign(v.spd):0;else thr=0.35;if(d<9){const side=angDiff(v.h,th)>0?-1:1;st=clamp(st+side*0.8,-1,1);}}
     if(Math.abs(angDiff(v.h,th))>2.2&&d<25)thr=-0.6,st=-st;
+    // Irfan 2026-12-24 "police cars block my vehicle": when you drive, cops follow BEHIND and keep a gap, never in front
+    if(G.car&&d<40){const f=vFwd(G.car);const bx=pl.x-f.x*13,bz=pl.z-f.z*13;st=clamp(angDiff(v.h,Math.atan2(bx-v.x,bz-v.z))*2.2,-1,1);
+      const ahead=(v.x-pl.x)*f.x+(v.z-pl.z)*f.z>-2;
+      if(d<12||(ahead&&d<25))thr=v.spd>0.5?-1:(d<9?-0.5:0);else if(d<20&&v.spd>Math.abs(G.car.spd)+2)thr=-0.6;}
     // unstick
     if(Math.abs(v.spd)<1.5&&thr>0)v.stuck+=dt;else v.stuck=Math.max(0,v.stuck-dt);
     if(v.stuck>1.2){v.revT=1.2;v.stuck=0;}
     if(v.revT>0){v.revT-=dt;thr=-1;st=-st;}
     driveVehicle(v,thr,st,false,dt);
     // deploy cops on foot
-    if(!G.car&&d<14&&Math.abs(v.spd)<3&&!v.deployed){v.deployed=true;const f=vFwd(v);for(let n=0;n<(G.wanted>=3?2:1);n++){const c=spawnPed('cop',v.x-f.z*(n?-2.4:2.4),v.z+f.x*(n?-2.4:2.4));c.state='chase';}}
+    if(!G.car&&d<14&&Math.abs(v.spd)<3&&!v.deployed){v.deployed=true;const f=vFwd(v);for(let n=0;n<(G.wanted>=4?2:1);n++){const c=spawnPed('cop',v.x-f.z*(n?-2.4:2.4),v.z+f.x*(n?-2.4:2.4));c.state='chase';}}
     if(G.car&&d<8&&Math.abs(v.spd)<3)G.bustNear=G.bustNear||Math.abs(G.car.spd)<2.5;
   }
   for(const p of PEDS)if(p.kind==='cop'&&p.state==='chase'&&dist2(p.x,p.z,pl.x,pl.z)<65*65)seen=true;
