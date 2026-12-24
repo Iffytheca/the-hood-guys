@@ -159,10 +159,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <img id="hgLogo" src="hg-logo.png?v=29966985" alt="Hood Guys logo" onerror="this.remove()" style="position:absolute;top:14px;right:16px;width:clamp(56px,20vh,150px);height:auto;border-radius:16px;box-shadow:0 6px 18px #000a;z-index:2">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="337";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 337)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="338";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 338)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 337";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 338";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -15525,7 +15525,6 @@ function fzCode(code){const C=FZ_CODES[code];if(!C)return false;try{if($('pnl'))
 // ---- mood events ----
 const FZ_EVENTS=[
   {id:'moon',name:'MOON HOUR',sec:60,msg:'Moon Hour! Gravity went on vacation for a minute.',o:{start(){FZ.g=0.4;},stop(){FZ.g=1;}}},
-  {id:'heads',name:'BIG HEAD DAY',sec:75,msg:'Big Head Day! Everyone woke up with a bigger head. Nobody knows why.',o:{start(){SEC.big=true;bigHeads();},tick(dt){this.k=(this.k||0)+dt;if(this.k>1){this.k=0;bigHeads();}},stop(){SEC.big=false;bigHeads();}}},
   {id:'pigeons',name:'PIGEON PARADE',sec:70,msg:'Pigeon Parade! A flock is circling nearby. Bonk or shoot them for $3 each.',o:{start(){fzPigeons();},tick(dt){fzPigTick(dt);},stop(){fzPigClear();}}}];
 function fzPigeons(){fzPigClear();const a=Math.random()*6.28,d=22;const cx=player.x+Math.cos(a)*d,cz=player.z+Math.sin(a)*d;FZ.pc={x:cx,z:cz,left:0,total:0};
   const g=new THREE.Group();scene.add(g);FZ.pg=g;
