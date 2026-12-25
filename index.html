@@ -159,10 +159,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <img id="hgLogo" src="hg-logo.png?v=29966985" alt="Hood Guys logo" onerror="this.remove()" style="position:absolute;top:14px;right:16px;width:clamp(56px,20vh,150px);height:auto;border-radius:16px;box-shadow:0 6px 18px #000a;z-index:2">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="349";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 349)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="350";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 350)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 349";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 350";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -4936,6 +4936,9 @@ function buildAirport(){const AZ=-420;
   const tw=new THREE.Mesh(CYL,mat(0xe8e8e8));tw.scale.set(3,30,3);tw.position.set(110,15,AZ+100);tw.castShadow=true;scene.add(tw);box(9,4,9,0x8fd0ff,110,32,AZ+100);box(10,1,10,0x444444,110,34.5,AZ+100);addSolid(107,AZ+97,113,AZ+103,36);
   W.parked.push({type:'plane',x:-60,z:AZ+60,h:Math.PI/2});W.parked.push({type:'plane',x:0,z:AZ+60,h:Math.PI/2});W.parked.push({type:'plane',x:60,z:AZ+70,h:Math.PI/2,big:true});
   W.airport={x:0,z:AZ+40};
+  // painted apron: parking bays and a taxi line, so it is not one blank grey slab
+  for(const x of[-90,-30,30,90]){box(0.5,0.03,32,0xf0c030,x,0.03,AZ+66);box(6,0.03,0.5,0xf0c030,x,0.03,AZ+82);}
+  box(184,0.03,0.5,0xf0c030,0,0.03,AZ+44);for(let x=-96;x<=96;x+=12)if(Math.abs(x)>10)box(5,0.03,0.35,0xffffff,x,0.03,AZ+88);
   // runway lights
   const lp=[];for(let x=-270;x<=270;x+=15)lp.push([x,AZ-19],[x,AZ+19]);const lm=new THREE.InstancedMesh(BOX,new THREE.MeshBasicMaterial({color:0xffe060}),lp.length);lp.forEach(([x,z],k)=>{_p.set(x,0.2,z);_s.set(0.4,0.4,0.4);_m.compose(_p,_q.identity(),_s);lm.setMatrixAt(k,_m);});scene.add(lm);
 }
@@ -5046,8 +5049,7 @@ function buildPlane(v,bm){const b=v.body;const white=mat(0xf4f4f4);
   box(1.3,0.5,1.4,glassMat,0,2.65,2.4,b);box(1.85,0.12,0.4,bm,0,2,4.3,b);
   const prop=new THREE.Group();prop.position.set(0,2,5.75);box(0.2,2.6,0.08,0x222222,0,0,0,prop);box(2.6,0.2,0.08,0x222222,0,0,0,prop);const hub=new THREE.Mesh(SPH,bm);hub.scale.setScalar(0.25);prop.add(hub);b.add(prop);v.prop=prop;
   for(const sx of[-1,1])box(0.1,1.1,0.1,0x333333,sx*1.2,0.9,1.2,b);box(0.1,1.4,0.1,0x333333,0,0.9,-3.6,b);
-  addWheel(v,-1.2,0.4,1.2,0.4,0.25,false);addWheel(v,1.2,0.4,1.2,0.4,0.25,false);addWheel(v,0,0.3,-3.6,0.3,0.2,true);
-  for(const sx of[-1,1]){const l=box(0.3,0.2,0.3,new THREE.MeshBasicMaterial({color:sx<0?0xff2020:0x20ff40}),sx*6,1.9,0.6,b);l.castShadow=false;}}
+  addWheel(v,-1.2,0.4,1.2,0.4,0.25,false);addWheel(v,1.2,0.4,1.2,0.4,0.25,false);addWheel(v,0,0.3,-3.6,0.3,0.2,true);}
 
 function vFwd(v){return{x:Math.sin(v.h),z:Math.cos(v.h)};}
 // control: thr -1..1, st -1..1 (positive = left), hb bool
@@ -11686,10 +11688,13 @@ function litTick(dt){if(!LIT.blob)return;LIT.shT=(LIT.shT||0)-dt;if(LIT.shT<=0){
   B.count=n;B.instanceMatrix.needsUpdate=true;
   // night lights
   const nt=LIT.night,on=nt>0.45&&!b3In();LIT.pools.visible=on;LIT.pools.material.opacity=on?clamp((nt-0.45)*2.2,0,0.55):0;
-  let k=0;const Bm=LIT.beams;if(on){const up=new THREE.Vector3(0,-1,0),f=new THREE.Vector3();for(const v of V){if(k>=60)break;if(v.broken||v.type==='plane'||v.type==='heli'||v.type==='boat'||v.type==='jetski')continue;const dx=v.x-cx,dz=v.z-cz;if(dx*dx+dz*dz>14400)continue;
+  let k=0;const Bm=LIT.beams;if(on){const up=new THREE.Vector3(0,-1,0),f=new THREE.Vector3();for(const v of V){if(k>=60)break;if(v.broken||!litHasLamps(v)||!(v.driver||v===G.car))continue;const dx=v.x-cx,dz=v.z-cz;if(dx*dx+dz*dz>14400)continue;
       const s=v.spec||{},len=s.len||4.4;f.set(Math.sin(v.h),-0.12,Math.cos(v.h)).normalize();Q.setFromUnitVectors(up,f);P.set(v.x+Math.sin(v.h)*(len/2+5.6),(v.y||0)+0.6,v.z+Math.cos(v.h)*(len/2+5.6));S.set(1,1,1);M.compose(P,Q,S);Bm.setMatrixAt(k++,M);}}
   Bm.count=k;Bm.instanceMatrix.needsUpdate=true;Bm.material.opacity=on?0.07:0;
-  const sp=LIT.spot,c=G.car;if(on&&c&&c.type!=='plane'&&c.type!=='heli'){sp.intensity=2.2;sp.position.set(c.x+Math.sin(c.h)*2,(c.y||0)+1.2,c.z+Math.cos(c.h)*2);sp.target.position.set(c.x+Math.sin(c.h)*22,0,c.z+Math.cos(c.h)*22);sp.target.updateMatrixWorld();}else sp.intensity=0;}
+  const sp=LIT.spot,c=G.car;if(on&&c&&litHasLamps(c)){sp.intensity=2.2;sp.position.set(c.x+Math.sin(c.h)*2,(c.y||0)+1.2,c.z+Math.cos(c.h)*2);sp.target.position.set(c.x+Math.sin(c.h)*22,0,c.z+Math.cos(c.h)*22);sp.target.updateMatrixWorld();}else sp.intensity=0;}
+// only road cars have headlights (Irfan 2026-12-25): no bikes, scooters, tractors, tanks, boats or aircraft, and none while parked
+const LIT_NOLAMP=['plane','heli','boat','jetski','surf','moto','bike','moped','kick','scooter','tractor','tank'];
+function litHasLamps(v){return!LIT_NOLAMP.includes(v.type);}
 const _litUp=new THREE.Vector3(0,1,0);
 
 // ===== THE HOOD CREW (2026-12-08, Irfan: "add gang like gang member you can talk to all gang member except pets and they can defend,
@@ -14749,6 +14754,9 @@ function hRoom(x0,z0,x1,z1,h,col,roof,door,floor){const t=0.8;const segs=[];
       const A=horiz?[door.c-lw/2,b0,door.c+lw/2,b1]:[a0,door.c-lw/2,a1,door.c+lw/2];hB(A[2]-A[0],h-lh,A[3]-A[1],col,(A[0]+A[2])/2,lh+(h-lh)/2,(A[1]+A[3])/2);}else put(lo,hi);};
   wall(x0,z0,x1,z0+t,'N');wall(x0,z1-t,x1,z1,'S');wall(x0,z0,x0+t,z1,'W');wall(x1-t,z0,x1,z1,'E');
   hB(x1-x0+0.8,0.5,z1-z0+0.8,roof,(x0+x1)/2,h+0.25,(z0+z1)/2);if(floor!==undefined)hB(x1-x0-1.6,0.04,z1-z0-1.6,floor,(x0+x1)/2,0.025,(z0+z1)/2);
+  // roof edge and air-con boxes, so flat roofs do not look like black blobs (Hoodie Street has its own roofs)
+  if(!(typeof HMS!=='undefined'&&HH.g===HMS.g)){const cx=(x0+x1)/2,cz=(z0+z1)/2;for(const z of[z0-0.2,z1+0.2])hB(x1-x0+0.8,0.6,0.4,0xd8d4c8,cx,h+0.8,z);for(const x of[x0-0.2,x1+0.2])hB(0.4,0.6,z1-z0+0.8,0xd8d4c8,x,h+0.8,cz);
+    if(x1-x0>8&&z1-z0>8){for(const[x,z]of[[x0+2.8,z0+2.8],[x1-3,z1-3]]){hB(2.2,0.9,1.8,0xb8bcc2,x,h+0.95,z);hB(1.4,0.12,1.1,0x55585e,x,h+1.45,z);}hB(0.7,1.2,0.7,0x8a8e94,x1-3,h+1.1,z0+3);}}
   // facade: plinth, cornice, corner pilasters, window rows (skip the door side centre where signs hang)
   try{const W0=x1-x0,D0=z1-z0;/* plinth: thin strips outside the walls only (a full slab here buried your feet indoors), open at the door */
     for(const sd of['N','S','W','E']){const hz=(sd==='N'||sd==='S'),lo=hz?x0-0.25:z0-0.25,hi=hz?x1+0.25:z1+0.25,at=sd==='N'?z0-0.1:sd==='S'?z1+0.1:sd==='W'?x0-0.1:x1+0.1;
@@ -17115,13 +17123,27 @@ function pzBuildPlay(){const X=PKS.pl.x,Z=PKS.pl.z,g=new THREE.Group();g.positio
 
 // ---------------- CIRCUS ----------------
 function pzStripe(g,r0,r1,h,y,n,skip,thin){const cols=[0xd02828,0xf2efe6];for(let i=0;i<n;i++){if(skip&&skip(i))continue;const gm=new THREE.CylinderGeometry(r1,r0,h,3,1,true,i*2*Math.PI/n,2*Math.PI/n);const m=new THREE.Mesh(gm,new THREE.MeshLambertMaterial({color:cols[i%2],side:THREE.DoubleSide}));m.position.y=y;m.castShadow=true;g.add(m);}}
+const alLinSide=c=>{const m=alLin(c).clone();m.side=THREE.DoubleSide;return m;};
+// tidy layout (Irfan 2026-12-25: "circus looks messy"): fence, path to the tent door, curtains, a real-looking cannon
+function pzTidyCircus(g,X,Z){const B=(w,h,d,c,x,y,z,so)=>pzB(g,X,Z,w,h,d,c,x,y,z,so);
+  const apron=new THREE.Mesh(new THREE.CylinderGeometry(20,20,0.06,28),alLin(0xc9a56a));apron.position.set(0,0.12,-8);apron.receiveShadow=true;g.add(apron);
+  B(8,0.08,22,0xc9a56a,0,0.13,21,false);for(const e of[-4.3,4.3])B(0.5,0.16,19,0xf2efe6,e,0.14,22,false);
+  // picket fence with four wide gates
+  const fence=(ax,az,bx,bz)=>{const L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(L/3)),hz=Math.abs(bx-ax)>Math.abs(bz-az);B(hz?L:0.16,0.18,hz?0.16:L,0xf2efe6,(ax+bx)/2,0.85,(az+bz)/2,false);
+    for(let i=0;i<=n;i++)B(0.32,1.2,0.32,0xc81818,ax+(bx-ax)*i/n,0.6,az+(bz-az)*i/n,false);addSolid(X+Math.min(ax,bx)-0.2,Z+Math.min(az,bz)-0.2,X+Math.max(ax,bx)+0.2,Z+Math.max(az,bz)+0.2,1.2,'pk');};
+  fence(-37,31,-8,31);fence(8,31,37,31);fence(-37,-44,-6,-44);fence(6,-44,37,-44);for(const x of[-37,37]){fence(x,-44,x,-12);fence(x,0,x,31);}
+  for(const x of[-37,-22,-8,8,22,37]){B(0.2,3.4,0.2,0x777777,x,1.7,31,false);B(1.3,0.8,0.08,x<0?0xffd21f:0x2a7ad0,x+0.75,3,31,false);}
+  // tent door curtains
+  for(const s of[-1,1]){B(1.1,5.2,0.4,0xc81818,s*6.6,2.6,6.6,false);B(1.5,0.5,0.6,0xffd21f,s*6.6,3.2,6.6,false);}B(14.3,1,0.5,0xc81818,0,5.6,6.7,false);
+  // stall mats
+  for(const[x,z,w,d]of[[24,5,9,6],[14,14.6,5,4],[-14,26.4,5,4]])B(w,0.08,d,0x8a2a2a,x,0.14,z,false);}
 function pzBuildCircus(){const X=PKS.ci.x,Z=PKS.ci.z,g=new THREE.Group();g.position.set(X,0,Z);scene.add(g);PKS.g.ci=g;
   try{hHideTrees(X-38,Z-48,X+38,Z+30);}catch(e){}
   pzB(g,X,Z,76,0.1,78,0x7a6648,0,0.05,-6,false);
   // big top: wall slices (14) with entrance gap on +z, solid ring blocks, striped cone roof
   const N=14;
-  for(let i=0;i<N;i++){if(i===0||i===N-1)continue;const gm=new THREE.CylinderGeometry(16,16,6,2,1,true,i*2*Math.PI/N,2*Math.PI/N);const m=new THREE.Mesh(gm,new THREE.MeshLambertMaterial({color:i%2?0xf2efe6:0xd02828,side:THREE.DoubleSide}));m.position.set(0,3,-8);m.castShadow=true;g.add(m);}
-  for(let i=0;i<N;i++){const gm=new THREE.CylinderGeometry(0.4,17.5,6,2,1,true,i*2*Math.PI/N,2*Math.PI/N);const m=new THREE.Mesh(gm,new THREE.MeshLambertMaterial({color:i%2?0xf2efe6:0xd02828,side:THREE.DoubleSide}));m.position.set(0,9,-8);g.add(m);}
+  for(let i=0;i<N;i++){if(i===0||i===N-1)continue;const gm=new THREE.CylinderGeometry(16,16,6,2,1,true,i*2*Math.PI/N,2*Math.PI/N);const m=new THREE.Mesh(gm,alLinSide(i%2?0xf2efe6:0xc81818));m.position.set(0,3,-8);m.castShadow=true;g.add(m);}
+  for(let i=0;i<N;i++){const gm=new THREE.CylinderGeometry(0.4,17.5,6,2,1,true,i*2*Math.PI/N,2*Math.PI/N);const m=new THREE.Mesh(gm,alLinSide(i%2?0xf2efe6:0xc81818));m.position.set(0,9,-8);g.add(m);}
   alBox(0.3,3,0.3,0x888888,0,12.5,-8,g);alBox(1.6,0.9,0.1,0xffd21f,0.8,13.4,-8,g);
   for(let k=0;k<40;k++){const a=k*2*Math.PI/40;if(Math.abs(Math.sin(a))<0.34&&Math.cos(a)>0)continue;const x=Math.sin(a)*16.1,z=-8+Math.cos(a)*16.1;addSolid(X+x-1.3,Z+z-1.3,X+x+1.3,Z+z+1.3,6,'pk');}
   // ring
@@ -17133,9 +17155,12 @@ function pzBuildCircus(){const X=PKS.ci.x,Z=PKS.ci.z,g=new THREE.Group();g.posit
   {const z=-3;for(const x of[-7,7])pzB(g,X,Z,0.3,1.4,0.3,0xf2efe6,x,0.7,z,false);const rp=alBox(14,0.1,0.14,0xf0c020,0,0.55,z,g);for(let i=0;i<8;i++)alBox(0.1,0.22,0.1,0xcc3030,-6.5+i*1.85,0.4,z,g);
     pzSign(g,'TIGHTROPE','#ffd060',0,2.4,z,0.8);PKS.rope={x0:X-7,x1:X+7,z:Z+z};pzInter(X,Z,-8.2,z,2.2,'pk_rope','Tightrope');}
   // cannon + net outside
-  {const cx=-24,cz=12;const cg=new THREE.Group();cg.position.set(cx,0.9,cz);g.add(cg);const bar=alBox(1.5,1.5,4,0x3a3a4a,0,0.4,0,cg);bar.rotation.x=-0.7;alBox(1.9,1.9,0.5,0xcc3030,0,0.2,-1.2,cg).rotation.x=-0.7;for(const s of[-1,1]){const w=alBox(0.35,1.7,1.7,0x6a4a2a,s*1.1,-0.2,0,cg);}
-    pzSign(g,'HUMAN CANNONBALL','#ff8040',cx,4,cz,1);pzB(g,X,Z,2.2,1.4,3,0x3a3a4a,cx,0.7,cz,true);
-    const nx=-24,nz=-34;pzB(g,X,Z,9,0.25,9,0xe8e8e8,nx,0.3,nz,false);for(const a of[-4.4,4.4])for(const b of[-4.4,4.4])pzB(g,X,Z,0.3,1.4,0.3,0xcc3030,nx+a,0.7,nz+b,false);pzSign(g,'LAND HERE','#ff4040',nx,2.2,nz,0.9);
+  {const cx=-24,cz=12;const cg=new THREE.Group();cg.position.set(cx,0.9,cz);cg.rotation.y=Math.PI;/* muzzle faces the net */g.add(cg);{const cyl=(r0,r1,h,c,y,z,rx,x)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r0,r1,h,10),alLin(c));m.position.set(x||0,y,z);m.rotation.x=rx;m.castShadow=true;cg.add(m);return m;};
+      const A=0.87,ay=Math.cos(A),az=Math.sin(A);cyl(0.85,1.15,4.4,0x2a2a3a,0.6,0,A);cyl(1.12,1.12,0.45,0xc81818,0.6+2.2*ay,2.2*az,A);cyl(0.62,0.62,0.1,0x08080c,0.6+2.45*ay,2.45*az,A);cyl(1.3,1.3,0.4,0xc81818,0.6-1.7*ay,-1.7*az,A);
+      for(const e of[-1,1]){const w=cyl(1.1,1.1,0.4,0x7a4a24,0.2,-0.3,0,e*1.35);w.rotation.z=Math.PI/2;const h=cyl(0.35,0.35,0.5,0xffd21f,0.2,-0.3,0,e*1.4);h.rotation.z=Math.PI/2;}
+      cyl(3.2,3.2,0.2,0xc81818,-0.8,0,0);cyl(2.6,2.6,0.24,0xf2efe6,-0.78,0,0);}
+    pzSign(g,'HUMAN CANNONBALL','#ff8040',cx,5.4,cz,1.1);pzB(g,X,Z,2.2,1.4,3,0x3a3a4a,cx,0.7,cz,true);
+    const nx=-24,nz=-34;pzB(g,X,Z,9,0.25,9,0xe8e8e8,nx,0.3,nz,false);for(const a of[-4.4,4.4])for(const b of[-4.4,4.4])pzB(g,X,Z,0.3,1.4,0.3,0xcc3030,nx+a,0.7,nz+b,false);pzSign(g,'LAND HERE','#ff4040',nx,2.6,nz,1.3);
     PKS.net={x:X+nx,z:Z+nz};pzInter(X,Z,cx,cz+3,2.6,'pk_cannon','Human cannon',{mx:X+cx,mz:Z+cz});}
   // balloon stall
   {const sx=24,sz=6;pzB(g,X,Z,6,1,1.2,0x2a7ad0,sx,0.5,sz,true);pzB(g,X,Z,6.4,0.3,2,0xcc3030,sx,3.6,sz-0.4,false);for(const e of[-3,3])pzB(g,X,Z,0.2,3.6,0.2,0xf2efe6,sx+e,1.8,sz-0.8,false);pzSign(g,'POP A BALLOON','#ffe060',sx,4.4,sz,0.9);
@@ -17145,8 +17170,8 @@ function pzBuildCircus(){const X=PKS.ci.x,Z=PKS.ci.z,g=new THREE.Group();g.posit
   // popcorn cart, ticket booth, flags, arch
   pzB(g,X,Z,2.4,1.3,1.4,0xf2efe6,14,0.65,14,true);pzB(g,X,Z,2.8,0.25,1.8,0xd02828,14,2.3,14,false);for(const e of[-1.2,1.2])pzB(g,X,Z,0.15,1.2,0.15,0xcc3030,14+e,1.8,14.5,false);pzInter(X,Z,14,15.6,2.4,'pk_pop','Popcorn cart');
   pzB(g,X,Z,3,2.6,2,0xf0c020,-14,1.3,26,true);pzB(g,X,Z,3.4,0.3,2.4,0xcc3030,-14,2.8,26,false);pzSign(g,'TICKETS (FREE!)','#ffffff',-14,3.9,26,0.8);
-  for(const s of[-1,1]){pzB(g,X,Z,0.4,6,0.4,0xf2efe6,s*6,3,26,false);}pzB(g,X,Z,12.4,1.2,0.4,0xcc3030,0,6.1,26,false);pzSign(g,'HOOD CIRCUS','#ffe060',0,6.2,26.4,1.4);
-  for(let i=0;i<8;i++){const fx=-30+i*8.6;pzB(g,X,Z,0.15,3,0.15,0x888888,fx,1.5,30,false);pzB(g,X,Z,1.1,0.7,0.06,[0xff4040,0x40b0ff,0xffd21f,0x50d060][i%4],fx+0.6,2.7,30,false);}
+  for(const s of[-1,1]){pzB(g,X,Z,0.4,6,0.4,0xf2efe6,s*6,3,26,false);}pzB(g,X,Z,12.4,1.2,0.4,0xcc3030,0,6.1,26,false);pzSign(g,'HOOD CIRCUS','#ffe060',0,7.6,26.4,2.2);
+  pzTidyCircus(g,X,Z);
   // clowns
   const cc=[[0xff6030,0x3060e0],[0xe040a0,0xf0e020],[0x40c0a0,0xcc2020]];PKS.clowns=[];
   for(let i=0;i<3;i++){const P=makePerson({shirt:cc[i][0],pants:cc[i][1],cap:cc[i][0],skin:0xf2efe6});alBox(0.22,0.22,0.22,0xff2020,0,1.55,0.34,P.root);alBox(0.62,0.22,0.62,[0x40e060,0xff40c0,0x40a0ff][i],0,1.95,0,P.root);P.root.scale.setScalar(1.05);scene.add(P.root);PKS.clowns.push({P,x:X+rnd(-10,10),z:Z+rnd(14,22),tx:X,tz:Z+16,b:[X-26,Z+10,X+26,Z+24],w:rnd(0,3)});
@@ -17797,6 +17822,8 @@ function strBuild(){const g=new THREE.Group();g.name='strip';STR.g=g;scene.add(g
     sB(10,0.15,6,0x6fd0f0,x+30,0.08,z+6);sB(10.6,0.25,6.6,0xdddddd,x+30,0.05,z+6);for(const px of[-3,3])sB(0.1,0.1,0.1,0xffffff,x+30+px,0.2,z+6);}
   // ---- Moonlight Drive-In (x 600..720) ----
   {const x=720,z=40;sB(26,13,1.2,0x2a2a30,x,8,z);const sc=new THREE.Mesh(BOX,sBas(0xffffff));sc.scale.set(23,10.5,0.2);sc.position.set(x,8.2,z+0.7);g.add(sc);STR.screen=sc;
+  // a painted back so it is not a giant black board from behind
+  sB(25,12,0.1,0x3a2a6a,x,8,z-0.66);sSign('HOOD DRIVE-IN','#2a1a5a','#ffd24a',18,4,x,9,z-0.8,Math.PI);
     for(const dx of[-8,8])sB(1.0,2.2,1.0,0x555555,x+dx,1.1,z-0.2);sSign('MOONLIGHT DRIVE-IN','#111','#ffd24a',10,1.4,x,14.4,z+0.7,0);sSolid(x,z,26,1.6,14);
     sB(70,0.03,52,0x6a665e,x,0.02,z+30);
     for(let r=0;r<3;r++)for(let c=0;c<4;c++){const cx=x-24+c*16,cz=z+14+r*12;if((r*4+c)%3===1)continue;sCar(cx,cz,Math.PI,[0xd8332a,0x3a86d8,0xf1c40f,0x2ecc71,0xff7f50,0x9b59b6,0xffffff][(r*4+c)%7]);sB(0.1,1.2,0.1,0x333333,cx+2.2,0.6,cz);}
