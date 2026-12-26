@@ -159,10 +159,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <img id="hgLogo" src="hg-logo.png?v=29966985" alt="Hood Guys logo" onerror="this.remove()" style="position:absolute;top:14px;right:16px;width:clamp(56px,20vh,150px);height:auto;border-radius:16px;box-shadow:0 6px 18px #000a;z-index:2">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="351";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 351)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="352";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 352)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 351";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 352";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -17686,8 +17686,8 @@ function grBuildOutside(){const x=GRC.ext.x,z=GRC.ext.z,w=32,d=22,fz=z-d/2;// fz
   for(const lx of[-22,22]){grBox(0.25,7,0.25,0x3a3a40,x+lx,3.5,fz-12);grBox(1.6,0.2,0.4,0x3a3a40,x+lx,7,fz-12);const lm=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:0xfff2c0}));lm.scale.set(0.8,0.1,0.3);lm.position.set(x+lx,6.85,fz-12);scene.add(lm);}
   grBox(2.4,0.45,0.7,0x8a5a30,x-3,0.5,fz-4.4);grBox(2.4,0.9,0.12,0x8a5a30,x-3,0.9,fz-4.7);grBox(2.4,0.45,0.7,0x8a5a30,x+3,0.5,fz-4.4);
   for(let k=0;k<5;k++){const cz=fz-6.5-k*0.0;grBox(0.6,0.5,0.9,0xaab0b8,x+16+k*0.0,0.7,fz-6-k*1.1);grBox(0.6,0.06,0.06,0x444,x+16,1.1,fz-6.45-k*1.1);}
-  // two parked cars in the lot (simple)
-  for(const[cx,cc]of[[-14,0xd83a2a],[-5,0x3a7ad8],[9,0xf0c020]]){grBox(2.2,0.7,4.2,cc,x+cx,0.7,fz-14.5);grBox(1.9,0.6,2.2,cc,x+cx,1.3,fz-14.2);grBox(1.95,0.35,2.0,0x9ad8f0,x+cx,1.3,fz-14.2);for(const wx2 of[-1,1])for(const wz of[-1.3,1.3])grBox(0.3,0.6,0.6,0x222222,x+cx+wx2*1.05,0.3,fz-14.5+wz);}
+  // parked cars in the lot: real, drivable cars
+  for(const[cx,cc]of[[-14,0xd83a2a],[-5,0x3a7ad8],[9,0xf0c020]])hRealCar(cx===9?'taxi':'sedan',x+cx,fz-14.5,0,cc);
   const d1={x,z:fz-2.2,r:2.6,kind:'gr_door',name:'Hood Fresh Market',cool:0};W.interact.push(d1);GRC.door=d1;}
 function grEnter(){if(G.wanted>=1){feed('Shopkeeper: "Not with cops chasing you! Lose them first."','#ff9');return;}closePanels();
   fadeDo(()=>{b3Enter(GRC,GRC.X,GRC.Z+24,Math.PI,'HOOD FRESH MARKET');Cam.yaw=Math.PI;feed('Walk to a section and press E to shop.','#bfe');});}
@@ -17796,10 +17796,8 @@ function sBas(c){const k='b'+c;if(!STR_LM[k])STR_LM[k]=new THREE.MeshBasicMateri
 function sB(w,h,d,c,x,y,z,p){const m=box(w,h,d,typeof c==='number'?sMat(c):c,x,y,z,p||STR.g);m.castShadow=false;return m;}
 function sSolid(x,z,w,d,h){addSolid(x-w/2,z-d/2,x+w/2,z+d/2,h);}
 function sSign(text,bg,fg,w,h,x,y,z,ry,p){const s=makeSign(text,bg,fg,w,h);scene.remove(s);s.position.set(x,y,z);s.rotation.y=ry||0;(p||STR.g).add(s);return s;}
-// small blocky parked car (faces +z)
-function sCar(x,z,ry,c){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;STR.g.add(g);
-  sB(2.0,0.7,4.2,c,0,0.65,0,g);sB(1.7,0.6,2.2,c,0,1.25,-0.2,g);sB(1.72,0.4,1.0,0x9fd4ee,0,1.28,0.45,g);sB(1.72,0.4,1.0,0x9fd4ee,0,1.28,-0.9,g);
-  for(const sx of[-1,1])for(const sz of[-1.3,1.3])sB(0.3,0.6,0.7,0x222222,1.0*sx,0.3,sz,g);sB(1.6,0.2,0.1,0xffe9a0,0,0.7,2.12,g);return g;}
+// parked car: the same real, drivable car as the rest of the city
+function sCar(x,z,ry,c){return hRealCar(c===0xf1c40f?'taxi':'sedan',x,z,ry||0,c);}
 function sPerson(x,z,h,o,p){const P=makePerson(o||{});P.root.position.set(x,0,z);P.root.rotation.y=h||0;(p||STR.g).add(P.root);if(!(o&&o.fake))indReal(P,3);return P;}
 function sStall(x,z,col,label,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;STR.g.add(g);
   sB(3.2,1.0,1.4,0x9a6a3a,0,0.5,0,g);for(const sx of[-1,1])sB(0.12,2.6,0.12,0x6a4a2a,1.5*sx,1.3,0.6,g);
