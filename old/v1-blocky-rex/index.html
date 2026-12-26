@@ -5241,8 +5241,8 @@ const JOBS=[
 ];
 const Stats={hit:0,bonks:0,crops:0,red:0,stolen:0,jumps:0,busted:0};
 const SAVE={cash:200,bats:['wood'],bat:'wood',hoodies:['black'],hoodie:'black',cars:[],jobs:{},done:{}};
-function save(){try{SAVE.cash=G.cash;localStorage.setItem('hoodGuys1',JSON.stringify(SAVE));}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem('hoodGuys1')||'null');if(s)Object.assign(SAVE,s);}catch(e){}G.cash=SAVE.cash;}
+function save(){try{SAVE.cash=G.cash;localStorage.setItem('hoodGuysFirstBuild',JSON.stringify(SAVE));}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('hoodGuysFirstBuild')||'null');if(s)Object.assign(SAVE,s);}catch(e){}G.cash=SAVE.cash;}
 const Jobs={add(id,n){const j=JOBS.find(x=>x.id===id);if(!j||SAVE.done[id])return;SAVE.jobs[id]=Math.min(j.goal,(SAVE.jobs[id]||0)+n);if(SAVE.jobs[id]>=j.goal){SAVE.done[id]=true;cash(j.reward);SFX.win();showMsg('JOB DONE: '+j.name.toUpperCase(),3);feed('Job reward +$'+j.reward,'#7dff7d');save();}}};
 G.cash=0;G.wanted=0;G.copsSee=false;G.escapeT=0;G.bust=0;G.bag=0;G.shake=0;G.swingT=0;G.maxWant=0;
 function cash(n,x,z){G.cash=Math.max(0,G.cash+n);if(n>0){SFX.cash();if(x!==undefined)popText('+$'+n,x,2.6,z,'#7dff7d',0.9);}}
@@ -5494,7 +5494,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(0.05,(now-lastT)/
   } else if(!G.started){G.t+=dt;const a=G.t*0.05;camera.position.set(Math.cos(a)*180,90,Math.sin(a)*180);camera.lookAt(0,10,0);trafficTick(dt);for(const v of V)vehicleVisual(v,dt);pedsTick(dt);trafficLightsTick();dayTick(0);}
   renderer.render(scene,camera);}
 
-function startGame(fresh){audioInit();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();if(fresh){try{localStorage.removeItem('hoodGuys1');}catch(e){}Object.assign(SAVE,{cash:200,bats:['wood'],bat:'wood',hoodies:['black'],hoodie:'black',cars:[],jobs:{},done:{},dinoFound:false,dinoBeat:0});G.cash=200;buildPlayerModel();for(const v of V)if(v.forSale)v.owned=false;}
+function startGame(fresh){audioInit();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();if(fresh){try{localStorage.removeItem('hoodGuysFirstBuild');}catch(e){}Object.assign(SAVE,{cash:200,bats:['wood'],bat:'wood',hoodies:['black'],hoodie:'black',cars:[],jobs:{},done:{},dinoFound:false,dinoBeat:0});G.cash=200;buildPlayerModel();for(const v of V)if(v.forSale)v.owned=false;}
   $('menu').classList.add('hide');$('hud').classList.remove('hide');if(!G.started){G.started=true;const h=W.hideout;player.x=h.x;player.z=h.z+1;player.h=0;Cam.yaw=0;camPos.set(player.x,8,player.z+10);setupTouch();
     for(const t of SAVE.cars){const nv=makeVehicle(t,h.x+12+SAVE.cars.indexOf(t)*6,h.z+4.5,Math.PI/2);nv.owned=true;}
     setTimeout(()=>{showMsg('WELCOME TO HOOD CITY',3);feed('Press J to see your jobs. The bank is in the middle of the city.','#ffe9a8');},300);}
