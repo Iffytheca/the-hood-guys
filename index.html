@@ -159,10 +159,10 @@ body.touch #topbtns{top:8px;right:auto;left:50%;transform:translateX(-50%);flex-
 <div id="menu">
   <img id="hgLogo" src="hg-logo.png?v=29966985" alt="Hood Guys logo" onerror="this.remove()" style="position:absolute;top:14px;right:16px;width:clamp(56px,20vh,150px);height:auto;border-radius:16px;box-shadow:0 6px 18px #000a;z-index:2">
   <h1>HOOD GUYS:<br>CHAOS CITY</h1>
-  <script>window.HG_BUILD="356";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
-  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 356)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
+  <script>window.HG_BUILD="357";</script><div id="verTag" style="font:800 15px system-ui,sans-serif;color:#ffd21f;letter-spacing:1px;margin:-4px 0 8px">VERSION 3.0 - THE INSIDE UPDATE</div>
+  <div id="ldWrap" style="max-width:520px;margin:2px 0 10px;font:700 14px system-ui,sans-serif;color:#cfd6ff"><div id="ldTxt">Loading the city... it is a big game, please wait (build 357)</div><div style="height:10px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px"><div id="ldBar" style="height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#ffcc33,#ff8a1f);animation:ldmove 1.1s ease-in-out infinite alternate"></div></div></div>
   <style>@keyframes ldmove{from{margin-left:0}to{margin-left:60%}}</style>
-  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 356";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
+  <script>window.addEventListener("load",function(){var w=document.getElementById("ldWrap");if(w){var t=document.getElementById("ldTxt");t.textContent="Ready. Build 357";var b=document.getElementById("ldBar");b.style.animation="none";b.style.width="100%";b.style.marginLeft="0";setTimeout(function(){w.style.display="none";},2500);}});</script>
   <div class="sub">You are the guy in the hoodie. Drive anything, rob the bank, smash the farm, run every red light, and fly out of the city when the cops get too close.</div>
   <div class="mbtns">
     <button class="btn" id="bPlay">Play</button>
@@ -5353,10 +5353,20 @@ function loadRealDino(){if(typeof TREX_B64==='undefined'||!THREE.GLTFLoader)retu
   mkT(typeof TREX_COL!=='undefined'?TREX_COL:undefined,'map');mkT(typeof TREX_NML!=='undefined'?TREX_NML:undefined,'normalMap');
   const done=(key)=>g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;o.material=skinMat;}if(o.isBone&&o.name==='bn_Jaw')g.jaw=o;});REAL[key]=g;};
   try{ld.parse(bin.slice(0),'',done('boss'),e=>console.warn('dino load',e));ld.parse(bin.slice(0),'',done('baby'),e=>console.warn('dino load',e));}catch(e){console.warn(e);}}
+// outline + soft ground shadow so Rexy does not look pasted on (owner 2026-12-28)
+function rexOutlineMat(w){const m=new THREE.MeshBasicMaterial({color:0x10140a,side:THREE.BackSide});m.onBeforeCompile=sh=>{sh.uniforms.olW={value:w};sh.vertexShader='attribute vec3 olN;uniform float olW;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed+=olN*olW;');};m.customProgramCacheKey=()=>'rexOutline';return m;}
+function rexSmoothNormals(g){if(g.attributes.olN)return;const p=g.attributes.position,n=g.attributes.normal,sum={},keys=[];for(let i=0;i<p.count;i++){const k=Math.round(p.getX(i)*1e3)+'_'+Math.round(p.getY(i)*1e3)+'_'+Math.round(p.getZ(i)*1e3);keys.push(k);const a=sum[k]||(sum[k]=[0,0,0]);a[0]+=n.getX(i);a[1]+=n.getY(i);a[2]+=n.getZ(i);}
+  const out=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const a=sum[keys[i]],l=Math.hypot(a[0],a[1],a[2])||1;out[i*3]=a[0]/l;out[i*3+1]=a[1]/l;out[i*3+2]=a[2]/l;}g.setAttribute('olN',new THREE.BufferAttribute(out,3));}
+function rexDress(R,m,scale){const list=[];m.traverse(o=>{if(o.isSkinnedMesh&&!o.userData.ol)list.push(o);});
+  for(const o of list){const g=o.geometry;if(!g.attributes.normal)continue;rexSmoothNormals(g);g.computeBoundingBox();const z=new THREE.Vector3();g.boundingBox.getSize(z);
+    const l=new THREE.SkinnedMesh(g,rexOutlineMat(Math.max(z.x,z.y,z.z)*0.007));l.userData.ol=true;l.position.copy(o.position);l.quaternion.copy(o.quaternion);l.scale.copy(o.scale);l.frustumCulled=false;l.castShadow=false;l.bind(o.skeleton,o.bindMatrix);o.parent.add(l);}
+  const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d'),gr=c.createRadialGradient(64,64,8,64,64,62);gr.addColorStop(0,'rgba(0,0,0,0.55)');gr.addColorStop(0.55,'rgba(0,0,0,0.32)');gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.fillRect(0,0,128,128);
+  const sh=new THREE.Mesh(new THREE.PlaneGeometry(4.2*scale,8*scale),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
+  sh.rotation.x=-Math.PI/2;sh.position.y=0.07;sh.renderOrder=1;R.add(sh);return sh;}
 function makeRealDino(g,scale){const R=new THREE.Group();const body=new THREE.Group();R.add(body);const m=g.scene;m.scale.setScalar(scale);m.position.x=-0.85*scale;body.add(m);
   const mixer=new THREE.AnimationMixer(m);const act=mixer.clipAction(g.animations[0]);act.play();
   const d=()=>new THREE.Group();const P={root:R,body,real:true,mixer,act,jawBone:g.jaw,hip:d(),neck:d(),head:d(),jaw:d(),armL:d(),armR:d(),tail:[d(),d(),d(),d(),d()],legL:{th:d(),sh:d(),ft:d()},legR:{th:d(),sh:d(),ft:d()}};
-  P.sc=scale;P.ct=0;P.B={};m.traverse(o=>{if(o.isBone)P.B[o.name]=o;});P.toes=Object.keys(P.B).filter(n=>/Foot(Ring|Middle|Index)2|Ball/.test(n)).map(n=>P.B[n]);P.rest=new Map();
+  P.blob=rexDress(R,m,scale);P.sc=scale;P.ct=0;P.B={};m.traverse(o=>{if(o.isBone)P.B[o.name]=o;});P.toes=Object.keys(P.B).filter(n=>/Foot(Ring|Middle|Index)2|Ball/.test(n)).map(n=>P.B[n]);P.rest=new Map();
   for(const n of['bn_Spine1','bn_Spine2','bn_Neck','bn_Neck1','bn_Head','bn_Jaw','bn_Tail01','bn_Tail02','bn_Tail03','bn_Tail04','bn_Tail05','bn_Tail06','bn_LeftArm','bn_RightArm'])if(P.B[n])P.rest.set(P.B[n],P.B[n].rotation.clone());
   P.pose={neck:0,spine:0,jaw:0,yaw:0,tail:0,tailUp:0,arms:0};
   try{P.stand=rexStandPose(P.B,mixer,R);}catch(e){console.warn('stand',e);}P.stW=0;const dz=makeDizzy();dz.scale.setScalar(4*scale/1.8);dz.position.set(0,9.5*scale/1.8,6*scale/1.8);R.add(dz);P.dizzy=dz;scene.add(R);return P;}
@@ -16203,7 +16213,7 @@ function cuRex(cb,H){ // real Rex model (same file and skin as the boss), scaled
  let mt=null;const src=(typeof REAL!=='undefined'&&REAL.boss&&REAL.boss.scene)||(typeof DINO!=='undefined'&&DINO.realP&&DINO.realP.root);if(src)src.traverse(o=>{if(!mt&&o.isMesh)mt=o.material;});
  const go=(tries)=>{if(!mt){if(tries<40)setTimeout(()=>{let m2=null;const s2=(typeof REAL!=='undefined'&&REAL.boss&&REAL.boss.scene)||(typeof DINO!=='undefined'&&DINO.realP&&DINO.realP.root);if(s2)s2.traverse(o=>{if(!m2&&o.isMesh)m2=o.material;});mt=m2;go(tries+1);},1500);return;}
   try{const bin=Uint8Array.from(atob(TREX_B64),c=>c.charCodeAt(0)).buffer;new THREE.GLTFLoader().parse(bin,'',gl=>{try{gl.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material=mt;}if(o.isBone&&o.name==='bn_Jaw')gl.jaw=o;});
-   const P=makeRealDino(gl,1);P.mixer.update(0);const holder=new THREE.Group();holder.add(P.root);holder.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(P.root);const hh=bx.max.y-bx.min.y;if(hh>0.1){const k=H/hh;P.root.scale.setScalar(k);P.root.position.y=-bx.min.y*k;}
+   const P=makeRealDino(gl,1);if(P.blob)P.root.remove(P.blob);P.mixer.update(0);const holder=new THREE.Group();holder.add(P.root);holder.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(P.root);const hh=bx.max.y-bx.min.y;if(hh>0.1){const k=H/hh;P.root.scale.setScalar(k);P.root.position.y=-bx.min.y*k;}
    cb(holder,P);}catch(e){console.warn('cursed rex',e);}},e=>{});}catch(e){}};
  go(0);}
 function cuStatueRex(g){const keep=g.children[0];cuRex((h,P)=>{for(const c of g.children.slice())if(c!==keep)g.remove(c);h.position.y=0.4;h.rotation.y=0.3;g.add(h);P.mixer.update(0.8);},2.3);}
